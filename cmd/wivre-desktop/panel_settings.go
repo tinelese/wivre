@@ -85,6 +85,7 @@ func (s *shell) closeSettings() {
 	if s.offline {
 		return
 	}
+	s.cancelSharingStart()
 	s.form = settingsForm{seq: s.form.seq + 1}
 	s.page = pageOverview
 }

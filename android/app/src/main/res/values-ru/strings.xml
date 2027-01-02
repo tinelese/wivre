@@ -43,7 +43,7 @@
     <string name="invalid_address">Введите корректный HTTPS-адрес шлюза без учётных данных, параметров запроса и фрагментов.</string>
     <string name="remove_title">Удалить %1$s?</string>
     <string name="device_label">На этом устройстве</string>
-    <string name="device_running">Работает · 127.0.0.1:18090</string>
+    <string name="device_running">Работает · Адрес на устройстве 127.0.0.1:18090</string>
     <string name="device_help">Запустите Wivre прямо на этом устройстве. Каналы, ключи и история хранятся здесь. Второй компьютер не нужен.</string>
     <string name="device_start">Запустить локальный шлюз</string>
     <string name="device_open">Открыть рабочую область</string>
@@ -68,8 +68,23 @@
     <string name="lan_disable">Отключить доступ по локальной сети</string>
     <string name="lan_title">Открыть доступ к API в этой сети?</string>
     <string name="lan_note">Используйте только доверенную сеть Wi-Fi или Ethernet. Трафик HTTP и ключи проекта передаются без шифрования. Панель управления доступна только на этом устройстве. При смене сети или остановке шлюза общий доступ отключится.</string>
-    <string name="lan_failed">Не удалось открыть доступ. Проверьте разрешение на доступ к локальной сети, подключение Wi-Fi и порт.</string>
     <string name="lan_running">Доступ по локальной сети включён</string>
-    <string name="lan_changing">Настройка доступа по локальной сети…</string>
     <string name="lan_permission">Для общего доступа к шлюзу разрешите доступ к локальной сети в разделе «Устройства поблизости».</string>
+    <string name="lan_off">Доступ по локальной сети отключён</string>
+    <string name="lan_failed">Не удалось включить доступ по локальной сети</string>
+    <string name="lan_starting">Включение доступа по локальной сети…</string>
+    <string name="lan_stopping">Отключение доступа по локальной сети…</string>
+    <string name="lan_retry">Повторить включение доступа</string>
+    <string name="lan_settings">Открыть настройки приложения</string>
+    <string name="lan_client">На клиенте в той же подсети укажите этот базовый URL API и ключ проекта. Управление доступно только на этом устройстве.</string>
+    <string name="lan_network">Подключитесь к доверенной сети Wi-Fi или Ethernet и повторите попытку.</string>
+    <string name="lan_vpn">Сейчас используется VPN. Для доступа по локальной сети нужна сеть Wi-Fi или Ethernet по умолчанию.</string>
+    <string name="lan_ipv4">Нет доступного частного адреса IPv4. Проверьте настройки сети или подключитесь к другой доверенной сети.</string>
+    <string name="lan_listener">Шлюз не может принимать подключения по локальной сети. Убедитесь, что порт 18090 свободен, и повторите попытку.</string>
+    <string name="lan_service">Не удалось проверить сеть или связаться с локальным шлюзом. Повторите попытку или перезапустите шлюз.</string>
+    <string name="lan_interrupted">Доступ по локальной сети прерван</string>
+    <string name="lan_network_changed">Сеть изменилась или отключилась. Общий доступ закрыт. Проверьте соединение и повторите попытку.</string>
+    <string name="lan_disconnected">Связь с локальным шлюзом потеряна. Перезапустите его и снова включите доступ по локальной сети.</string>
+    <string name="lan_uncertain">Состояние доступа неизвестно</string>
+    <string name="lan_stop_hint">Шлюз не подтвердил изменение. Попробуйте отключить доступ по локальной сети или остановите локальный шлюз.</string>
 </resources>

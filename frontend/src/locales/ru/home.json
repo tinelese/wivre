@@ -43,5 +43,8 @@
   "home.recentTokens_few": "{{value}} токена",
   "home.recentTokens_many": "{{value}} токенов",
   "home.lanOn": "Доступ по LAN · Вкл.",
-  "home.lanOff": "Доступ по LAN · Выкл."
+  "home.lanOff": "Доступ по LAN · Выкл.",
+  "home.lanStarting": "Доступ по LAN · Запуск…",
+  "home.lanFailed": "Доступ по LAN · Сбой запуска",
+  "home.lanInterrupted": "Доступ по LAN · Прерван"
 }

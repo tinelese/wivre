@@ -89,6 +89,9 @@ def exercise_sharing(device, key, model):
               "client", response.returncode, flush=True)
         return response.stdout
 
+    for page in ("/", "/v1", "/v1/"):
+        guide = request(page)
+        assert guide.startswith(b"HTTP/1.1 200") and shown.group(0).encode() in guide and b"WIVRE_API_KEY" in guide
     assert request("/v1/models").startswith(b"HTTP/1.1 401"), "Shared API requires authentication"
     assert request("/admin/system/status", True).startswith(b"HTTP/1.1 404"), "Administration must stay on loopback"
     models = request("/v1/models", True)

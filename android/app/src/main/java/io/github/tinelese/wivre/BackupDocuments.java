@@ -26,8 +26,8 @@ import java.util.Collections;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Only the active top-level backup page may start a transfer. Android's document
-// picker owns both paths. No script gets a native URI, file name or read method.
+// Separate write-only ports share one picker. Only the backup page can also
+// select an input document. No script gets a native URI or a file system API.
 final class BackupDocuments {
     private final ComponentActivity activity;
     private final ActivityResultLauncher<Intent> picker;
@@ -51,24 +51,26 @@ final class BackupDocuments {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return;
         Uri uri = Uri.parse(base);
         String origin = uri.getScheme() + "://" + uri.getEncodedAuthority();
-        try {
-            WebViewCompat.addWebMessageListener(target, "WivreBackup", Collections.singleton(origin),
-                    (source, message, sourceOrigin, isMainFrame, reply) -> {
-                        if (source != view || !isMainFrame || message.getType() != WebMessageCompat.TYPE_STRING) return;
-                        receive(message.getData(), reply);
-                    });
-        } catch (IllegalArgumentException | UnsupportedOperationException unsupported) {
-            // Older providers may not support this origin. The page offers the browser instead.
+        for (JsonDocument kind : JsonDocument.values()) {
+            try {
+                WebViewCompat.addWebMessageListener(target, kind.port, Collections.singleton(origin),
+                        (source, message, sourceOrigin, isMainFrame, reply) -> {
+                            if (source != view || !isMainFrame || message.getType() != WebMessageCompat.TYPE_STRING) return;
+                            receive(kind, message.getData(), reply);
+                        });
+            } catch (IllegalArgumentException | UnsupportedOperationException unsupported) {
+                // Older providers may not support this origin. The page offers the browser instead.
+            }
         }
     }
 
-    private boolean onBackupPage() {
+    private boolean onPage(JsonDocument kind) {
         return view != null && !activity.isFinishing() && !activity.isDestroyed()
-                && GatewayUrl.isBackupPage(base, view.getUrl());
+                && kind.allows(base, view.getUrl());
     }
 
     boolean open(WebView target, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
-        if (target != view || !onBackupPage() || picking || active != null
+        if (target != view || !onPage(JsonDocument.BACKUP) || picking || active != null
                 || params.getMode() != WebChromeClient.FileChooserParams.MODE_OPEN) return false;
         selection = callback;
         launch(new Intent(Intent.ACTION_OPEN_DOCUMENT));
@@ -87,7 +89,9 @@ final class BackupDocuments {
 
     private void picked(ActivityResult result) {
         picking = false;
-        if (!onBackupPage() || result.getResultCode() != Activity.RESULT_OK) {
+        if (active == null && selection == null) return;
+        boolean onSourcePage = active == null ? onPage(JsonDocument.BACKUP) : active.onSourcePage();
+        if (!onSourcePage || result.getResultCode() != Activity.RESULT_OK) {
             finishPending("cancelled");
             return;
         }
@@ -110,39 +114,29 @@ final class BackupDocuments {
         }
     }
 
-    private void receive(String payload, JavaScriptReplyProxy reply) {
+    private void receive(JsonDocument kind, String payload, JavaScriptReplyProxy reply) {
         // A 21-character nanoid separates replies from previous saves in this document.
         if (payload == null || payload.length() < 23 || payload.charAt(21) != ':') return;
         String id = payload.substring(0, 22);
-        if (!onBackupPage()) {
-            finishPending("cancelled");
-            respond(reply, id + "failed");
-            return;
-        }
         char op = payload.charAt(22);
         if (op == 'B') {
-            if (active != null || picking || payload.length() > 33) {
+            if (active != null || picking || payload.length() > 33 || !onPage(kind)) {
                 respond(reply, id + "failed");
                 return;
             }
-            int chars;
-            try {
-                chars = Integer.parseInt(payload.substring(23));
-            } catch (NumberFormatException badSize) {
-                chars = 0;
-            }
+            int chars = kind.length(payload.substring(23));
             if (chars <= 0) {
                 respond(reply, id + "failed");
                 return;
             }
-            active = new Transfer(id, chars, reply);
+            active = new Transfer(kind, id, chars, reply);
             launch(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .putExtra(Intent.EXTRA_TITLE, "wivre-backup-" + System.currentTimeMillis() + ".json"));
+                    .putExtra(Intent.EXTRA_TITLE, kind.title(System.currentTimeMillis())));
             return;
         }
         Transfer task = active;
-        if (task == null || !task.id.equals(id)) return;
-        if (op == 'X') {
+        if (task == null || task.kind != kind || !task.id.equals(id)) return;
+        if (!task.onSourcePage() || op == 'X') {
             finishPending("cancelled");
         } else if (task.busy || picking || task.destination == null) {
             finishPending("failed");
@@ -165,6 +159,8 @@ final class BackupDocuments {
     }
 
     private final class Transfer {
+        final JsonDocument kind;
+        final String sourcePage;
         final String id;
         final int chars;
         final JavaScriptReplyProxy reply;
@@ -174,10 +170,16 @@ final class BackupDocuments {
         boolean busy;
         final Runnable idle = () -> { if (active == this) finishPending("failed"); };
 
-        Transfer(String id, int chars, JavaScriptReplyProxy reply) {
+        Transfer(JsonDocument kind, String id, int chars, JavaScriptReplyProxy reply) {
+            this.kind = kind;
+            this.sourcePage = view.getUrl();
             this.id = id;
             this.chars = chars;
             this.reply = reply;
+        }
+
+        boolean onSourcePage() {
+            return onPage(kind) && (kind == JsonDocument.BACKUP || sourcePage.equals(view.getUrl()));
         }
 
         void perform(FileOperation action, boolean last) {
@@ -193,7 +195,7 @@ final class BackupDocuments {
                 main.post(() -> {
                     if (active != this) return;
                     busy = false;
-                    if (!onBackupPage()) finishPending("cancelled");
+                    if (!onSourcePage()) finishPending("cancelled");
                     else if (last) finishPending("saved");
                     else {
                         main.postDelayed(idle, 90_000);

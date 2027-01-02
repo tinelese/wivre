@@ -41,5 +41,8 @@
   "home.recentTokens_other": "{{value}} tokens",
   "home.recentCache": "Cache {{value}} %",
   "home.lanOn": "Accès LAN · Activé",
-  "home.lanOff": "Accès LAN · Désactivé"
+  "home.lanOff": "Accès LAN · Désactivé",
+  "home.lanStarting": "Accès LAN · Démarrage…",
+  "home.lanFailed": "Accès LAN · Échec du démarrage",
+  "home.lanInterrupted": "Accès LAN · Interrompu"
 }

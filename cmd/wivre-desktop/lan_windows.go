@@ -19,6 +19,12 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+const (
+	lanPortInUse   = windows.WSAEADDRINUSE
+	lanPortDenied  = windows.WSAEACCES
+	lanAddressGone = windows.WSAEADDRNOTAVAIL
+)
+
 // Run the system's firewall client via the native UAC prompt. No shell, pasted
 // commands, credentials or network-supplied values are involved.
 type shellExecuteInfo struct {

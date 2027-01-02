@@ -136,7 +136,7 @@ func TestNativeChromeAndTray(t *testing.T) {
 	waitFor("English status-item menu", func() bool { return menuMatches("en", "Open admin") })
 	t.Log("PASS WebView changed the native tray to English")
 	waitFor("LAN sharing defaults to off in the local workspace", func() bool {
-		value, err := mygo.EvalAs[bool](view.Page(), "window.__WIVRE_LAN__ === false")
+		value, err := mygo.EvalAs[bool](view.Page(), "window.__WIVRE_LAN__ === false && window.__WIVRE_LAN_STATE__ === 'off'")
 		return err == nil && value
 	})
 	waitFor("desktop advertises its assigned Codex HTTPS port without native paths", func() bool {
@@ -174,6 +174,9 @@ func exerciseSharingPanel(t *testing.T) {
 	s.lanServer = &gateway.Server{}
 	s.hasSnapshot = true
 	tray := ui.NewTester(s.view, panelWidth, panelHeight)
+	if !tray.HasText(locales.LanOff()) {
+		t.Fatal("the tray does not show that sharing is off")
+	}
 	if err := tray.Click(locales.LanAccess()); err != nil {
 		t.Fatal(err)
 	}
@@ -184,6 +187,11 @@ func exerciseSharingPanel(t *testing.T) {
 	tray.Key(0, ui.KeyEscape)
 	if s.lanOpen || !tray.HasText(locales.LanAccess()) {
 		t.Fatal("Escape did not return to the tray overview")
+	}
+	s.lanErr = lanPortDenied
+	failed := ui.NewTester(s.view, panelWidth, panelHeight)
+	if !failed.HasText(locales.LanFailed()) || failed.HasText(locales.LanOff()) {
+		t.Fatal("the tray hid a failed start")
 	}
 }
 

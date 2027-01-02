@@ -3,11 +3,14 @@ package io.github.tinelese.wivre;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 public final class GatewayUrl {
     static final int DEVICE_PORT = 18090;
     static final String DEVICE_URL = "http://127.0.0.1:" + DEVICE_PORT + "/";
     static final String DEVICE_LAN = DEVICE_URL + "device-lan";
+    private static final Pattern REQUEST_DETAIL = Pattern.compile(
+            "(?:project/)?requests/(?:gid(?:%3[aA]|:)(?:%2[fF]){2}(?:wivre|axonhub)%2[fF]Request%2[fF])?[0-9]{1,19}/?");
 
     static boolean isDeviceEntry(String entry) {
         return "/sign-in".equals(entry) ||
@@ -24,7 +27,7 @@ public final class GatewayUrl {
     }
 
     static boolean isDeviceWorkspace(String url) {
-        return containsDevice(url) && !url.startsWith(DEVICE_URL + "admin/desktop-login?");
+        return containsWorkspace(DEVICE_URL, url) && !url.startsWith(DEVICE_URL + "admin/desktop-login?");
     }
 
     static boolean canShowSharing(String base, String current, String destination,
@@ -86,12 +89,39 @@ public final class GatewayUrl {
 
     private static int port(URI uri) { return uri.getPort() < 0 ? 443 : uri.getPort(); }
 
+    private static boolean sameHttpsOrigin(URI base, URI link) {
+        return "https".equalsIgnoreCase(base.getScheme()) && "https".equalsIgnoreCase(link.getScheme()) &&
+                link.getRawUserInfo() == null && base.getHost() != null &&
+                base.getHost().equalsIgnoreCase(link.getHost()) && port(base) == port(link);
+    }
+
     public static boolean contains(String base, String link) {
         try {
             URI a = URI.create(base), b = URI.create(link);
-            return "https".equalsIgnoreCase(b.getScheme()) && b.getRawUserInfo() == null &&
-                    a.getHost().equalsIgnoreCase(b.getHost()) && port(a) == port(b) && safePath(b) &&
+            return sameHttpsOrigin(a, b) && safePath(b) &&
                     (b.getPath().isEmpty() ? "/" : b.getPath()).startsWith(a.getPath());
+        } catch (IllegalArgumentException e) { return false; }
+    }
+
+    static boolean containsWorkspace(String base, String link) {
+        if (base == null || link == null) return false;
+        return (DEVICE_URL.equals(base) ? containsDevice(link) : contains(base, link)) || isRequestPage(base, link);
+    }
+
+    // The dashboard and project list can both open a request drawer. A detail
+    // route encodes the slashes in a GID. Accept only that exact segment here,
+    // keeping the general path and backup restore checks unchanged.
+    static boolean isRequestPage(String base, String link) {
+        if (base == null || link == null) return false;
+        try {
+            URI origin = URI.create(base), current = URI.create(link);
+            if (DEVICE_URL.equals(base) ? !link.startsWith(base) : !sameHttpsOrigin(origin, current)) return false;
+            String path = current.getRawPath().isEmpty() ? "/" : current.getRawPath();
+            String prefix = origin.getRawPath();
+            if (!path.startsWith(prefix)) return false;
+            String route = path.substring(prefix.length());
+            return route.isEmpty() || route.equals("project/requests") || route.equals("project/requests/")
+                    || REQUEST_DETAIL.matcher(route).matches();
         } catch (IllegalArgumentException e) { return false; }
     }
 

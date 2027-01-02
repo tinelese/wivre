@@ -16,7 +16,8 @@ func (s *shell) allowSharingPanel(current, target string, gesture bool) bool {
 	return gesture && s.canShare() && target == s.origin+"/device-lan" && localControlDocument(s.origin, current)
 }
 
-// Publish only the current on/off state. The LAN address stays native.
+// Keep the legacy boolean for older workspaces. The address, failure
+// details and any action that changes the listener stay native.
 // Revisions keep a delayed evaluation from undoing a newer notification.
 func (s *shell) publishLAN() {
 	w := s.workspace
@@ -25,12 +26,14 @@ func (s *shell) publishLAN() {
 	}
 	w.lanUpdate++
 	page := w.Page()
+	state := s.sharingState(s.lanBaseURL())
 	script := fmt.Sprintf(`(() => {
 		if (window.top !== window || !location.href.startsWith(%q) || (window.__WIVRE_LAN_REV__ || 0) >= %d) return;
 		window.__WIVRE_LAN_REV__ = %d;
 		window.__WIVRE_LAN__ = %t;
+		window.__WIVRE_LAN_STATE__ = %q;
 		window.dispatchEvent(new Event('wivre:lan'));
-	})()`, s.origin+"/", w.lanUpdate, w.lanUpdate, s.lanBaseURL() != "")
+	})()`, s.origin+"/", w.lanUpdate, w.lanUpdate, state == lanOn, state)
 	go func() {
 		defer recoverLog("publish workspace LAN state")
 		_, _ = page.Eval(script)

@@ -75,7 +75,7 @@ func (srv *Server) StartLAN(cidr string) error {
 		return err
 	}
 	tracked := &lanListener{Listener: ln, connections: map[*lanConn]struct{}{}}
-	handler := lanAPI(local, srv.Engine)
+	handler := lanAPI(local, uint16(srv.Config.Port), srv.Engine)
 	httpd := &http.Server{Handler: mountBasePath(srv.Config.BasePath, handler), ReadHeaderTimeout: 8 * time.Second, ReadTimeout: srv.Config.ReadTimeout, WriteTimeout: srv.Config.writeTimeout(), IdleTimeout: 60 * time.Second}
 	d.current = tracked
 	go func() {
@@ -96,9 +96,9 @@ func (srv *Server) StartLAN(cidr string) error {
 	return nil
 }
 
-// Only authenticated inference surfaces. In particular the owner setup,
+// Only a static connection guide and authenticated inference surfaces. In particular the owner setup,
 // desktop handoff, admin UI, GraphQL and login stay on loopback.
-func lanAPI(local netip.Prefix, next http.Handler) http.Handler {
+func lanAPI(local netip.Prefix, port uint16, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		remote, err := netip.ParseAddrPort(r.RemoteAddr)
 		peer := remote.Addr().Unmap()
@@ -107,6 +107,11 @@ func lanAPI(local netip.Prefix, next http.Handler) http.Handler {
 			return
 		}
 		p := r.URL.Path
+		if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
+			(p == "/" || p == "/v1" || p == "/v1/") && r.URL.EscapedPath() == p {
+			serveLANPage(w, r, netip.AddrPortFrom(local.Addr(), port))
+			return
+		}
 		if path.Clean(p) != p || strings.ContainsAny(p, "\\%") || !sharedAPIPath(p) {
 			http.NotFound(w, r)
 			return

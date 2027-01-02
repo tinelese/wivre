@@ -43,7 +43,7 @@
     <string name="invalid_address">Introduce una dirección HTTPS válida de la pasarela, sin credenciales, parámetros de consulta ni fragmentos.</string>
     <string name="remove_title">¿Eliminar %1$s?</string>
     <string name="device_label">En este dispositivo</string>
-    <string name="device_running">En ejecución · 127.0.0.1:18090</string>
+    <string name="device_running">En ejecución · Dirección local 127.0.0.1:18090</string>
     <string name="device_help">Ejecuta Wivre en este dispositivo y guarda aquí los canales, las claves y el historial. No necesitas otro equipo.</string>
     <string name="device_start">Iniciar pasarela local</string>
     <string name="device_open">Abrir espacio de trabajo</string>
@@ -68,8 +68,23 @@
     <string name="lan_disable">Desactivar acceso por LAN</string>
     <string name="lan_title">¿Compartir la API en esta red?</string>
     <string name="lan_note">Utiliza solo una red Wi-Fi o Ethernet de confianza. El tráfico HTTP y las claves de proyecto viajan sin cifrar. La consola de administración permanece en este dispositivo. El acceso se desactiva al cambiar de red o detener la pasarela.</string>
-    <string name="lan_failed">No se pudo iniciar el uso compartido. Revisa el permiso de red local, la conexión Wi-Fi y el puerto.</string>
     <string name="lan_running">Acceso por LAN activado</string>
-    <string name="lan_changing">Cambiando el acceso por LAN…</string>
     <string name="lan_permission">Permite el acceso a la red local en «Dispositivos cercanos» para compartir esta pasarela.</string>
+    <string name="lan_off">Acceso por LAN desactivado</string>
+    <string name="lan_failed">No se pudo activar el acceso por LAN</string>
+    <string name="lan_starting">Activando el acceso por LAN…</string>
+    <string name="lan_stopping">Desactivando el acceso por LAN…</string>
+    <string name="lan_retry">Reintentar el acceso por LAN</string>
+    <string name="lan_settings">Abrir ajustes de la aplicación</string>
+    <string name="lan_client">Usa esta URL base de la API y una clave de proyecto en un cliente de la misma subred. Solo se puede administrar la pasarela en este dispositivo.</string>
+    <string name="lan_network">Conéctate a una red Wi-Fi o Ethernet de confianza y vuelve a intentarlo.</string>
+    <string name="lan_vpn">Hay una VPN activa. Para el acceso por LAN, la red predeterminada debe ser Wi-Fi o Ethernet.</string>
+    <string name="lan_ipv4">No hay una dirección IPv4 privada disponible. Revisa los ajustes de red o conéctate a otra red de confianza.</string>
+    <string name="lan_listener">La pasarela no pudo aceptar conexiones por LAN. Comprueba que el puerto 18090 esté libre y vuelve a intentarlo.</string>
+    <string name="lan_service">No se pudo comprobar la red o contactar con la pasarela local. Vuelve a intentarlo o reinicia la pasarela.</string>
+    <string name="lan_interrupted">Acceso por LAN interrumpido</string>
+    <string name="lan_network_changed">La red cambió o se desconectó y se detuvo el uso compartido. Revisa la conexión y vuelve a intentarlo.</string>
+    <string name="lan_disconnected">Se perdió la conexión con la pasarela local. Reiníciala y vuelve a activar el acceso por LAN.</string>
+    <string name="lan_uncertain">Estado de la LAN desconocido</string>
+    <string name="lan_stop_hint">La pasarela no confirmó el cambio. Intenta desactivar el acceso por LAN o detén la pasarela local.</string>
 </resources>

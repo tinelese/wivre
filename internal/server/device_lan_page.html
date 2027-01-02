@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wivre · {{.Title}}</title>
+<style>
+:root {color-scheme:light dark;--bg:#f7f6f5;--fg:#211d1f;--sub:#625d60;--panel:white;--edge:#dfdbdd;--accent:#b32a20}
+@media(prefers-color-scheme:dark){:root{--bg:#101013;--fg:#faf8f8;--sub:#bcb7bc;--panel:#1d1d22;--edge:#3d393f;--accent:#ff8875}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:1rem/1.65 system-ui,sans-serif}
+main{margin:auto;width:min(38rem,100%);padding:clamp(1rem,4vw,2rem);padding-top:clamp(1.5rem,10vh,7rem)}
+header,section{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}
+header{justify-content:space-between;font-weight:700;font-size:1.2rem}
+header span{font-size:.875rem;color:var(--accent)}
+h1{margin:2.6rem 0 .4rem;font-size:clamp(1.7rem,5vw,2.2rem);line-height:1.25;letter-spacing:-.03em}
+p,footer{color:var(--sub)}
+p{margin:.65rem 0 1.75rem}
+label,summary{font-weight:600;font-size:.92rem}
+section,pre{background:var(--panel);border:1px solid var(--edge);border-radius:1rem;padding:.7rem;margin:.5rem 0}
+input,pre{font: 1rem/1.6 ui-monospace,monospace;color:inherit}
+input{min-width:0;width:100%;flex:1 0 min(100%,19rem);background:none;border:0;padding:.4rem}
+button{cursor:pointer;font:inherit;font-weight:600;flex:auto;min-height:2.75rem;padding:.5rem 1rem;border:0;border-radius:.7rem;background:#b92c21;color:white}
+summary{cursor:pointer;padding:.8rem 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:1rem;user-select:all;font-size:.9rem}
+footer{border-top:1px solid var(--edge);margin-top:1.4rem;padding-top:1rem;font-size:.875rem}
+</style>
+<main>
+<header>Wivre <span>● {{.Online}}</span></header>
+<h1>{{.Title}}</h1>
+<p>{{.Guide}}</p>
+<label for="address">OpenAI · Base URL</label>
+<section>
+<input readonly id="address" value="{{.Base}}" dir="ltr">
+<button type="button" aria-live="polite" data-success="{{.Copied}}" data-manual="{{.Manual}}">{{.Copy}}</button>
+</section>
+<details><summary>{{.Models}}</summary>
+<pre>curl "{{.Base}}/models" -H "Authorization: Bearer $WIVRE_API_KEY"</pre>
+</details>
+<footer>{{.Warning}}</footer>
+</main>
+<script>
+const button = document.querySelector('button'), address = document.querySelector('input');
+const label = button.textContent;
+let timer;
+address.onclick = () => address.select();
+button.onclick = async () => {
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(address.value);
+    copied = true;
+  } catch {
+    address.focus();
+    address.select();
+    try { copied = document.execCommand('copy') } catch {}
+  }
+  button.textContent = copied ? button.dataset.success : button.dataset.manual;
+  clearTimeout(timer);
+  timer = setTimeout(() => button.textContent = label, 2400);
+};
+</script>
+</html>

@@ -43,7 +43,7 @@
     <string name="invalid_address">Saisissez une adresse HTTPS valide pour la passerelle, sans identifiants, paramètres de requête ni fragments.</string>
     <string name="remove_title">Supprimer %1$s ?</string>
     <string name="device_label">Sur cet appareil</string>
-    <string name="device_running">En service · 127.0.0.1:18090</string>
+    <string name="device_running">En service · Adresse locale 127.0.0.1:18090</string>
     <string name="device_help">Exécutez Wivre sur cet appareil. Les canaux, les clés et l’historique y sont conservés. Aucun autre ordinateur n’est nécessaire.</string>
     <string name="device_start">Démarrer la passerelle locale</string>
     <string name="device_open">Ouvrir l’espace de travail</string>
@@ -68,8 +68,23 @@
     <string name="lan_disable">Désactiver l’accès au réseau local</string>
     <string name="lan_title">Partager l’API sur ce réseau ?</string>
     <string name="lan_note">Utilisez uniquement un réseau Wi-Fi ou Ethernet de confiance. Le trafic HTTP et les clés de projet circulent en clair. La console reste accessible sur cet appareil uniquement. Le partage s’arrête si vous changez de réseau ou arrêtez la passerelle.</string>
-    <string name="lan_failed">Impossible de lancer le partage. Vérifiez l’autorisation d’accès au réseau local, la connexion Wi-Fi et le port.</string>
     <string name="lan_running">Accès depuis le réseau local activé</string>
-    <string name="lan_changing">Modification de l’accès au réseau local…</string>
     <string name="lan_permission">Pour partager cette passerelle, autorisez l’accès au réseau local dans « Appareils à proximité ».</string>
+    <string name="lan_off">Accès au réseau local désactivé</string>
+    <string name="lan_failed">Échec de l’activation de l’accès au réseau local</string>
+    <string name="lan_starting">Activation de l’accès au réseau local…</string>
+    <string name="lan_stopping">Désactivation de l’accès au réseau local…</string>
+    <string name="lan_retry">Réessayer d’activer l’accès</string>
+    <string name="lan_settings">Ouvrir les paramètres de l’application</string>
+    <string name="lan_client">Sur un client du même sous-réseau, utilisez cette URL de base de l’API et une clé de projet. La console de gestion reste sur cet appareil.</string>
+    <string name="lan_network">Connectez-vous à un réseau Wi-Fi ou Ethernet de confiance, puis réessayez.</string>
+    <string name="lan_vpn">Un VPN est actif. Le réseau par défaut doit être un réseau Wi-Fi ou Ethernet.</string>
+    <string name="lan_ipv4">Aucune adresse IPv4 privée n’est disponible. Vérifiez les paramètres réseau ou rejoignez un autre réseau de confiance.</string>
+    <string name="lan_listener">La passerelle ne peut pas accepter de connexions sur le réseau local. Vérifiez que le port 18090 est libre, puis réessayez.</string>
+    <string name="lan_service">Impossible de vérifier le réseau ou de joindre la passerelle locale. Réessayez ou redémarrez la passerelle.</string>
+    <string name="lan_interrupted">Accès au réseau local interrompu</string>
+    <string name="lan_network_changed">Le réseau a changé ou la connexion a été perdue. Le partage est arrêté. Vérifiez la connexion avant de réessayer.</string>
+    <string name="lan_disconnected">Connexion à la passerelle locale perdue. Redémarrez-la, puis réactivez l’accès au réseau local.</string>
+    <string name="lan_uncertain">État du partage inconnu</string>
+    <string name="lan_stop_hint">La passerelle n’a pas confirmé le changement. Essayez de désactiver l’accès au réseau local ou arrêtez la passerelle locale.</string>
 </resources>

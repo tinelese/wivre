@@ -66,6 +66,7 @@ for abi in abis:
         labels = dict(re.findall(r"^application-label(-[a-zA-Z0-9-]+)?:'([^']+)'", out, re.M))
         assert labels.get("") == label, (abi, name, labels.get(""))
         assert labels.get("-zh") == (DEBUG_LABEL_ZH if debug else "Wivre"), (abi, name, labels.get("-zh"))
+        assert set(labels.values()) == {"Wivre"}, (abi, name, labels)
         report[abi][name] = {key: attrs[key] for key in ("name", "versionCode", "versionName")}
         report[abi][name].update(apkBytes=apk.stat().st_size, gatewayBytes=lib.file_size, compressedBytes=lib.compress_size)
 

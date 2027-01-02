@@ -12,8 +12,8 @@ BETA = int(match[1])
 VERSION_CODE = 1000 + BETA
 ANDROID_PACKAGE = 'io.github.tinelese.wivre'
 DEBUG_PACKAGE = f'{ANDROID_PACKAGE}.debug.beta{BETA}'
-DEBUG_LABEL = f'Wivre Beta {BETA}'
-DEBUG_LABEL_ZH = f'Wivre 测试版 {BETA}'
+DEBUG_LABEL = 'Wivre'
+DEBUG_LABEL_ZH = 'Wivre'
 
 
 def debug_identity(beta):

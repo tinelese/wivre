@@ -109,8 +109,10 @@ type shell struct {
 	lanWatchCancel context.CancelFunc
 	lanOptions     []string
 	lanChoice      string
-	lanMessage     string
+	lanStarting    *lanStart
+	lanErr         error
 	firewallBusy   bool
+	firewallStatus string
 	form           settingsForm
 	updateCheck    desktopUpdate
 	offline        bool

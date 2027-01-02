@@ -43,7 +43,7 @@
     <string name="invalid_address">認証情報、クエリパラメーター、フラグメントを含まない有効な HTTPS アドレスを入力してください。</string>
     <string name="remove_title">%1$s を削除しますか？</string>
     <string name="device_label">この端末</string>
-    <string name="device_running">実行中 · 127.0.0.1:18090</string>
+    <string name="device_running">実行中 · 端末内のアドレス 127.0.0.1:18090</string>
     <string name="device_help">この端末だけで Wivre を実行できます。チャンネル、キー、履歴は端末内に保存されます。</string>
     <string name="device_start">ローカルゲートウェイを起動</string>
     <string name="device_open">ワークスペースを開く</string>
@@ -68,8 +68,23 @@
     <string name="lan_disable">LAN アクセスを停止</string>
     <string name="lan_title">このネットワークで API を共有しますか？</string>
     <string name="lan_note">信頼できる Wi-Fi または有線ネットワークでのみ使用してください。HTTP 通信とプロジェクトキーは暗号化されません。管理画面はこの端末でのみ開けます。ネットワークを切り替えるかゲートウェイを停止すると、共有が終了します。</string>
-    <string name="lan_failed">共有を開始できません。ローカルネットワークの権限、Wi-Fi 接続、ポートを確認してください。</string>
     <string name="lan_running">LAN アクセスが有効です</string>
-    <string name="lan_changing">LAN アクセスを切り替え中…</string>
     <string name="lan_permission">このゲートウェイを共有するには、付近のデバイスの設定でローカルネットワークへのアクセスを許可してください。</string>
+    <string name="lan_off">LAN アクセスはオフです</string>
+    <string name="lan_failed">LAN アクセスを有効にできません</string>
+    <string name="lan_starting">LAN アクセスを有効化中…</string>
+    <string name="lan_stopping">LAN アクセスを停止中…</string>
+    <string name="lan_retry">LAN アクセスを再試行</string>
+    <string name="lan_settings">アプリの設定を開く</string>
+    <string name="lan_client">同じサブネットのクライアントに、下の API ベース URL とプロジェクトキーを設定してください。管理画面はこの端末でのみ開けます。</string>
+    <string name="lan_network">信頼できる Wi-Fi または有線ネットワークに接続してから再試行してください。</string>
+    <string name="lan_vpn">VPN を使用中です。既定のネットワークが Wi-Fi または有線 LAN のときに再試行してください。</string>
+    <string name="lan_ipv4">使用できるプライベート IPv4 アドレスがありません。ネットワーク設定を確認するか、別の信頼できるネットワークに接続してください。</string>
+    <string name="lan_listener">LAN からの接続を受け付けられません。ポート 18090 が空いていることを確認して再試行してください。</string>
+    <string name="lan_service">ネットワークの確認またはローカルゲートウェイへの接続に失敗しました。再試行するか、ゲートウェイを再起動してください。</string>
+    <string name="lan_interrupted">LAN アクセスが中断されました</string>
+    <string name="lan_network_changed">ネットワークが変更または切断されたため、共有を停止しました。接続を確認して再試行してください。</string>
+    <string name="lan_disconnected">ローカルゲートウェイへの接続が切れました。再起動後、LAN アクセスをもう一度有効にしてください。</string>
+    <string name="lan_uncertain">LAN アクセスの状態は不明です</string>
+    <string name="lan_stop_hint">ゲートウェイから応答がありません。LAN アクセスの停止を試すか、ローカルゲートウェイを停止してください。</string>
 </resources>

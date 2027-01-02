@@ -4,11 +4,11 @@ import (
 	"context"
 	"net"
 	"net/netip"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
 )
@@ -51,7 +51,7 @@ func virtualNetwork(name string) bool {
 }
 
 func (s *shell) stopSharing() {
-	watching := s.lanWatchCancel != nil
+	s.lanStarting = nil
 	if s.lanWatchCancel != nil {
 		s.lanWatchCancel()
 		s.lanWatchCancel = nil
@@ -59,9 +59,14 @@ func (s *shell) stopSharing() {
 	if s.lanServer != nil {
 		s.lanServer.DeviceLAN.Stop()
 	}
-	if watching {
-		s.publishLAN()
+}
+
+func (s *shell) sharingChanged() {
+	s.publishLAN()
+	if s.win != nil && !s.win.IsDestroyed() {
+		s.win.Invalidate()
 	}
+	s.invalidateSharingDialog()
 }
 
 // Only watch while sharing is enabled. Removing the selected address stops
@@ -79,13 +84,11 @@ func (s *shell) watchSharing() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if gateway.DeviceLAN.Address() == "" || !slices.Contains(desktopNetworks(), selected) {
-					s.win.Update(func() {
+				networks := desktopNetworks()
+				if gateway.DeviceLAN.Address() == "" || !slices.Contains(networks, selected) {
+					mygo.RunOnMain(func() {
 						if ctx.Err() == nil {
-							s.stopSharing()
-							s.refreshLAN()
-							s.reportSharingFailure()
-							s.invalidateSharingDialog()
+							s.setLANOptions(networks)
 						}
 					})
 					return
@@ -95,28 +98,34 @@ func (s *shell) watchSharing() {
 	}()
 }
 
-// Without an adapter the address row already explains how to reconnect.
-// A port warning is only useful when a network is available.
-func (s *shell) reportSharingFailure() {
-	s.lanMessage = ""
-	if s.lanChoice != "" {
-		s.lanMessage = desktopText("shell_check_the_local_network_and_port")
-	}
-}
-
 func (s *shell) refreshLAN() {
-	s.setLANOptions(desktopNetworks())
+	if s.lanStarting == nil {
+		s.setLANOptions(desktopNetworks())
+	}
 }
 
 func (s *shell) setLANOptions(networks []string) {
 	s.lanOptions = networks
-	if !slices.Contains(s.lanOptions, s.lanChoice) {
-		s.stopSharing()
-		s.lanMessage = ""
+	lost := !slices.Contains(networks, s.lanChoice)
+	if lost {
+		if s.sharingState("") == lanFailed {
+			// A previous port error belongs to the old interface.
+			s.lanErr = errLANChanged
+		}
 		s.lanChoice = ""
 		if len(s.lanOptions) > 0 {
 			s.lanChoice = s.lanOptions[0]
 		}
+	}
+	listening := s.lanBaseURL() != ""
+	if (lost && listening) || (!listening && s.lanWatchCancel != nil) {
+		s.stopSharing()
+		s.lanErr = errLANStopped
+		if lost {
+			s.lanErr = errLANLost
+		}
+		s.firewallStatus = ""
+		s.sharingChanged()
 	}
 }
 
@@ -150,6 +159,7 @@ func (s *shell) openSharingPanel() {
 }
 
 func (s *shell) closeSharingPanel() {
+	s.cancelSharingStart()
 	s.lanOpen = false
 	if s.win != nil {
 		s.startRefresh()
@@ -158,22 +168,22 @@ func (s *shell) closeSharingPanel() {
 }
 
 func (s *shell) sharingShortcut(c *ui.Context, p panelPalette) {
+	state := s.sharingState(s.lanBaseURL())
+	bg, fg, edge := state.colors(p)
 	b := ui.ButtonBase(c.Key("lan-shortcut")).Shrink(0).Height(38).Radius(10).
 		PaddingX(12).Gap(8).AlignItems(ui.Center).Label(locales.LanAccess())
-	bg := p.card
 	if b.Hovered() {
-		bg = p.raised
+		bg = bg.MixOklab(fg, 0.10)
 	}
-	b.Background(b.AnimateColor("bg", bg, hoverFade)).InsetShadow(0, 0, 0, 1, p.edge)
+	b.Background(bg).InsetShadow(0, 0, 0, 1, edge)
 	b.Children(func() {
-		ui.Icon(c, connectedIcon).Size(16, 16).TextColor(p.gold)
-		ui.Text(c, locales.LanAccess()).Grow(1).MinWidth(0).FontSize(12.5).FontWeight(500).SingleLine()
-		if s.lanBaseURL() == "" {
-			statusPill(c, p, locales.Disabled(), toneMuted)
-		} else {
-			statusPill(c, p, locales.Running(), toneSuccess)
+		ui.Icon(c, connectedIcon).Size(16, 16).TextColor(fg)
+		ui.Text(c, locales.LanAccess()).Grow(1).MinWidth(0).FontSize(12.5).FontWeight(500).TextColor(fg).SingleLine()
+		if state.problem() {
+			ui.Icon(c, iconAlert).Size(15, 15).TextColor(fg).Shrink(0)
 		}
-		ui.Icon(c, launcherArrow).Size(15, 15).TextColor(p.soft)
+		ui.Text(c, state.label()).FontSize(12).FontWeight(600).TextColor(fg).Shrink(0).SingleLine()
+		ui.Icon(c, launcherArrow).Size(15, 15).TextColor(fg)
 	})
 	if b.Clicked() {
 		s.openSharingPanel()
@@ -186,9 +196,6 @@ func (s *shell) sharingPanel(c *ui.Context, p panelPalette) {
 			s.closeSharingPanel()
 		}
 		ui.Text(c, desktopText("shell_local_gateway")).Grow(1).FontSize(15).FontWeight(600)
-		if iconButton(c, p, iconRefresh, locales.Refresh()).Clicked() {
-			s.refreshLAN()
-		}
 	})
 	ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
 		card(c.Key("lan-panel"), p).Padding(16).Gap(12).Children(func() {
@@ -197,81 +204,60 @@ func (s *shell) sharingPanel(c *ui.Context, p panelPalette) {
 	})
 }
 
-// Only native controls call this method. Recheck the address at the moment
-// of consent. A second adapter must not silently replace the one on screen.
+// Keep the UI responsive when the OS takes time to enumerate interfaces.
+// The request identity ties the result to this specific native confirmation.
+type lanStart struct{ selected string }
+
+func (s *shell) cancelSharingStart() {
+	if s.lanStarting != nil {
+		s.setSharing(false)
+	}
+}
+
 func (s *shell) setSharing(enable bool) {
+	if !s.canShare() || (enable && (s.lanStarting != nil || s.lanChoice == "" || s.lanBaseURL() != "")) {
+		return
+	}
+	s.lanErr = nil
+	s.firewallStatus = ""
+	if !enable {
+		s.stopSharing()
+		s.sharingChanged()
+		return
+	}
+	if s.lanWatchCancel != nil {
+		s.stopSharing()
+	}
+	start := &lanStart{selected: s.lanChoice}
+	s.lanStarting = start
+	s.sharingChanged()
+	go func() {
+		defer recoverLog("check desktop sharing network")
+		networks := desktopNetworks()
+		mygo.RunOnMain(func() { s.finishSharingStart(start, networks) })
+	}()
+}
+
+// Bind on the UI thread only after rechecking consent. A cancelled request
+// or a replacement adapter must never open a listener.
+func (s *shell) finishSharingStart(start *lanStart, networks []string) {
+	if s.lanStarting != start {
+		return
+	}
+	s.lanStarting = nil
 	if !s.canShare() {
 		return
 	}
-	s.lanMessage = ""
-	if !enable {
-		s.stopSharing()
-	} else if s.lanBaseURL() == "" {
-		selected := s.lanChoice
-		s.refreshLAN()
-		if selected == "" || selected != s.lanChoice || s.lanServer.StartLAN(selected) != nil {
-			s.reportSharingFailure()
-		} else {
-			s.watchSharing()
-			s.publishLAN()
-		}
-	}
-	if s.win != nil {
-		s.win.Invalidate()
-	}
-	s.invalidateSharingDialog()
-}
-
-func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
-	url := s.lanBaseURL()
-	on := url != ""
-	ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-			ui.Text(c, locales.LanAccess()).FontSize(12.5).FontWeight(500)
-			ui.Text(c, locales.LanNote()).FontSize(11).TextColor(p.muted)
-		})
-		if ui.Switch(c.Key("lan"), &on).Label(locales.LanAccess()).Changed() {
-			s.setSharing(on)
-			url = s.lanBaseURL()
-			on = url != ""
-		}
-	})
-	s.sharingAddress(c, p, url)
-	s.sharingFirewall(c, p, on)
-}
-
-func (s *shell) sharingAddress(c *ui.Context, p panelPalette, url string) {
-	if url != "" {
-		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, url).Font("monospace").FontSize(11.5).Grow(1).MinWidth(0)
-			if s.copyButton(c, p, "lan-settings", false).Clicked() {
-				s.copyText(url, "lan-settings")
-			}
-		})
-	} else if len(s.lanOptions) > 1 {
-		ui.Select(c.Key("lan-address"), &s.lanChoice, s.lanOptions).Label(locales.LanUrl()).Width(220)
-	} else if s.lanChoice != "" {
-		ui.Text(c, s.lanChoice).Font("monospace").FontSize(11.5).TextColor(p.muted)
+	s.setLANOptions(networks)
+	if start.selected != s.lanChoice {
+		s.lanErr = errLANChanged
 	} else {
-		ui.Text(c, locales.LanNoNetwork()).FontSize(12).TextColor(p.muted)
+		s.lanErr = s.lanServer.StartLAN(start.selected)
+		if s.lanErr == nil {
+			s.watchSharing()
+		}
 	}
-}
-
-func (s *shell) sharingFirewall(c *ui.Context, p panelPalette, on bool) {
-	if runtime.GOOS == "windows" {
-		ui.Text(c, desktopText("shell_if_blocked_allow_this_app_and")).FontSize(11).TextColor(p.muted)
-		ui.Row(c).Gap(6).Children(func() {
-			if on && textButton(c, p, desktopText("shell_allow_private_network"), p.raised, p.text).Disabled(s.firewallBusy).Clicked() {
-				s.firewall(true)
-			}
-			if textButton(c, p, desktopText("shell_remove_rule"), p.raised, p.text).Disabled(s.firewallBusy).Clicked() {
-				s.firewall(false)
-			}
-		})
-	}
-	if s.lanMessage != "" {
-		ui.Text(c, s.lanMessage).FontSize(11).TextColor(p.muted)
-	}
+	s.sharingChanged()
 }
 
 func (s *shell) firewall(enable bool) {
@@ -280,18 +266,24 @@ func (s *shell) firewall(enable bool) {
 	}
 	port := s.lanServer.Config.Port
 	s.firewallBusy = true
-	s.lanMessage = ""
+	s.firewallStatus = ""
 	go func() {
 		defer recoverLog("desktop firewall")
 		err := updateFirewall(enable, port)
-		s.win.Update(func() {
+		mygo.RunOnMain(func() {
 			s.firewallBusy = false
+			if s.quitting {
+				return
+			}
 			if err != nil {
-				s.lanMessage = desktopText("shell_windows_could_not_complete_the_change")
+				s.firewallStatus = "shell_windows_could_not_complete_the_change"
 			} else if enable {
-				s.lanMessage = desktopText("shell_private_network_rule_added_check_the")
+				s.firewallStatus = "shell_private_network_rule_added_check_the"
 			} else {
-				s.lanMessage = desktopText("shell_the_app_rule_was_removed")
+				s.firewallStatus = "shell_the_app_rule_was_removed"
+			}
+			if s.win != nil {
+				s.win.Invalidate()
 			}
 			s.invalidateSharingDialog()
 		})

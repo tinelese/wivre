@@ -106,15 +106,21 @@ public final class MainActivity extends ComponentActivity {
     private Button gatewayButton;
     private Button stopCardButton;
     private Button notifyButton;
-    private Button lanButton;
-    private Button copyLANButton;
+    private SharingPanel sharingCard;
+    private SharingPanel sharingPanel;
     private String sharedURL;
-    private boolean changingLAN;
+    private LanStatus lan = LanStatus.OFF;
+    private boolean permissionPending;
+    private boolean sharingDisconnected;
+    private final Runnable sharingDeadline = this::sharingTimedOut;
     private AlertDialog sharingDialog;
     private final androidx.activity.result.ActivityResultLauncher<String> localPermission =
             registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
-                if (granted && gatewayState == GatewayService.RUNNING) setSharing(true);
-                else if (!granted) Toast.makeText(this, R.string.lan_permission, Toast.LENGTH_LONG).show();
+                if (!permissionPending) return;
+                permissionPending = false;
+                if (gatewayState != GatewayService.RUNNING) return;
+                if (granted) setSharing(true);
+                else showSharingError(LanStatus.PERMISSION);
             });
     private TextView gatewayInfo;
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), this::onGatewayMessage));
@@ -125,27 +131,30 @@ public final class MainActivity extends ComponentActivity {
             try {
                 new Messenger(binder).send(watch);
             } catch (RemoteException ignored) {
-                updateGateway(GatewayService.OFF);
+                gatewayDisconnected();
             }
         }
 
         @Override public void onServiceDisconnected(ComponentName name) {
-            updateGateway(GatewayService.OFF);
+            gatewayDisconnected();
         }
     };
 
+    private void gatewayDisconnected() {
+        sharingDisconnected = lan.mayBeShared();
+        updateGateway(GatewayService.OFF);
+    }
+
     private boolean onGatewayMessage(Message message) {
         if (isFinishing() || isDestroyed()) return true;
-        if (message.what == GatewayService.SHARE_FAILED) {
-            Toast.makeText(this, R.string.lan_failed, Toast.LENGTH_LONG).show();
-        } else if (message.what == GatewayService.STATE) {
-            boolean requested = changingLAN;
-            sharedURL = message.getData().getString("result");
-            changingLAN = false;
-            updateGateway(message.arg1);
-            if (requested && sharedURL != null && usingDevice() && hasWindowFocus()) {
-                showActiveSharing();
+        if (message.what == GatewayService.STATE) {
+            LanStatus reported = LanStatus.values()[message.arg2];
+            if (!permissionPending || message.arg1 != GatewayService.RUNNING || reported.mayBeShared()) {
+                permissionPending = false;
+                if (lan.stopping() && reported == LanStatus.OFF) dismissSharing();
+                setLanStatus(reported, message.getData().getString("result"));
             }
+            updateGateway(message.arg1);
         } else if (message.what == GatewayService.ENTRY && message.arg1 == generation) {
             String entry = message.getData().getString("result");
             if (GatewayUrl.isDeviceEntry(entry)) {
@@ -270,61 +279,91 @@ public final class MainActivity extends ComponentActivity {
         gatewayState = state;
         if (state == GatewayService.OFF || state == GatewayService.STOPPING) endLaunch(false);
         if (state == GatewayService.OFF) {
-            sharedURL = null;
-            changingLAN = false;
-        }
+            permissionPending = false;
+            setLanStatus(LanStatus.OFF, null);
+        } else sharingDisconnected = false;
         if (state == GatewayService.OFF && usingDevice()) {
             showInstances(false);
             return;
         }
-        if (sharedURL == null || state != GatewayService.RUNNING) dismissSharing();
+        if (state != GatewayService.RUNNING) dismissSharing();
+        else if (sharingDialog != null && sharingDialog.isShowing()) sharingPanel.refresh();
         publishSharing();
         if (gatewayButton == null) return;
         boolean running = state == GatewayService.RUNNING;
-        gatewayInfo.setText(running ? R.string.device_running : R.string.device_help);
-        copyLANButton.setVisibility(running && sharedURL != null ? View.VISIBLE : View.GONE);
-        copyLANButton.setEnabled(!changingLAN);
-        copyLANButton.setText(sharedURL == null ? "" : getString(R.string.lan_copy, sharedURL));
-        lanButton.setVisibility(running ? View.VISIBLE : View.GONE);
-        lanButton.setEnabled(!changingLAN);
-        lanButton.setText(changingLAN ? R.string.lan_changing : sharedURL == null ? R.string.lan_enable : R.string.lan_disable);
+        gatewayInfo.setText(running ? R.string.device_running :
+                sharingDisconnected ? R.string.lan_disconnected : R.string.device_help);
+        sharingCard.setVisibility(running ? View.VISIBLE : View.GONE);
+        if (running) sharingCard.refresh();
         gatewayButton.setText(running ? R.string.device_open : state == GatewayService.STARTING ?
                 R.string.device_starting : state == GatewayService.STOPPING ? R.string.device_stopping : R.string.device_start);
-        gatewayButton.setEnabled(running || state == GatewayService.OFF);
+        gatewayButton.setEnabled((running && !lan.busy()) || state == GatewayService.OFF);
         stopCardButton.setVisibility(running ? View.VISIBLE : View.GONE);
         notifyButton.setVisibility(running && Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ?
                 View.VISIBLE : View.GONE);
     }
 
+    private void setLanStatus(LanStatus status, String address) {
+        mainHandler.removeCallbacks(sharingDeadline);
+        lan = status;
+        sharedURL = lan == LanStatus.ON ? address : null;
+        if (lan.busy() && !permissionPending) mainHandler.postDelayed(sharingDeadline, 20_000);
+    }
+
+    private void sharingTimedOut() {
+        if (lan.busy() && gatewayState == GatewayService.RUNNING) showSharingError(LanStatus.UNCONFIRMED);
+    }
+
+    private void showSharingError(LanStatus failure) {
+        setLanStatus(failure, null);
+        updateGateway(gatewayState);
+    }
+
     private void setSharing(boolean enable) {
-        if (gatewayState != GatewayService.RUNNING || changingLAN) return;
-        changingLAN = true;
+        if (gatewayState != GatewayService.RUNNING) return;
+        if (!usingDevice()) dismissSharing();
+        setLanStatus(lan.pending(enable), null);
         updateGateway(gatewayState);
         try {
-            startService(new Intent(this, GatewayService.class).setAction(GatewayService.SHARE)
-                    .putExtra("enabled", enable).putExtra("reply", replies));
+            if (startService(new Intent(this, GatewayService.class).setAction(GatewayService.SHARE)
+                    .putExtra("enabled", enable).putExtra("reply", replies)) != null) return;
         } catch (RuntimeException unavailable) {
-            changingLAN = false;
+            // The service did not acknowledge the change. Keep a recovery action visible.
+        }
+        showSharingError(enable ? LanStatus.SERVICE : LanStatus.UNCONFIRMED);
+    }
+
+    private boolean needsLocalPermission() {
+        return Build.VERSION.SDK_INT >= 37 && checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK)
+                != PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void requestSharing(boolean confirmed) {
+        if (gatewayState != GatewayService.RUNNING || lan.busy()) return;
+        if (lan.needsStop()) setSharing(false);
+        else if (!confirmed) showSharing();
+        else if (!needsLocalPermission()) setSharing(true);
+        else {
+            permissionPending = true;
+            setLanStatus(LanStatus.STARTING, null);
             updateGateway(gatewayState);
-            Toast.makeText(this, R.string.lan_failed, Toast.LENGTH_LONG).show();
+            try {
+                localPermission.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK);
+            } catch (RuntimeException unavailable) {
+                permissionPending = false;
+                showSharingError(LanStatus.PERMISSION);
+            }
         }
     }
 
-    private void requestSharing() {
-        if (gatewayState != GatewayService.RUNNING || changingLAN) return;
-        if (sharedURL != null) {
-            setSharing(false);
-            return;
+    private void openPermissionSettings() {
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", getPackageName(), null)));
+        } catch (RuntimeException unavailable) {
+            Toast.makeText(this, R.string.lan_permission, Toast.LENGTH_LONG).show();
         }
-        showGlassDialog(new AlertDialog.Builder(this).setTitle(R.string.lan_title).setMessage(R.string.lan_note)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.lan_enable, (dialog, which) -> {
-                    if (Build.VERSION.SDK_INT >= 37 &&
-                            checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
-                        localPermission.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK);
-                    } else setSharing(true);
-                }).create());
     }
 
     // Status only. The page gets no device address, method binding or API
@@ -332,12 +371,13 @@ public final class MainActivity extends ComponentActivity {
     private void publishSharing() {
         if (!usingDevice() || webView == null || !GatewayUrl.isDeviceWorkspace(webView.getUrl())) return;
         webView.evaluateJavascript("if (window.top === window && location.origin === 'http://127.0.0.1:18090') {"
-                + "window.__WIVRE_LAN__ = " + (sharedURL != null) + ";"
+                + "window.__WIVRE_LAN__ = " + lan.reportedOn() + ";"
+                + "window.__WIVRE_LAN_STATE__ = '" + lan.phase + "';"
                 + "window.dispatchEvent(new Event('wivre:lan'));}", null);
     }
 
     private void copyLANAddress() {
-        if (sharedURL == null || changingLAN || gatewayState != GatewayService.RUNNING) return;
+        if (sharedURL == null || lan != LanStatus.ON || gatewayState != GatewayService.RUNNING) return;
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         if (clipboard == null) return;
         clipboard.setPrimaryClip(ClipData.newPlainText("Wivre API", sharedURL));
@@ -350,19 +390,103 @@ public final class MainActivity extends ComponentActivity {
     private void dismissSharing() {
         if (sharingDialog != null) sharingDialog.dismiss();
         sharingDialog = null;
+        sharingPanel = null;
     }
 
-    private void showActiveSharing() {
-        if (sharedURL == null || gatewayState != GatewayService.RUNNING || changingLAN) return;
+    private void showSharing() {
+        if (gatewayState != GatewayService.RUNNING) return;
         dismissSharing();
-        sharingDialog = new AlertDialog.Builder(this)
-                .setTitle(R.string.lan_running)
-                .setMessage(sharedURL + "\n\n" + getString(R.string.lan_note))
-                .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(android.R.string.copy, (dialog, which) -> copyLANAddress())
-                .setPositiveButton(R.string.lan_disable, (dialog, which) -> setSharing(false))
-                .create();
+        ScrollView scroll = new ScrollView(this);
+        sharingPanel = new SharingPanel(true);
+        sharingPanel.refresh();
+        scroll.addView(sharingPanel, matchWrap());
+        sharingDialog = new AlertDialog.Builder(this).setView(scroll).create();
+        sharingDialog.setOnCancelListener(cancelled -> {
+            if (cancelled == sharingDialog) dismissSharing();
+        });
         showGlassDialog(sharingDialog);
+    }
+
+    // Keep one control layout for the instance card and the workspace dialog.
+    // Each action owns a full row so an address or a large font can wrap.
+    private final class SharingPanel extends LinearLayout {
+        private final boolean dialog;
+        private final TextView title = label(getString(R.string.lan_title), 19, colorForeground, true);
+        private final TextView status = label("", 13, Color.WHITE, true);
+        private final TextView detail = label("", 14, colorForeground, false);
+        private final TextView notice = label(getString(R.string.lan_note), 14, colorSecondary, false);
+        private final Button copy = actionButton("", false);
+        private final Button settings = actionButton(getString(R.string.lan_settings), false);
+        private final Button toggle = actionButton("", false);
+        private final Button close = actionButton("", false);
+
+        SharingPanel(boolean dialog) {
+            super(MainActivity.this);
+            this.dialog = dialog;
+            setOrientation(VERTICAL);
+            int inset = dp(dialog ? 22 : 12);
+            setPadding(inset, inset, inset, inset);
+            if (dialog) {
+                ViewCompat.setAccessibilityHeading(title, true);
+                addView(title, cardParams());
+            }
+            status.setPadding(dp(12), dp(6), dp(12), dp(6));
+            status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            addView(status, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            detail.setLineSpacing(dp(3), 1f);
+            detail.setPadding(0, dp(9), 0, 0);
+            detail.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            addView(detail, matchWrap());
+            copy.setTextSize(13);
+            copy.setTextColor(colorAccent);
+            copy.setOnClickListener(ignored -> copyLANAddress());
+            addRow(copy);
+            if (dialog) {
+                notice.setLineSpacing(dp(3), 1f);
+                addRow(notice);
+            }
+            settings.setOnClickListener(ignored -> openPermissionSettings());
+            addRow(settings);
+            toggle.setOnClickListener(ignored -> requestSharing(dialog));
+            addRow(toggle);
+            if (dialog) {
+                close.setOnClickListener(ignored -> dismissSharing());
+                addRow(close);
+            }
+        }
+
+        private void addRow(View child) {
+            LinearLayout.LayoutParams params = matchWrap();
+            params.topMargin = dp(10);
+            addView(child, params);
+        }
+
+        void refresh() {
+            boolean enabled = lan.reportedOn();
+            boolean confirm = !lan.busy() && !lan.needsStop();
+            int tone = enabled ? colorPrimaryButton : lan == LanStatus.OFF ? Color.BLACK
+                    : lan.busy() ? Color.rgb(81, 80, 85) : Color.rgb(137, 77, 8);
+            if (!dialog) {
+                int tint = enabled ? colorAccent : colorForeground;
+                setBackground(rounded(withAlpha(tint, dark ? 16 : 9), withAlpha(tint, dark ? 37 : 23), 17));
+            }
+            title.setVisibility(confirm ? VISIBLE : GONE);
+            status.setBackground(rounded(tone, dark ? 0x66ffffff : Color.TRANSPARENT, 16));
+            status.setText(lan.label);
+            detail.setVisibility(lan.detail == 0 ? GONE : VISIBLE);
+            detail.setText(lan.detail == 0 ? "" : getString(lan.detail));
+            copy.setVisibility(lan == LanStatus.ON && sharedURL != null ? VISIBLE : GONE);
+            copy.setText(sharedURL == null ? "" : getString(R.string.lan_copy, sharedURL));
+            notice.setVisibility(confirm ? VISIBLE : GONE);
+            settings.setVisibility(lan == LanStatus.PERMISSION && needsLocalPermission() ? VISIBLE : GONE);
+            toggle.setEnabled(!lan.busy());
+            toggle.setAlpha(lan.busy() ? 0.6f : 1f);
+            toggle.setTextColor(enabled ? colorAccent : dark ? Color.WHITE : Color.BLACK);
+            toggle.setText(lan.needsStop() || lan.stopping() ? R.string.lan_disable
+                    : lan == LanStatus.OFF || lan == LanStatus.STARTING ? R.string.lan_enable : R.string.lan_retry);
+            close.setText(confirm ? android.R.string.cancel : android.R.string.ok);
+        }
     }
 
     private LinearLayout deviceCard() {
@@ -373,20 +497,14 @@ public final class MainActivity extends ComponentActivity {
         gatewayInfo.setPadding(0, dp(8), 0, dp(14));
         card.addView(gatewayInfo, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        copyLANButton = actionButton("", false);
-        copyLANButton.setTextSize(13);
-        copyLANButton.setTextColor(colorAccent);
-        copyLANButton.setOnClickListener(view -> copyLANAddress());
-        card.addView(copyLANButton, cardParams());
         gatewayButton = actionButton("", true);
         gatewayButton.setOnClickListener(view -> startGateway());
         card.addView(gatewayButton, matchWrap());
         gatewayInfo.setTextIsSelectable(true);
-        lanButton = actionButton("", false);
-        lanButton.setOnClickListener(view -> requestSharing());
+        sharingCard = new SharingPanel(false);
         LinearLayout.LayoutParams sharingLayout = cardParams();
         sharingLayout.topMargin = dp(12);
-        card.addView(lanButton, sharingLayout);
+        card.addView(sharingCard, sharingLayout);
         stopCardButton = actionButton(getString(R.string.device_stop), false);
         stopCardButton.setOnClickListener(view -> stopGateway());
         card.addView(stopCardButton, cardParams());
@@ -433,6 +551,7 @@ public final class MainActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (lan == LanStatus.PERMISSION && !needsLocalPermission()) setLanStatus(LanStatus.OFF, null);
         updateGateway(gatewayState);
         if (webView != null) {
             webView.onResume();
@@ -1216,20 +1335,18 @@ public final class MainActivity extends ComponentActivity {
                         mainHandler.post(() -> {
                             if (target != webView || !usingDevice() || !GatewayUrl.isDeviceWorkspace(target.getUrl())
                                     || isFinishing() || isDestroyed()) return;
-                            if (sharedURL == null) requestSharing();
-                            else showActiveSharing();
+                            showSharing();
                         });
                     }
                     return true;
                 }
                 if (!request.isForMainFrame()) return false;
-                if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
-                    if (uri.toString().equals(GatewayUrl.DEVICE_URL + "device-home") && request.hasGesture()) {
-                        mainHandler.post(() -> { if (target == webView) showInstances(); });
-                        return true;
-                    }
-                    if (GatewayUrl.containsDevice(uri.toString())) return false;
-                } else if (GatewayUrl.contains(instance.url, uri.toString())) return false;
+                if (GatewayUrl.DEVICE_URL.equals(instance.url)
+                        && uri.toString().equals(GatewayUrl.DEVICE_URL + "device-home") && request.hasGesture()) {
+                    mainHandler.post(() -> { if (target == webView) showInstances(); });
+                    return true;
+                }
+                if (GatewayUrl.containsWorkspace(instance.url, uri.toString())) return false;
                 if ("https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
                     showGlassDialog(new AlertDialog.Builder(MainActivity.this).setTitle(getString(R.string.external))
                         .setMessage(uri.getHost() == null ? scheme : uri.getAuthority()).setNegativeButton(getString(R.string.cancel),null)

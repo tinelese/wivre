@@ -41,5 +41,8 @@
   "home.recentTokens_other": "토큰 {{value}}개",
   "home.recentCache": "캐시 적중 {{value}}%",
   "home.lanOn": "LAN 접근 · 켜짐",
-  "home.lanOff": "LAN 접근 · 꺼짐"
+  "home.lanOff": "LAN 접근 · 꺼짐",
+  "home.lanStarting": "LAN 접근 · 시작 중…",
+  "home.lanFailed": "LAN 접근 · 시작 실패",
+  "home.lanInterrupted": "LAN 접근 · 중단됨"
 }

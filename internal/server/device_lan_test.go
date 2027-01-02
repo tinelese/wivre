@@ -18,7 +18,7 @@ func TestDeviceLANIsLimitedToLocalInference(t *testing.T) {
 	for _, address := range []string{"::1/128", "127.0.0.1/8", "0.0.0.0/0", "192.168.1.2/8", "10.0.0.1/32", "203.0.113.2/24"} {
 		require.False(t, validDeviceNetwork(netip.MustParsePrefix(address)))
 	}
-	handler := mountBasePath("/studio", lanAPI(local, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := mountBasePath("/studio", lanAPI(local, 18090, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		require.Empty(t, r.Header.Get("X-Forwarded-For"))
 		require.Empty(t, r.Header.Get("Cookie"))
 		w.WriteHeader(http.StatusAccepted)
@@ -80,4 +80,42 @@ func TestDeviceLANStopClosesEstablishedConnections(t *testing.T) {
 	require.ErrorIs(t, err, io.EOF)
 	_, err = net.DialTimeout("tcp4", addr, time.Second)
 	require.Error(t, err)
+}
+
+func TestDeviceLANBrowserGuide(t *testing.T) {
+	local := netip.MustParsePrefix("192.168.1.20/24")
+	handler := mountBasePath("/studio", lanAPI(local, 18090, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Fatal("the LAN landing page must not enter the workspace")
+	})))
+	for _, tc := range []struct {
+		method, route string
+		status        int
+	}{
+		{"GET", "/", 200}, {"GET", "/v1", 200}, {"GET", "/v1/", 200}, {"HEAD", "/", 200},
+		{"POST", "/", 404}, {"POST", "/v1", 404}, {"GET", "/%761", 404}, {"GET", "//", 404},
+	} {
+		req := httptest.NewRequest(tc.method, "/studio"+tc.route+"?key=private-test-value", nil)
+		req.RemoteAddr = "192.168.1.21:48021"
+		req.Host = "injected.example"
+		req.Header.Set("Accept-Language", "zh-CN, en;q=0.5")
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, tc.status, rec.Code, tc.route)
+		if tc.status == 200 {
+			require.Equal(t, "no-store", rec.Header().Get("Cache-Control"))
+			require.Equal(t, "zh", rec.Header().Get("Content-Language"))
+			if tc.method == "HEAD" {
+				require.Empty(t, rec.Body.String())
+			} else {
+				require.Contains(t, rec.Body.String(), "http://192.168.1.20:18090/studio/v1")
+				require.Contains(t, rec.Body.String(), "项目密钥")
+				require.NotContains(t, rec.Body.String(), "injected.example")
+				require.NotContains(t, rec.Body.String(), "private-test-value")
+			}
+		}
+		req.RemoteAddr = "192.168.2.21:48021"
+		rec = httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		require.Equal(t, 403, rec.Code)
+	}
 }

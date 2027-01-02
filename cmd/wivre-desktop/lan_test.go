@@ -2,9 +2,14 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net"
+	"os"
 	"testing"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
 	"github.com/tinelese/wivre/internal/server"
 )
 
@@ -113,5 +118,111 @@ func TestSharingOptionsNeverStartAListener(t *testing.T) {
 	s.setLANOptions(nil)
 	if s.lanChoice != "" || s.lanWatchCancel != nil || s.lanBaseURL() != "" || s.firewallBusy {
 		t.Fatal("missing private interface must leave the dialog disconnected")
+	}
+}
+
+func TestDesktopLANStatus(t *testing.T) {
+	s := newShell("http://127.0.0.1:18090", desktopSession{})
+	s.lanServer = &server.Server{}
+	s.firewallStatus = "shell_windows_could_not_complete_the_change"
+	if got := s.sharingState(""); got != lanOff {
+		t.Fatalf("firewall feedback changed sharing state to %v", got)
+	}
+	s.lanErr = lanPortInUse
+	if got := s.sharingState(""); got != lanFailed {
+		t.Fatalf("failed bind shown as %v", got)
+	}
+	if got := s.sharingState("http://192.168.1.9:18090/studio/v1"); got != lanOn {
+		t.Fatalf("live listener shown as %v", got)
+	}
+	for _, dark := range []bool{false, true} {
+		p := panelPaletteFor(dark)
+		on, _, _ := lanOn.colors(p)
+		off, fg, edge := lanOff.colors(p)
+		failed, _, _ := lanFailed.colors(p)
+		if on != ui.Hex("#c52432") || off != ui.Hex("#000000") || fg == off || edge == off || edge == p.bg || failed == on || failed == off {
+			t.Fatalf("indistinguishable LAN states in dark=%t", dark)
+		}
+	}
+}
+
+func TestDesktopLANStartNeedsCurrentConfirmation(t *testing.T) {
+	s := newShell("http://127.0.0.1:18090", desktopSession{})
+	s.lanServer = &server.Server{}
+	const wifi, ethernet = "192.168.12.55/24", "10.9.8.7/24"
+	s.setLANOptions([]string{wifi})
+	first := &lanStart{selected: wifi}
+	s.lanStarting = first
+	s.setSharing(true)
+	if s.lanStarting != first || s.sharingState("") != lanStarting {
+		t.Fatal("second click started a duplicate check")
+	}
+	s.setSharing(false)
+	s.finishSharingStart(first, []string{wifi})
+	if s.sharingState("") != lanOff || s.lanWatchCancel != nil || s.lanBaseURL() != "" {
+		t.Fatal("cancelled check started a listener or raised a failure")
+	}
+	second := &lanStart{selected: wifi}
+	s.lanStarting = second
+	s.finishSharingStart(first, nil)
+	if s.lanStarting != second || s.lanChoice != wifi {
+		t.Fatal("an old check changed the new selection")
+	}
+	s.finishSharingStart(second, []string{ethernet})
+	if !errors.Is(s.lanErr, errLANChanged) || s.lanChoice != ethernet || s.sharingState("") != lanFailed || s.lanWatchCancel != nil {
+		t.Fatal("a replacement network did not require fresh consent")
+	}
+}
+
+func TestDesktopLANDisconnectionNeedsFreshConsent(t *testing.T) {
+	const wifi, ethernet = "192.168.12.55/24", "10.9.8.7/24"
+	for _, tc := range []struct {
+		available []string
+		reason    error
+	}{
+		{nil, errLANLost},
+		{[]string{ethernet}, errLANLost},
+		{[]string{wifi}, errLANStopped},
+	} {
+		s := newShell("http://127.0.0.1:18090", desktopSession{})
+		s.lanServer = &server.Server{}
+		s.setLANOptions([]string{wifi})
+		ctx, cancel := context.WithCancel(context.Background())
+		s.lanWatchCancel = cancel
+		s.setLANOptions(tc.available)
+		if ctx.Err() == nil || s.lanWatchCancel != nil || !errors.Is(s.lanErr, tc.reason) || s.sharingState("") != lanInterrupted {
+			t.Errorf("networks %v did not report %v", tc.available, tc.reason)
+		}
+		cancel()
+		s.setLANOptions([]string{wifi})
+		if s.sharingState("") != lanInterrupted || s.lanStarting != nil || s.lanWatchCancel != nil || s.lanBaseURL() != "" {
+			t.Fatal("reconnecting restarted sharing or dismissed the interruption")
+		}
+		s.setSharing(false)
+		if s.sharingState("") != lanOff {
+			t.Fatal("switching off did not clear the previous interruption")
+		}
+	}
+}
+
+func TestDesktopLANFailureReasons(t *testing.T) {
+	for _, tc := range []struct {
+		reason error
+		want   string
+	}{
+		{lanPortInUse, locales.LanPortBusy("18090")},
+		{lanPortDenied, locales.LanDenied("18090")},
+		{lanAddressGone, locales.LanChanged()},
+		{errLANChanged, locales.LanChanged()},
+		{errLANLost, locales.LanLost()},
+		{errLANStopped, locales.LanStopped()},
+	} {
+		err := &net.OpError{Op: "listen", Net: "tcp4", Err: &os.SyscallError{Syscall: "bind", Err: tc.reason}}
+		if got := lanFailureText(err, 18090); got != tc.want {
+			t.Errorf("bind failed with %v, got %q instead of %q", tc.reason, got, tc.want)
+		}
+	}
+	if got := lanFailureText(errors.New("system limit"), 18090); got != locales.LanBindError("system limit") {
+		t.Fatalf("unknown system cause was lost: %q", got)
 	}
 }

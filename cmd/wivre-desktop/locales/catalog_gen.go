@@ -1276,6 +1276,146 @@ func (msgs Messages) LanTitle() string {
 	return Catalog.Format(msgs.locale, "lan_title", nil)
 }
 
+// LanOn says "On"
+// in the language the app shows.
+func LanOn() string { return In(i18n.Locale()).LanOn() }
+
+// LanOn says "On"
+// in the language of msgs.
+func (msgs Messages) LanOn() string {
+	return Catalog.Format(msgs.locale, "lan_on", nil)
+}
+
+// LanOff says "Off"
+// in the language the app shows.
+func LanOff() string { return In(i18n.Locale()).LanOff() }
+
+// LanOff says "Off"
+// in the language of msgs.
+func (msgs Messages) LanOff() string {
+	return Catalog.Format(msgs.locale, "lan_off", nil)
+}
+
+// LanKeepOff says "Keep off"
+// in the language the app shows.
+func LanKeepOff() string { return In(i18n.Locale()).LanKeepOff() }
+
+// LanKeepOff says "Keep off"
+// in the language of msgs.
+func (msgs Messages) LanKeepOff() string {
+	return Catalog.Format(msgs.locale, "lan_keep_off", nil)
+}
+
+// LanFailed says "Failed to start"
+// in the language the app shows.
+func LanFailed() string { return In(i18n.Locale()).LanFailed() }
+
+// LanFailed says "Failed to start"
+// in the language of msgs.
+func (msgs Messages) LanFailed() string {
+	return Catalog.Format(msgs.locale, "lan_failed", nil)
+}
+
+// LanInterrupted says "Interrupted"
+// in the language the app shows.
+func LanInterrupted() string { return In(i18n.Locale()).LanInterrupted() }
+
+// LanInterrupted says "Interrupted"
+// in the language of msgs.
+func (msgs Messages) LanInterrupted() string {
+	return Catalog.Format(msgs.locale, "lan_interrupted", nil)
+}
+
+// LanNetwork says "Private IPv4 network"
+// in the language the app shows.
+func LanNetwork() string { return In(i18n.Locale()).LanNetwork() }
+
+// LanNetwork says "Private IPv4 network"
+// in the language of msgs.
+func (msgs Messages) LanNetwork() string {
+	return Catalog.Format(msgs.locale, "lan_network", nil)
+}
+
+// LanClient says "Use this URL in an OpenAI-compatible client on the same subnet or open it in a browser for setup help."
+// in the language the app shows.
+func LanClient() string { return In(i18n.Locale()).LanClient() }
+
+// LanClient says "Use this URL in an OpenAI-compatible client on the same subnet or open it in a browser for setup help."
+// in the language of msgs.
+func (msgs Messages) LanClient() string {
+	return Catalog.Format(msgs.locale, "lan_client", nil)
+}
+
+// LanChanged says "The selected address is no longer available. Check the network before retrying."
+// in the language the app shows.
+func LanChanged() string { return In(i18n.Locale()).LanChanged() }
+
+// LanChanged says "The selected address is no longer available. Check the network before retrying."
+// in the language of msgs.
+func (msgs Messages) LanChanged() string {
+	return Catalog.Format(msgs.locale, "lan_changed", nil)
+}
+
+// LanLost says "The shared network disconnected. Confirm the network before sharing again."
+// in the language the app shows.
+func LanLost() string { return In(i18n.Locale()).LanLost() }
+
+// LanLost says "The shared network disconnected. Confirm the network before sharing again."
+// in the language of msgs.
+func (msgs Messages) LanLost() string {
+	return Catalog.Format(msgs.locale, "lan_lost", nil)
+}
+
+// LanStopped says "The LAN listener stopped unexpectedly. Retry sharing or restart Wivre."
+// in the language the app shows.
+func LanStopped() string { return In(i18n.Locale()).LanStopped() }
+
+// LanStopped says "The LAN listener stopped unexpectedly. Retry sharing or restart Wivre."
+// in the language of msgs.
+func (msgs Messages) LanStopped() string {
+	return Catalog.Format(msgs.locale, "lan_stopped", nil)
+}
+
+// LanPortBusy says "Port {port} is in use on this address. Free it or change the server port in Settings."
+// in the language the app shows.
+func LanPortBusy(port string) string { return In(i18n.Locale()).LanPortBusy(port) }
+
+// LanPortBusy says "Port {port} is in use on this address. Free it or change the server port in Settings."
+// in the language of msgs.
+func (msgs Messages) LanPortBusy(port string) string {
+	return Catalog.Format(msgs.locale, "lan_port_busy", map[string]any{"port": port})
+}
+
+// LanDenied says "The system denied access to port {port}. Check permissions or choose another port in Settings."
+// in the language the app shows.
+func LanDenied(port string) string { return In(i18n.Locale()).LanDenied(port) }
+
+// LanDenied says "The system denied access to port {port}. Check permissions or choose another port in Settings."
+// in the language of msgs.
+func (msgs Messages) LanDenied(port string) string {
+	return Catalog.Format(msgs.locale, "lan_denied", map[string]any{"port": port})
+}
+
+// LanBindError says "Wivre could not open this address ({reason}). Check the network and retry."
+// in the language the app shows.
+func LanBindError(reason string) string { return In(i18n.Locale()).LanBindError(reason) }
+
+// LanBindError says "Wivre could not open this address ({reason}). Check the network and retry."
+// in the language of msgs.
+func (msgs Messages) LanBindError(reason string) string {
+	return Catalog.Format(msgs.locale, "lan_bind_error", map[string]any{"reason": reason})
+}
+
+// LanFirewallBusy says "Waiting for Windows to update the firewall…"
+// in the language the app shows.
+func LanFirewallBusy() string { return In(i18n.Locale()).LanFirewallBusy() }
+
+// LanFirewallBusy says "Waiting for Windows to update the firewall…"
+// in the language of msgs.
+func (msgs Messages) LanFirewallBusy() string {
+	return Catalog.Format(msgs.locale, "lan_firewall_busy", nil)
+}
+
 // LanFirewall says "Firewall"
 // in the language the app shows.
 func LanFirewall() string { return In(i18n.Locale()).LanFirewall() }
@@ -1660,18 +1800,6 @@ func ShellCouldNotForgetThisAddress() string {
 // in the language of msgs.
 func (msgs Messages) ShellCouldNotForgetThisAddress() string {
 	return Catalog.Format(msgs.locale, "shell_could_not_forget_this_address", nil)
-}
-
-// ShellCheckTheLocalNetworkAndPort says "Check the local network and port."
-// in the language the app shows.
-func ShellCheckTheLocalNetworkAndPort() string {
-	return In(i18n.Locale()).ShellCheckTheLocalNetworkAndPort()
-}
-
-// ShellCheckTheLocalNetworkAndPort says "Check the local network and port."
-// in the language of msgs.
-func (msgs Messages) ShellCheckTheLocalNetworkAndPort() string {
-	return Catalog.Format(msgs.locale, "shell_check_the_local_network_and_port", nil)
 }
 
 // ShellIfBlockedAllowThisAppAnd says "If blocked, allow this app and port on private networks. The Windows rule stays until removed."

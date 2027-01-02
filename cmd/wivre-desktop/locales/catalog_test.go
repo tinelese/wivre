@@ -1,6 +1,9 @@
 package locales
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestCatalogSpeaksChinese(t *testing.T) {
 	if got := Settings(); got != "Settings" {
@@ -35,6 +38,26 @@ func TestDesktopLanguageControls(t *testing.T) {
 		catalog := In(code)
 		if controls := [3]string{catalog.Settings(), catalog.TabKeys(), catalog.LanAccess()}; controls != expected {
 			t.Errorf("%s: got %v, want %v", code, controls, expected)
+		}
+	}
+}
+
+func TestLANStatesAndRecoveryAreLocalized(t *testing.T) {
+	for _, code := range []string{"en", "zh-Hans", "ja", "ko", "es", "fr", "ru"} {
+		msgs := In(code)
+		seen := map[string]bool{}
+		for _, label := range []string{msgs.LanOn(), msgs.LanOff(), msgs.ShellStarting(), msgs.LanFailed(), msgs.LanInterrupted()} {
+			if label == "" || seen[label] {
+				t.Errorf("%s is missing a distinct sharing state for %q", code, label)
+			}
+			seen[label] = true
+		}
+		if !strings.Contains(msgs.LanClient(), "OpenAI") || !strings.Contains(msgs.LanPortBusy("18123"), "18123") ||
+			!strings.Contains(msgs.LanDenied("18123"), "18123") || !strings.Contains(msgs.LanBindError("DETAIL"), "DETAIL") {
+			t.Errorf("%s lost the LAN address purpose or error details", code)
+		}
+		if code != "en" && (msgs.LanFailed() == In("en").LanFailed() || msgs.LanInterrupted() == In("en").LanInterrupted()) {
+			t.Errorf("%s fell back to English for sharing failures", code)
 		}
 	}
 }

@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	sharingWidth  = 468
-	sharingHeight = 254
+	sharingWidth  = 480
+	sharingHeight = 326
 )
 
 // The link requests a native confirmation. A web navigation cannot choose
@@ -63,6 +63,7 @@ func (s *shell) requestWorkspaceSharing(w *workspaceWindow, target string, gestu
 		dialog.OnClosed(func() {
 			if s.lanDialog == dialog {
 				s.lanDialog = nil
+				s.cancelSharingStart()
 			}
 		})
 	})
@@ -108,57 +109,38 @@ func (s *shell) firewallMenu(c *ui.Context, on bool) {
 func (s *shell) drawSharingDialog(c *ui.Context, url string, dismiss func()) {
 	p := panelPaletteFor(s.prefs.Theme.dark(c.Theme().Dark))
 	usePanelTheme(c, p)
-	on := url != ""
+	state := s.sharingState(url)
 	if c.Shortcut(0, ui.KeyEscape) {
-		dismiss()
+		if state == lanStarting {
+			s.setSharing(false)
+		} else {
+			dismiss()
+		}
 	}
 	ui.Column(c).Fill().Padding(18).Gap(12).Background(p.bg).Children(func() {
 		ui.Row(c).Shrink(0).Gap(10).Height(30).AlignItems(ui.Center).Children(func() {
-			ui.Icon(c, connectedIcon).Size(19, 19).TextColor(p.gold)
+			ui.Icon(c, connectedIcon).Size(19, 19).TextColor(p.soft)
 			ui.Text(c, locales.LanTitle()).FontWeight(600).FontSize(17).Grow(1).MinWidth(0).DragWindow()
-			if on {
-				statusPill(c, p, locales.Running(), toneSuccess)
-			} else if iconButton(c, p, iconRefresh, locales.Refresh()).Clicked() {
-				s.lanMessage = ""
-				s.refreshLAN()
-			}
+			state.badge(c, p)
 		})
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			gap, inset := float32(12), float32(12)
-			if s.lanMessage != "" {
-				gap, inset = 6, 7
-			}
-			ui.Column(c).Gap(gap).Children(func() {
-				card(c.Key("network"), p).Padding(inset, 12).Gap(7).Children(func() {
-					s.sharingAddress(c, p, url)
-				})
-				if s.lanMessage != "" {
-					ui.Text(c, s.lanMessage).FontSize(12).TextColor(p.soft)
-				}
-				ui.Text(c, locales.LanNote()).FontSize(12.5).TextColor(p.soft)
+			ui.Column(c).Gap(10).Children(func() {
+				s.sharingDetails(c, p, state, url)
 			})
 		})
 		ui.Row(c).Gap(8).Shrink(0).AlignItems(ui.Center).Children(func() {
 			if runtime.GOOS == "windows" {
-				s.firewallMenu(c, on)
-			}
-			if on {
-				if textButton(c.Key("stop"), p, locales.LanStop(), p.dangerSoft, p.dangerText).Height(36).Clicked() {
-					s.setSharing(false)
-				}
-				ui.Spacer(c)
-				if textButton(c.Key("done"), p, locales.LanDone(), p.primary, p.onPrimary).Height(36).Clicked() {
-					dismiss()
-				}
-				return
+				s.firewallMenu(c, state == lanOn)
 			}
 			ui.Spacer(c)
-			if textButton(c.Key("cancel"), p, locales.Cancel(), p.raised, p.text).Height(36).Clicked() {
-				dismiss()
+			if state == lanOff {
+				if textButton(c.Key("cancel"), p, locales.Cancel(), p.raised, p.text).Height(34).Clicked() {
+					dismiss()
+				}
 			}
-			if textButton(c.Key("start"), p, locales.LanStart(), p.primary, p.onPrimary).Height(36).
-				Disabled(!s.canShare() || s.lanChoice == "").Clicked() {
-				s.setSharing(true)
+			s.sharingAction(c, p, state)
+			if state == lanOn && textButton(c.Key("done"), p, locales.LanDone(), p.raised, p.text).Height(34).Clicked() {
+				dismiss()
 			}
 		})
 	})

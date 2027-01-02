@@ -43,7 +43,7 @@
     <string name="invalid_address">Enter a valid HTTPS gateway address without credentials, query parameters, or fragments.</string>
     <string name="remove_title">Remove %1$s?</string>
     <string name="device_label">On this device</string>
-    <string name="device_running">Running · 127.0.0.1:18090</string>
+    <string name="device_running">Running · Local address 127.0.0.1:18090</string>
     <string name="device_help">Run Wivre here, with local channels, keys and history. No other computer required.</string>
     <string name="device_start">Start local gateway</string>
     <string name="device_open">Open workspace</string>
@@ -68,8 +68,23 @@
     <string name="lan_disable">Stop LAN access</string>
     <string name="lan_title">Share the API on this network?</string>
     <string name="lan_note">Use only on a trusted Wi-Fi or Ethernet network. HTTP traffic and project keys are not encrypted. The admin console stays on this device. Sharing stops when you switch networks or stop the gateway.</string>
-    <string name="lan_failed">Could not start sharing. Check the local network permission, Wi-Fi connection and port.</string>
     <string name="lan_running">LAN access is on</string>
-    <string name="lan_changing">Changing LAN access…</string>
     <string name="lan_permission">Allow LAN access in Nearby devices to share this gateway.</string>
+    <string name="lan_off">LAN access is off</string>
+    <string name="lan_failed">Could not enable LAN access</string>
+    <string name="lan_starting">Enabling LAN access…</string>
+    <string name="lan_stopping">Stopping LAN access…</string>
+    <string name="lan_retry">Retry LAN access</string>
+    <string name="lan_settings">Open app settings</string>
+    <string name="lan_client">Use this API base URL and a project key on a client in the same subnet. Management stays on this device.</string>
+    <string name="lan_network">No Wi-Fi or Ethernet connection is active. Connect to a trusted network, then retry.</string>
+    <string name="lan_vpn">A VPN is active. LAN access requires Wi-Fi or Ethernet as the default network.</string>
+    <string name="lan_ipv4">No private IPv4 address is available. Check the network settings or join another trusted network.</string>
+    <string name="lan_listener">The gateway could not listen on the LAN. Check that port 18090 is available and retry.</string>
+    <string name="lan_service">Could not check the network or contact the local gateway. Retry or restart the gateway.</string>
+    <string name="lan_interrupted">LAN access interrupted</string>
+    <string name="lan_network_changed">The network changed or disconnected. Sharing stopped. Check your connection before retrying.</string>
+    <string name="lan_disconnected">The local gateway disconnected. Restart it, then enable LAN access again.</string>
+    <string name="lan_uncertain">LAN status unknown</string>
+    <string name="lan_stop_hint">The gateway did not confirm the change. Try stopping LAN access or stop the local gateway.</string>
 </resources>

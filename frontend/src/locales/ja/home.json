@@ -41,5 +41,8 @@
   "home.recentTokens_other": "{{value}} トークン",
   "home.recentCache": "キャッシュ命中率 {{value}}%",
   "home.lanOn": "LAN アクセス · オン",
-  "home.lanOff": "LAN アクセス · オフ"
+  "home.lanOff": "LAN アクセス · オフ",
+  "home.lanStarting": "LAN アクセス · 開始中…",
+  "home.lanFailed": "LAN アクセス · 開始失敗",
+  "home.lanInterrupted": "LAN アクセス · 中断"
 }

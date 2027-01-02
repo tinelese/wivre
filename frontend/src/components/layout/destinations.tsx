@@ -63,7 +63,7 @@ const defaults = (team:boolean, area:Area) => {
   if (area==='mobile') return ['/',team ? '/projects' : '/channels','/project/requests'];
   if (area==='toolbar') return team ? ['/channels','/project/playground'] : ['/project/playground'];
   return team ? ['/','/projects','/project/users','/project/requests','/project/usage-stats','/project/api-keys'] :
-    ['/channels','/models','/project/api-keys','/project/requests','/analytics','/'];
+    ['/','/channels','/models','/project/api-keys','/project/requests','/analytics'];
 };
 
 const useChoices = create<{ byKey: Record<string,string[]|null>; write:(key:string,value:string[]|null)=>void }>(set=>({

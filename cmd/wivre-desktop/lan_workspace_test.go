@@ -62,11 +62,38 @@ func testWorkspaceSharing(t *testing.T, s *shell, waitFor func(string, func() bo
 		return clean
 	})
 	t.Log("PASS LAN confirmation belongs to the workspace, with no tray window, navigation or automatic sharing")
+
+	// Exercise the real asynchronous check. A documentation-only address can
+	// never be returned by desktopNetworks, so this does not bind a listener.
+	mygo.RunOnMain(func() {
+		s.setLANOptions([]string{"192.0.2.55/24"})
+		s.setSharing(true)
+		accepted = s.lanStarting != nil && s.sharingState("") == lanStarting
+	})
+	if !accepted {
+		t.Fatal("native consent did not enter the pending state")
+	}
+	waitFor("failed start reported to the workspace", func() bool {
+		value, err := mygo.EvalAs[bool](w.Page(), "window.__WIVRE_LAN__ === false && window.__WIVRE_LAN_STATE__ === 'failed'")
+		return err == nil && value
+	})
+	mygo.RunOnMain(func() {
+		accepted = s.lanErr == errLANChanged && s.lanBaseURL() == "" && s.lanWatchCancel == nil
+		s.setSharing(false)
+	})
+	if !accepted {
+		t.Fatal("changed network should explain the interruption without sharing")
+	}
+	waitFor("LAN status reset after turning off", func() bool {
+		value, err := mygo.EvalAs[bool](w.Page(), "window.__WIVRE_LAN__ === false && window.__WIVRE_LAN_STATE__ === 'off'")
+		return err == nil && value
+	})
 }
 
 func exerciseWorkspaceSharingControls(t *testing.T) {
 	s := newShell("http://127.0.0.1:18090", desktopSession{})
 	s.lanServer = &server.Server{}
+	s.lanServer.Config.Port = 18090
 	const wifi = "192.168.12.55/24"
 	const shared = "http://192.168.12.55:18090/studio/v1"
 	closed := 0
@@ -97,7 +124,7 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	s.prefs.Theme = themeLight
 	s.setLANOptions([]string{wifi})
 	off := screen("off", "")
-	if !off.HasText(wifi) || !off.HasText(locales.LanStart()) || off.HasText(locales.LanStop()) {
+	if !off.HasText(wifi) || !off.HasText(locales.LanOff()) || !off.HasText(locales.LanStart()) || off.HasText(locales.LanStop()) {
 		t.Fatal("expected a selected network and a single start action")
 	}
 	if off.HasText(desktopText("shell_remove_rule")) || off.HasText(desktopText("shell_allow_private_network")) {
@@ -132,52 +159,66 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	if closed != 2 || s.lanBaseURL() != "" {
 		t.Fatal("Escape should dismiss without sharing")
 	}
-	// This documentation-only address can never be a private interface.
-	// It disappears on refresh. The gateway must not guess another address.
-	s.setLANOptions([]string{"192.0.2.55/24"})
-	stale := screen("", "")
-	if err := stale.Click(locales.LanStart()); err != nil {
-		t.Fatal(err)
+	s.lanStarting = &lanStart{selected: wifi}
+	pending := screen("starting", "")
+	if !pending.HasText(locales.ShellStarting()) || pending.HasText(locales.LanStart()) || pending.HasText(locales.LanStop()) {
+		t.Fatal("a pending confirmation should not accept a second start")
 	}
-	stale.Advance(300 * time.Millisecond)
-	warning := desktopText("shell_check_the_local_network_and_port")
-	if s.lanBaseURL() != "" || s.lanWatchCancel != nil || stale.HasText(warning) != (s.lanChoice != "") {
-		t.Fatal("changed network should show the applicable next step without sharing")
+	if err := pending.Click(locales.Cancel()); err != nil || s.lanStarting != nil {
+		t.Fatalf("could not cancel a pending start: %v", err)
 	}
 	s.setLANOptions([]string{wifi})
-	s.reportSharingFailure()
-	if !screen("unavailable", "").HasText(warning) {
-		t.Fatal("missing network and port warning for an occupied address")
+	s.lanErr = lanPortInUse
+	failed := screen("unavailable", "")
+	if !failed.HasText(locales.LanFailed()) || !failed.HasText(locales.LanPortBusy("18090")) ||
+		!failed.HasText(locales.RetryNow()) || failed.HasText(locales.LanOff()) || failed.HasText(locales.Copy()) {
+		t.Fatal("missing distinct start failure, port number or retry")
 	}
-	s.lanMessage = ""
+	if err := failed.Click(locales.LanKeepOff()); err != nil || s.sharingState("") != lanOff {
+		t.Fatalf("could not return to the off state: %v", err)
+	}
+	s.lanErr = errLANLost
+	s.setLANOptions(nil)
+	lost := screen("interrupted", "")
+	if !lost.HasText(locales.LanInterrupted()) || !lost.HasText(locales.LanLost()) || !lost.HasText(locales.Refresh()) ||
+		lost.HasText(locales.LanStart()) || lost.HasText(locales.Copy()) {
+		t.Fatal("network loss should remove copying and offer refresh")
+	}
+	if err := lost.Click(locales.Refresh()); err != nil {
+		t.Fatal(err)
+	}
+	if s.lanWatchCancel != nil || s.lanStarting != nil || s.lanBaseURL() != "" {
+		t.Fatal("refresh started sharing on a new network")
+	}
+	s.setLANOptions([]string{wifi})
+	if !screen("reconnected", "").HasText(locales.RetryNow()) {
+		t.Fatal("missing explicit confirmation after reconnecting")
+	}
+	s.lanErr = nil
 	s.prefs.Theme = themeDark
+	screen("off-dark", "")
 	on := screen("on", shared)
-	if !on.HasText(shared) || !on.HasText(locales.Copy()) || !on.HasText(locales.LanStop()) || on.HasText(locales.LanStart()) {
-		t.Fatal("sharing address, copy or stop unavailable")
+	if !on.HasText(shared) || !on.HasText(locales.Copy()) || !on.HasText(locales.LanStop()) || on.HasText(locales.LanStart()) ||
+		!on.HasText(locales.LanOn()) || !on.HasText(locales.LanClient()) {
+		t.Fatal("sharing status, address, client instructions, copy or stop unavailable")
 	}
 	if err := on.Click(locales.LanDone()); err != nil || closed != 3 {
 		t.Fatalf("Done did not close dialog: %v", err)
 	}
 	if off.HasText(locales.LanFirewall()) {
-		s.lanMessage = desktopText("shell_windows_could_not_complete_the_change")
-		if !screen("firewall", shared).HasText(s.lanMessage) {
-			t.Fatal("missing firewall feedback")
+		s.firewallStatus = "shell_windows_could_not_complete_the_change"
+		firewall := screen("firewall", shared)
+		if !firewall.HasText(desktopText(s.firewallStatus)) || !firewall.HasText(locales.LanOn()) || firewall.HasText(locales.LanFailed()) {
+			t.Fatal("firewall feedback should not replace the current LAN state")
 		}
+		s.firewallStatus = ""
 	}
 	s.setLANOptions(nil)
-	s.reportSharingFailure()
 	none := screen("empty", "")
-	if !none.HasText(locales.LanNoNetwork()) || none.HasText(warning) {
+	if !none.HasText(locales.LanNoNetwork()) || !none.HasText(locales.Refresh()) || none.HasText(locales.LanStart()) || none.HasText(locales.LanFailed()) {
 		t.Fatal("when disconnected, only ask to reconnect and refresh")
 	}
-	before := s.lanChoice
-	if err := none.Click(locales.LanStart()); err != nil {
-		t.Fatal(err)
-	}
-	if s.lanChoice != before || s.lanMessage != "" {
-		t.Fatal("disabled button attempted to start a listener")
-	}
-	if s.lanOpen || s.firewallBusy || s.lanWatchCancel != nil || s.lanBaseURL() != "" {
+	if s.lanOpen || s.firewallBusy || s.lanStarting != nil || s.lanWatchCancel != nil || s.lanBaseURL() != "" {
 		t.Fatal("showing controls changed the gateway")
 	}
 }

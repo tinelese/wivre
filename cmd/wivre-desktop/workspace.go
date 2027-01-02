@@ -224,7 +224,8 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 			page.PreloadScript += fmt.Sprintf("if(window.top===window && location.href.startsWith(%q))window.__WIVRE_CODEX_TLS__={port:%d,wsl:%t};", base, local.httpsPort, hasWSLPath)
 		}
 		if local.canShare() {
-			page.PreloadScript += fmt.Sprintf("if(location.href.startsWith(%q))window.__WIVRE_LAN__=%t;", base, local.lanBaseURL() != "")
+			state := local.sharingState(local.lanBaseURL())
+			page.PreloadScript += fmt.Sprintf("if(window.top===window && location.href.startsWith(%q)){window.__WIVRE_LAN__=%t;window.__WIVRE_LAN_STATE__=%q;}", base, state == lanOn, state)
 		}
 	}
 	w := &workspaceWindow{}

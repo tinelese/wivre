@@ -1,0 +1,26 @@
+.device-lan-link[data-lan] {
+  --lan-fill: #151517;
+  min-height: 2.75rem;
+  padding: .55rem .85rem;
+  color: white;
+  background: var(--lan-fill);
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: .85rem;
+  font-weight: 600;
+  transition: background-color 160ms, box-shadow 160ms;
+}
+.device-lan-link[data-lan="on"] { --lan-fill: #bd281f }
+.device-lan-link[data-lan="starting"] { --lan-fill: #484850 }
+.device-lan-link:is([data-lan="failed"], [data-lan="interrupted"]) {
+  --lan-fill: #ffdb98;
+  color: #4f2b00;
+  border-color: #bd7903;
+}
+@media (hover: hover) {
+  .device-lan-link[data-lan]:hover {
+    background: color-mix(in srgb, var(--lan-fill) 90%, white);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .device-lan-link[data-lan] { transition: none }
+}
