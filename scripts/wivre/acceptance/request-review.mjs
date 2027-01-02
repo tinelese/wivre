@@ -281,8 +281,43 @@ const managementPages = [
   ['/project/api-keys', 'api-key-actions', 'apikeys-cards', 'key-filters'],
 ];
 
+// Exercise the host's presentation events on a local synthetic dashboard.
+// A global outline-button rule previously painted white behind white text.
+async function reviewSharingColors(page, visit) {
+  await visit('/');
+  await expect(page.getByTestId('personal-overview')).toBeVisible();
+  const link = page.getByTestId('device-lan');
+  await expect(link).toHaveCount(0);
+  await page.mouse.move(1, 1);
+  for (const [state, fill, ink, width] of [
+    ['off', 'rgb(0, 0, 0)', 'rgb(255, 255, 255)', 390],
+    ['on', 'rgb(189, 40, 31)', 'rgb(255, 255, 255)', 1280],
+    ['failed', 'rgb(255, 219, 152)', 'rgb(79, 43, 0)', 320],
+    ['interrupted', 'rgb(255, 219, 152)', 'rgb(79, 43, 0)', 1280],
+  ]) {
+    await page.setViewportSize(size(width));
+    await page.evaluate(value => {
+      Object.assign(window, {
+        __WIVRE_VIEW__: true, __WIVRE_LOCALE__: 'en', __WIVRE_LAN__: value === 'on', __WIVRE_LAN_STATE__: value,
+      });
+      window.dispatchEvent(new Event('wivre:lan'));
+    }, state);
+    await expect(link).toHaveAttribute('data-lan', state);
+    await expect(link).toBeInViewport({ ratio: 0.99 });
+    await expect(link).toHaveCSS('background-color', fill);
+    await expect(link.locator('span')).toHaveCSS('color', ink);
+  }
+  await page.evaluate(() => {
+    for (const prop of ['__WIVRE_LAN__', '__WIVRE_LAN_STATE__', '__WIVRE_VIEW__', '__WIVRE_LOCALE__']) delete window[prop];
+    window.dispatchEvent(new Event('wivre:lan'));
+  });
+  await expect(link).toHaveCount(0);
+  console.log('PASS local LAN action colors and readable status on phone and desktop');
+}
+
 export async function reviewManagement({ page, visit, shot, testKey }) {
   await reviewPersonalSidebar(page, visit);
+  await reviewSharingColors(page, visit);
   for (const [route, actionId, cardsId, filterId] of managementPages) {
     await page.setViewportSize(size(1280));
     await visit(route);

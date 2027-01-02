@@ -1,5 +1,5 @@
 .device-lan-link[data-lan] {
-  --lan-fill: #151517;
+  --lan-fill: #000;
   min-height: 2.75rem;
   padding: .55rem .85rem;
   color: white;
@@ -7,8 +7,10 @@
   border: 1px solid rgb(255 255 255 / 30%);
   border-radius: .85rem;
   font-weight: 600;
+  overflow-wrap: anywhere;
   transition: background-color 160ms, box-shadow 160ms;
 }
+.device-lan-link > svg { flex: none; width: 1rem; height: 1rem; }
 .device-lan-link[data-lan="on"] { --lan-fill: #bd281f }
 .device-lan-link[data-lan="starting"] { --lan-fill: #484850 }
 .device-lan-link:is([data-lan="failed"], [data-lan="interrupted"]) {
@@ -23,4 +25,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .device-lan-link[data-lan] { transition: none }
+}
+@media (forced-colors: active) {
+  .device-lan-link[data-lan] { border-color: LinkText }
 }

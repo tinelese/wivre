@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { ChevronRight, CircleAlert, LoaderCircle, Network } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { appPath } from '@/lib/app-path';
 import { deviceLANStatus, observeDeviceLAN } from './device-lan';
 import './device-lan.css';
@@ -24,12 +23,11 @@ export function DeviceLANLink() {
   }[status];
   const Icon = status === 'starting' ? LoaderCircle : status === 'failed' || status === 'interrupted' ? CircleAlert : Network;
   return (
-    <Button variant='outline' asChild className='device-lan-link h-auto max-w-full shrink whitespace-normal'>
-      <a href={appPath('/device-lan')} data-testid='device-lan' data-lan={status} aria-haspopup='dialog'>
-        <Icon aria-hidden className={status === 'starting' ? 'motion-safe:animate-spin' : undefined} />
-        <span aria-live='polite' aria-atomic='true'>{label}</span>
-        <ChevronRight className='size-4 opacity-80' aria-hidden />
-      </a>
-    </Button>
+    <a href={appPath('/device-lan')} data-testid='device-lan' data-lan={status} aria-haspopup='dialog'
+      className='device-lan-link inline-flex max-w-full items-center justify-center gap-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'>
+      <Icon aria-hidden className={status === 'starting' ? 'motion-safe:animate-spin' : undefined} />
+      <span aria-live='polite' aria-atomic='true'>{label}</span>
+      <ChevronRight className='opacity-80' aria-hidden />
+    </a>
   );
 }

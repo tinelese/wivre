@@ -1977,9 +1977,13 @@ try {
       await firstChoice.click();
       await expect(firstChoice).toBeChecked();
       await shot('navigation-preferences');
-      // Leave subsequent captures on the default sidebar after testing a saved override.
+      // At phone width the sidebar is unmounted. Read the order from the
+      // visible editor here. The desktop flow checks the sidebar links too.
+      const homeLabel = await choices.locator('label:has(input[value="/"]) > span').innerText();
+      const selectedNames = page.locator('.nav-chosen ol > li > span');
+      await expect(selectedNames.last()).toHaveText(homeLabel);
       await page.locator('.nav-chosen > div > button').click();
-      await expect(page.locator('.wivre-shortcuts nav [data-destination]').first()).toHaveAttribute('data-destination', '/');
+      await expect(selectedNames.first()).toHaveText(homeLabel);
       let sends = 0;
       const recordChat = (request) => { if (request.url().endsWith('/admin/playground/chat')) sends++; };
       page.on('request', recordChat);
