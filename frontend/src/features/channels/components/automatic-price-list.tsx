@@ -117,7 +117,7 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
   };
 
   return (
-    <section className='min-h-0 flex-1 overflow-y-auto pr-1' data-testid='price-links' aria-label={t('price.auto.title')}>
+    <section className='min-h-0 flex-auto overflow-y-auto px-1 pb-1' data-testid='price-links' aria-label={t('price.auto.title')}>
       {references.isPending ? <p role='status'>{t('common.loading')}</p> : references.isError ? (
         <div role='alert'>
           {t('price.auto.failed')} <Button type='button' variant='outline' onClick={() => void references.refetch()}>{t('common.buttons.retry')}</Button>

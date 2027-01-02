@@ -1288,11 +1288,12 @@ export function ChannelsModelPriceDialog() {
       <DialogContent
         ref={setDialogContent}
         data-testid='channel-price-dialog'
-        className='flex h-[88dvh] max-h-[800px] flex-col gap-3 overflow-hidden p-4 sm:max-w-4xl sm:p-6'
+        data-panel={billingView ? 'billing' : custom ? 'custom' : 'automatic'}
+        className='flex max-h-[min(88dvh,800px)] flex-col gap-3 overflow-hidden p-4 data-[panel=custom]:h-[88dvh] sm:max-w-4xl sm:p-6'
       >
         <DialogHeader>
           <DialogTitle>{t('price.title')}</DialogTitle>
-          <DialogDescription>{t('price.description', { name: currentRow?.name })}</DialogDescription>
+          <DialogDescription className='line-clamp-2 [overflow-wrap:anywhere]'>{t('price.description', { name: currentRow?.name })}</DialogDescription>
         </DialogHeader>
 
         <div className='flex shrink-0 flex-wrap gap-x-1 border-b' role='group' aria-label={t('price.title')}>
@@ -1307,7 +1308,7 @@ export function ChannelsModelPriceDialog() {
             {t('probe.checkCharge')}
           </button>}
         </div>
-        {billingView && isOpen && currentRow && <div className='min-h-0 overflow-auto'>
+        {billingView && isOpen && currentRow && <div className='min-h-0 overflow-auto p-1'>
           <ChargeCheck key={currentRow.id + currentRow.updatedAt} channel={currentRow} />
         </div>}
         {pricesFailed && <p role='alert'>{t('price.auto.failed')}</p>}
@@ -1547,7 +1548,7 @@ export function ChannelsModelPriceDialog() {
             </DialogFooter>
           </form>
         </Form>
-        {(!custom || billingView) && <DialogFooter pinned layout='inline' align='between' className='flex-wrap'>
+        {(!custom || billingView) && <DialogFooter pinned layout='inline' align={billingView ? 'end' : 'between'} className='flex-wrap justify-end'>
           <Button type='button' variant='outline' disabled={!currentPrices} hidden={billingView} data-testid='price-add-button' onClick={addPrice}>
             <IconPlus aria-hidden />{t('price.addPrice')}
           </Button>

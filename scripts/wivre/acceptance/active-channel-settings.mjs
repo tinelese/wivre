@@ -17,7 +17,7 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
     await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:disabled){id}}', {id: row.id});
   }
   const getSettings = async () => (await gql(
-    'query($id:ID!){node(id:$id){... on Channel {status settings{rateLimit{maxConcurrent}} channelModelPrices{modelID price{items{itemCode pricing{usagePerUnit}}}}}}}', {id: row.id},
+    'query($id:ID!){node(id:$id){... on Channel {status settings{rateLimit{maxConcurrent rpm tpm queueSize queueTimeoutMs}} channelModelPrices{modelID price{items{itemCode pricing{usagePerUnit}}}}}}}', {id: row.id},
   )).node;
   const open = async (title) => {
     await visit('/channels');
@@ -26,7 +26,25 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   };
   const dialog = page.getByRole('dialog');
   const panel = dialog.getByTestId('probe-concurrency');
-  const field = dialog.getByRole('spinbutton', {name:'Max Concurrent', exact:true});
+  const field = dialog.getByRole('textbox', {name:'Concurrency', exact:true});
+  const saveLimits = dialog.getByRole('button', {name: 'Save', exact: true});
+  const rpm = dialog.getByTestId('channel-limit-rpm');
+  const onPhone = async (label, control) => {
+    const size = page.viewportSize();
+    try {
+      await page.setViewportSize({ width: 320, height: 776 });
+      await expect(control).toBeVisible();
+      await expect.poll(() => dialog.evaluate(element => {
+        const footer = element.querySelector('[data-slot=dialog-footer]');
+        const box = footer.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 &&
+          element.scrollWidth <= element.clientWidth + 1 && footer.scrollWidth <= footer.clientWidth + 1;
+      })).toBe(true);
+      await page.screenshot({ path:join(dest,label + '-320.png'), animations:'disabled' });
+    } finally {
+      await page.setViewportSize(size);
+    }
+  };
   const probe = async (model) => {
     await panel.getByRole('combobox', {name:'Model to check'}).selectOption(model);
     const ready = page.waitForResponse(r => r.url().endsWith('/admin/channel-probes'));
@@ -39,6 +57,17 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   };
   await open('Rate Limit');
   await expect(field).toHaveValue('');
+  await expect(saveLimits).toBeDisabled();
+  await rpm.fill('1.5');
+  await expect(rpm).toHaveAttribute('aria-invalid', 'true');
+  await expect(saveLimits).toBeDisabled();
+  await rpm.fill('1e2');
+  await expect(saveLimits).toBeDisabled();
+  await rpm.fill('120');
+  const queue = dialog.getByTestId('channel-limit-queueSize');
+  await queue.fill('8');
+  await expect(field).toHaveAttribute('aria-invalid', 'true');
+  await expect(saveLimits).toBeDisabled();
   assert.deepEqual(fixture.chats, []);
   const fixed = await probe('probe-fixed');
   assert.equal(fixed.declared, 6);
@@ -52,12 +81,19 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   await expect(field).toHaveValue('');
   await probe('probe-fixed');
   await expect(field).toHaveValue('6');
+  await expect(saveLimits).toBeEnabled();
+  await expect(dialog.getByTestId('channel-limit-queueTimeoutMs')).toBeInViewport();
   await page.screenshot({ path:join(dest,'probe-concurrency.png'), animations:'disabled' });
+  await onPhone('probe-concurrency', panel);
   await dialog.getByRole('button', {name:'Save', exact:true}).click();
   await expect(dialog).toBeHidden();
   assert.equal((await getSettings()).settings.rateLimit.maxConcurrent, 6);
+  assert.equal((await getSettings()).settings.rateLimit.rpm, 120);
+  assert.equal((await getSettings()).settings.rateLimit.queueSize, 8);
 
   await open('Rate Limit');
+  await expect(rpm).toHaveValue('120');
+  await expect(queue).toHaveValue('8');
   await field.fill('3');
   await probe('probe-fixed');
   await expect(field).toHaveValue('3');
@@ -102,7 +138,9 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   };
   await measure('newapi', '0.000068', 'newapi_log');
   await measure('sub2api', '0.00019', 'sub2api_window');
+  await expect.poll(() => prices.evaluate(el => el.clientHeight < innerHeight * .76)).toBe(true);
   await page.screenshot({ path:join(dest,'probe-charge.png'), animations:'disabled' });
+  await onPhone('probe-charge', billing);
   assert.equal((await getSettings()).status, 'disabled');
   assert.deepEqual((await getSettings()).channelModelPrices ?? [], []);
   await prices.getByTestId('price-automatic').click();
