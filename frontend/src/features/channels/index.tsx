@@ -292,7 +292,7 @@ function ChannelsContent() {
   );
 
   return (
-    <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
+    <div className='flex min-h-0 min-w-0 flex-1 flex-col'>
       {error && (
         <div role='alert' className='flex flex-wrap items-center gap-2 p-3 text-sm'>
           {t('common.loadError')}
@@ -391,7 +391,7 @@ export default function ChannelsManagement() {
     <ChannelsProvider>
       <ChannelsHeader />
 
-      <Main fixed className='wivre-channels py-2 sm:py-6 [--page-body-min-height:28rem]'>
+      <Main fixed className='wivre-management wivre-channels'>
         <ChannelsContent />
       </Main>
       <Suspense fallback={null}>

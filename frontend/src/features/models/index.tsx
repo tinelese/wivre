@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
+import { ManagementActions } from '@/components/layout/management-toolbar';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGuard } from '@/components/permission-guard';
@@ -67,29 +68,27 @@ function ModelsContent() {
   const columns = useMemo(() => createColumns(t, modelPermissions.canWrite), [t, modelPermissions.canWrite]);
 
   return (
-    <div className='flex flex-1 flex-col overflow-hidden'>
-      <ModelsTable
-        data={data?.edges?.map((edge) => edge.node) || []}
-        columns={columns}
-        loading={isLoading}
-        totalCount={data?.totalCount}
-        searchAction={mobile && <PermissionGuard requiredScope='write_channels'><ModelTools /></PermissionGuard>}
-        tools={!mobile && (
-          <PermissionGuard requiredScope='write_channels'>
-            <>
-              <DetectUnassociatedButton />
-              <BulkAddButton />
-              <SettingsButton />
-            </>
-          </PermissionGuard>
-        )}
-        nameFilter={nameFilter}
-        sorting={sorting}
-        onSortingChange={setSorting}
-        onNameFilterChange={handleNameFilterChange}
-        canWrite={modelPermissions.canWrite}
-      />
-    </div>
+    <ModelsTable
+      data={data?.edges?.map((edge) => edge.node) || []}
+      columns={columns}
+      loading={isLoading}
+      totalCount={data?.totalCount}
+      searchAction={mobile && <PermissionGuard requiredScope='write_channels'><ModelTools /></PermissionGuard>}
+      tools={!mobile && (
+        <PermissionGuard requiredScope='write_channels'>
+          <>
+            <DetectUnassociatedButton />
+            <BulkAddButton />
+            <SettingsButton />
+          </>
+        </PermissionGuard>
+      )}
+      nameFilter={nameFilter}
+      sorting={sorting}
+      onSortingChange={setSorting}
+      onNameFilterChange={handleNameFilterChange}
+      canWrite={modelPermissions.canWrite}
+    />
   );
 }
 
@@ -98,8 +97,8 @@ function CreateButton() {
   const { setOpen } = useModels();
 
   return (
-    <Button className='shrink-0' onClick={() => setOpen('create')}>
-      <IconPlus className='mr-2 h-4 w-4' />
+    <Button onClick={() => setOpen('create')}>
+      <IconPlus aria-hidden />
       {t('models.actions.create')}
     </Button>
   );
@@ -110,8 +109,8 @@ function BulkAddButton() {
   const { setOpen } = useModels();
 
   return (
-    <Button variant='outline' className='shrink-0' onClick={() => setOpen('batchCreate')}>
-      <IconPlus className='mr-2 h-4 w-4' />
+    <Button variant='outline' onClick={() => setOpen('batchCreate')}>
+      <IconPlus aria-hidden />
       {t('models.actions.bulkAdd')}
     </Button>
   );
@@ -121,8 +120,8 @@ function CatalogImportButton() {
   const { t } = useTranslation();
   const { setOpen } = useModels();
   return (
-    <Button variant='outline' className='shrink-0' onClick={() => setOpen('catalogImport')} data-testid='catalog-import-open'>
-      <IconDownload className='mr-2 h-4 w-4' />
+    <Button variant='outline' onClick={() => setOpen('catalogImport')} data-testid='catalog-import-open'>
+      <IconDownload aria-hidden />
       {t('models.import.title')}
     </Button>
   );
@@ -135,11 +134,11 @@ function SettingsButton() {
   const complete = useCompleteSystemModelSettingOnboarding();
   const firstVisit = data?.systemModelSetting?.onboarded === false;
   return (
-    <Button variant='outline' className='shrink-0' onClick={() => {
+    <Button variant='outline' onClick={() => {
       setOpen('settings');
       if (firstVisit && !complete.isPending) complete.mutate();
     }} data-settings-button>
-      <IconSettings className='mr-2 h-4 w-4' />
+      <IconSettings aria-hidden />
       {t('models.onboarding.steps.settingsButton.title')}
       {firstVisit && <span aria-hidden className='size-2 rounded-full bg-primary' />}
     </Button>
@@ -157,12 +156,12 @@ function ModelTools() {
     <Popover open={visible} onOpenChange={setVisible}>
       <PopoverTrigger asChild>
         <Button variant='outline' size='icon' data-testid='model-tools' aria-label={t('models.actions.tools')}>
-          <IconDots />
+          <IconDots aria-hidden />
         </Button>
       </PopoverTrigger>
       <PopoverContent align='end' aria-label={t('models.actions.tools')} data-testid='model-tool-panel'
         onCloseAutoFocus={event => { if (open) event.preventDefault(); }}
-        className='grid w-fit max-w-[94vw] gap-1 rounded-2xl p-2 [&>button]:min-h-12 [&>button]:justify-start'>
+        className='grid w-fit max-w-[94vw] grid-cols-1 gap-1 rounded-2xl p-2 [&>button]:h-auto [&>button]:min-h-12 [&>button]:justify-start [&>button]:whitespace-normal [&>button]:[overflow-wrap:anywhere]'>
         <DetectUnassociatedButton />
         <BulkAddButton />
         <SettingsButton />
@@ -176,8 +175,8 @@ function DetectUnassociatedButton() {
   const { setOpen } = useModels();
 
   return (
-    <Button variant='outline' className='shrink-0' onClick={() => setOpen('unassociated')}>
-      <IconAlertCircle className='mr-2 h-4 w-4' />
+    <Button variant='outline' onClick={() => setOpen('unassociated')}>
+      <IconAlertCircle aria-hidden />
       {t('models.actions.detectUnassociated')}
     </Button>
   );
@@ -187,12 +186,12 @@ function ActionButtons() {
   const { hasSystemScope } = usePermissions();
   const canImport = hasSystemScope('write_channels');
   return (
-    <div data-testid='model-actions' className='wivre-channel-actions'>
+    <ManagementActions testId='model-actions'>
       {canImport && <CatalogImportButton />}
       <PermissionGuard requiredScope='write_channels'>
         <CreateButton />
       </PermissionGuard>
-    </div>
+    </ManagementActions>
   );
 }
 
@@ -210,7 +209,7 @@ export default function ModelsManagement() {
         mobileActions
       />
 
-      <Main fixed className='[--page-body-min-height:31rem]'>
+      <Main fixed className='wivre-management'>
         <ModelsContent />
       </Main>
       <ModelsDialogs />

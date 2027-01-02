@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { availableKeySlots } from '../data/active-probes';
 import type { Channel } from '../data/schema';
 import { ChannelToolsPanel } from './channel-tools';
-import { DetectionResultCard } from './channels-endpoints-dialog';
 import { ChargeCheck, ConcurrencyCheck } from './concurrency-check';
 import type { ChannelEditorSectionName } from './channel-editor-sections';
 
@@ -147,11 +146,7 @@ export function EditorChecks({ channel, changed, saving, onConnect, onOpen, onSa
   return (
     <>
       <div id='channel-panel-tools'>
-        <ChannelToolsPanel channel={channel} protocols={results => (
-          <div className='channel-protocol-report' data-testid='protocol-report'>
-            {results.map(result => <DetectionResultCard key={result.apiFormat} result={result} />)}
-          </div>
-        )} />
+        <ChannelToolsPanel channel={channel} locked={saving} />
         {channel.type !== 'xai_subscription' && <EditorLinks destinations={['endpoints']} onOpen={onOpen} />}
       </div>
       <div id='channel-panel-measurements' onKeyDown={event => {

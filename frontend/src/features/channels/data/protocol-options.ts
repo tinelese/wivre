@@ -187,7 +187,7 @@ function isWebSocketURL(url: string | null | undefined): boolean {
 
 // Mirrors the backend NormalizeEndpoints: legacy explicit transport wins over
 // the scheme inherited from the endpoint or channel Base URL.
-function resolveResponsesFormat(endpoint: ChannelEndpoint, channelBaseURL: string | null | undefined): string {
+export function resolveResponsesFormat(endpoint: ChannelEndpoint, channelBaseURL: string | null | undefined): string {
   if (endpoint.apiFormat !== OPENAI_RESPONSES_FORMAT) return endpoint.apiFormat;
   if (endpoint.transport === 'websocket') return OPENAI_RESPONSES_WEBSOCKET_FORMAT;
   if (endpoint.transport === 'http') return OPENAI_RESPONSES_FORMAT;

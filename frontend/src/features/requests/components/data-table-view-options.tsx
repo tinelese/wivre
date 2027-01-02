@@ -1,56 +1,87 @@
-import { DropdownMenuTrigger } from '@radix-ui/react-dropdown-menu';
-import { MixerHorizontalIcon } from '@radix-ui/react-icons';
-import { Table } from '@tanstack/react-table';
+import { type Table } from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, GripVertical, Palette } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>;
+  getColumnLabel: (id: string) => string;
+  onReorder: () => void;
+  onMetricColors: () => void;
 }
 
-export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps<TData>) {
+export function DataTableViewOptions<TData>({ table, getColumnLabel, onReorder, onMetricColors }: DataTableViewOptionsProps<TData>) {
   const { t } = useTranslation();
-
+  const columns = table.getAllLeafColumns();
+  const sorting = table.getState().sorting;
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant='outline' size='sm' className='h-8'>
-          <MixerHorizontalIcon className='mr-2 h-4 w-4' />
-          {t('common.view')}
+        <Button
+          type='button'
+          variant='outline'
+          size='icon'
+          data-testid='request-columns'
+          aria-label={t('common.toggleColumns')}
+          title={t('common.toggleColumns')}
+        >
+          <Columns3 aria-hidden />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-[150px]'>
-        <DropdownMenuLabel>{t('common.toggleColumns')}</DropdownMenuLabel>
+      <DropdownMenuContent align='end' className='request-log-options w-56'>
+        <DropdownMenuItem onSelect={onReorder}>
+          <GripVertical aria-hidden />{t('common.reorderColumns')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onMetricColors}>
+          <Palette aria-hidden />{t('requests.metricColors.open')}
+        </DropdownMenuItem>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>
+            <ArrowUpDown aria-hidden />{t('requests.list.order')}
+          </DropdownMenuSubTrigger>
+          <DropdownMenuSubContent className='request-log-options max-h-(--radix-dropdown-menu-content-available-height) overflow-y-auto'>
+            {columns.filter((column) => column.getIsVisible() && column.getCanSort()).map((column) => {
+              const direction = column.getIsSorted();
+              return (
+                <DropdownMenuItem key={column.id} onSelect={() => column.toggleSorting()}>
+                  {direction === 'asc' ? <ArrowUp aria-hidden /> : direction === 'desc' ? <ArrowDown aria-hidden /> : <ArrowUpDown aria-hidden />}
+                  {getColumnLabel(column.id)}
+                </DropdownMenuItem>
+              );
+            })}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={!sorting.length} onSelect={() => table.resetSorting()}>
+              {t('common.filters.reset')}
+            </DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
         <DropdownMenuSeparator />
-        {table
-          .getAllColumns()
-          .filter((column) => {
-            const accessorKey = 'accessorKey' in column.columnDef ? column.columnDef.accessorKey : undefined;
-            const isDataColumn = typeof column.accessorFn !== 'undefined' || typeof accessorKey !== 'undefined';
-            const isDetailsColumn = column.id === 'details' || column.id === 'detail';
-            return (isDataColumn || isDetailsColumn) && column.getCanHide();
-          })
-          .map((column) => {
-            return (
-              <DropdownMenuCheckboxItem
-                key={column.id}
-                className='capitalize'
-                checked={column.getIsVisible()}
-                onCheckedChange={(value) => column.toggleVisibility(!!value)}
-              >
-                {t(`requests.columns.${column.id}`, {
-                  defaultValue: t(`common.columns.${column.id}`),
-                })}
-              </DropdownMenuCheckboxItem>
-            );
-          })}
+        <DropdownMenuLabel>{t('common.toggleColumns')}</DropdownMenuLabel>
+        {columns.filter((column) => column.getCanHide()).map((column) => (
+          <DropdownMenuCheckboxItem
+            key={column.id}
+            checked={column.getIsVisible()}
+            onSelect={(event) => event.preventDefault()}
+            onCheckedChange={(value) => {
+              if (!value && column.getIsSorted()) column.clearSorting();
+              column.toggleVisibility(!!value);
+            }}
+          >
+            {getColumnLabel(column.id)}
+          </DropdownMenuCheckboxItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

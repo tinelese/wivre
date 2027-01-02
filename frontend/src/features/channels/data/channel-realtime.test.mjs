@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { getChannelBaseURLInputValue, getModelFetchBaseURL, getRealtimeDefaultEndpoint, getRealtimeHandshakeTimeoutInputValue, getRealtimeProviderBadgeClass, getRealtimeQuickModels, getRealtimeClientEventsPerSecondInputValue, realtimeForSelection, hasLegacyRealtimeEndpoints, withoutRealtimeModelProtocols } from './channel-realtime.ts';
+import { endpointInventory } from './endpoint-inventory.ts';
 import { getInitialApiFormatForChannel, getAvailableProtocolFormats } from './protocol-options.ts';
 
 test('channel Realtime configuration saves and echoes without an endpoint', () => {
@@ -102,7 +103,16 @@ test('Realtime endpoint management projects only the selected protocol as its de
   assert.match(endpointDialog, /getRealtimeDefaultEndpoint\(channel\.settings\?\.realtime\)/);
   assert.match(endpointDialog, /if \(realtimeDefaultEndpoint\) return \[realtimeDefaultEndpoint\]/);
   assert.match(endpointDialog, /const defaults = channel\.defaultEndpoints \?\? \[\]/);
-  assert.match(endpointDialog, /EndpointTable endpoints=\{defaultEndpoints\} readOnly hideBaseURL/);
+  const rows = endpointInventory({
+    defaultEndpoints: [{ apiFormat: 'openai/chat_completions' }],
+    endpoints: [{ apiFormat: 'openai/image_edit' }, { apiFormat: 'qwen/realtime-ws' }],
+    settings: { realtime: { enabled: true, protocol: 'openai/realtime-ws', baseURL: 'wss://api.openai.com', path: '/v1/realtime' } },
+  });
+  assert.deepEqual(rows.map(row => [row.endpoint.apiFormat, row.inactive]), [
+    ['openai/realtime-ws', false], ['openai/chat_completions', true], ['openai/image_edit', true],
+  ]);
+  assert.equal(rows[0].endpoint.baseURL, 'wss://api.openai.com');
+  assert.equal(rows[0].endpoint.path, '/v1/realtime');
   assert.doesNotMatch(endpointDialog, /if \(channel\.settings\?\.realtime\?\.enabled\) \{\s*return \(/);
 });
 

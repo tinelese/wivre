@@ -33,9 +33,10 @@ export const requestExecutionSchema = z.object({
   upstreamModelID: z.string().nullable().optional(),
   requestHeaders: z.any().nullable().optional(),
   responseHeaders: z.any().nullable().optional(),
-  requestBody: z.any(), // JSONRawMessage
-  responseBody: z.any().nullable(), // JSONRawMessage
-  responseChunks: z.array(z.any()).nullable(), // [JSONRawMessage!]
+  // The execution timeline omits payloads until the user reveals one attempt.
+  requestBody: z.any().optional(),
+  responseBody: z.any().nullish(),
+  responseChunks: z.array(z.any()).nullish(),
   errorMessage: z.string().nullable(),
   responseStatusCode: z.number().nullable().optional(),
   status: requestExecutionStatusSchema,
@@ -55,6 +56,7 @@ export type RequestExecution = z.infer<typeof requestExecutionSchema>;
 // Request
 export const requestSchema = z.object({
   id: z.string(),
+  projectID: z.string().optional(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   // apiKeyID: z.string().optional().nullable(),

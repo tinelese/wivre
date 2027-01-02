@@ -240,14 +240,28 @@ function buildRequestDetailPollingQuery(permissions: { canViewApiKeys: boolean; 
   `;
 }
 
-function buildRequestExecutionsQuery(permissions: { canViewChannels: boolean }) {
+function buildRequestExecutionsQuery(permissions: { canViewChannels: boolean }, summaryOnly: boolean) {
+  // Each payload resolver can read external storage. Keep pagination and
+  // status refreshes lightweight, even when an attempt contains a long stream.
+  const payloadFields = summaryOnly
+    ? ''
+    : `
+                projectID
+                dataStorageID
+                stream
+                requestHeaders
+                responseHeaders
+                requestBody
+                responseBody
+                responseChunks
+                requestURL`;
   const channelFields = permissions.canViewChannels
     ? `
               channel {
                   id
-                  name
+                  name${summaryOnly ? '' : `
                   type
-                  baseURL
+                  baseURL`}
               }
               channelAPIKeySuffix
               channelAPIKeyIndex`
@@ -271,14 +285,7 @@ function buildRequestExecutionsQuery(permissions: { canViewChannels: boolean }) 
                 updatedAt
                 requestID${channelFields}
                 modelID
-                upstreamModelID
-                projectID
-                dataStorageID
-                requestHeaders
-                responseHeaders
-                requestBody
-                responseBody
-                responseChunks
+                upstreamModelID${payloadFields}
                 errorMessage
                 responseStatusCode
                 status
@@ -286,9 +293,8 @@ function buildRequestExecutionsQuery(permissions: { canViewChannels: boolean }) 
                 reasoningEffort
                 requestedServiceTier
                 reportedServiceTier
-                stream
-                requestURL
                 passThroughApplied
+                metricsLatencyMs
                 metricsFirstTokenLatencyMs
                 metricsReasoningDurationMs
               }
@@ -394,7 +400,7 @@ export function useRequest(
       try {
         const headers = projectId ? { 'X-Project-ID': projectId } : undefined;
         const previousRequest = queryClient.getQueryData<Request>(queryKey);
-        const shouldUseLightweightPolling = previousRequest?.status === 'processing';
+        const shouldUseLightweightPolling = previousRequest?.status === 'processing' || previousRequest?.status === 'pending';
 
         const query = shouldUseLightweightPolling ? buildRequestDetailPollingQuery(permissions) : buildRequestDetailQuery(permissions);
 
@@ -409,7 +415,7 @@ export function useRequest(
           return parsedRequest;
         }
 
-        if (parsedRequest.status !== 'processing') {
+        if (parsedRequest.status !== 'processing' && parsedRequest.status !== 'pending') {
           const fullData = await graphqlRequest<{ node: Request }>(buildRequestDetailQuery(permissions), { id }, headers);
           if (!fullData.node) {
             throw new Error('Request not found');
@@ -437,7 +443,7 @@ export function useRequest(
         return false;
       }
 
-      return query.state.data?.status === 'processing' ? 2000 : false;
+      return query.state.data?.status === 'processing' || query.state.data?.status === 'pending' ? 2000 : false;
     },
   });
 }
@@ -483,7 +489,7 @@ export function useRequestExecutions(
     orderBy?: { field: 'CREATED_AT'; direction: 'ASC' | 'DESC' };
     where?: Record<string, any>;
   },
-  options?: { projectId?: string | null }
+  options?: { projectId?: string | null; summaryOnly?: boolean; enabled?: boolean }
 ) {
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
@@ -491,11 +497,12 @@ export function useRequestExecutions(
   const selectedProjectId = useSelectedProjectId();
   const projectId = options?.projectId !== undefined ? options.projectId : selectedProjectId;
 
+  const summaryOnly = options?.summaryOnly ?? false;
   return useQuery({
-    queryKey: ['request-executions', requestID, variables, permissions, projectId],
+    queryKey: ['request-executions', requestID, variables, permissions, projectId, summaryOnly],
     queryFn: async () => {
       try {
-        const query = buildRequestExecutionsQuery(permissions);
+        const query = buildRequestExecutionsQuery(permissions, summaryOnly);
         const headers = projectId ? { 'X-Project-ID': projectId } : undefined;
         const finalVariables = {
           requestID,
@@ -508,7 +515,7 @@ export function useRequestExecutions(
         throw error;
       }
     },
-    enabled: !!requestID,
+    enabled: !!requestID && (options?.enabled ?? true),
   });
 }
 

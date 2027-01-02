@@ -6,12 +6,19 @@ import { instanceKey } from '@/lib/app-path';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useChannels } from '../context/channels-context';
+import { endpointInventory } from '../data/endpoint-inventory';
+import { RELAY_PROTOCOL_LABEL_KEYS } from '../data/relay-protocols';
+import { EndpointInventory } from './endpoint-inventory';
 import { useProbeJob } from '../data/use-probe-job';
 import { detectChannelProtocols } from '../data/channels';
 import { runChannelProbe } from '../data/active-probes';
 import {
   CHANNEL_TOOLS,
-  batchEligible,
+  HTTP_PROBE_FORMATS,
+  channelProbePlans,
+  isSuccessfulProtocolProbe,
+  type ProbeScope,
   describeChannelTools,
   verifyChannelTools,
   type ChannelTool,
@@ -70,18 +77,23 @@ function useToolAccess() {
 
 // Keep only explicit probe outcomes in this tab. The cache contains no
 // provider payloads or credentials. A changed channel revision invalidates it.
+interface ProtocolResult {
+  observedAt: string;
+  results: DetectedChannelEndpoint[];
+}
+
 interface SavedProbes {
   id: string;
   updatedAt: string;
   lastModel?: string;
   byModel: Record<string, Observations['tools']>;
   stopped?: ToolProgress['stopped'] | 'cancelled';
-  protocols?: { model: string; results: DetectedChannelEndpoint[] };
+  protocolReports?: Record<string, ProtocolResult>;
 }
 
 function useChannelTools(channel: Channel, userID?: string, selection?: string) {
   const client = useQueryClient();
-  const key = instanceKey('tool-probes-v3:' + userID + ':' + channel.id);
+  const key = instanceKey('tool-probes-v4:' + userID + ':' + channel.id);
   const queryKey = [key, channel.updatedAt];
   const { data } = useQuery<SavedProbes>({
     queryKey, enabled: false,
@@ -127,17 +139,19 @@ type RowProps = {
   sharedPolicy: boolean;
   onCheck?: () => void;
   busy: boolean;
+  included: boolean;
 };
 
-function ToolRow({ info, checking, sharedPolicy, expanded, onCheck, busy }: RowProps) {
+function ToolRow({ info, checking, sharedPolicy, expanded, onCheck, busy, included }: RowProps) {
   const { t, i18n } = useTranslation();
   const state = checking ? 'checking' : info.state;
   const Mark = { confirmed: Check, failed: X, accepted: Clock3, disabled: Ban, checking: LoaderCircle, unknown: null }[state];
   const hasFormat = info.configuredFormats.length + info.customFormats.length > 0;
   return (
-    <tr data-tool={info.tool} data-tool-state={state} data-source={info.source}>
+    <tr data-tool={info.tool} data-tool-state={state} data-source={info.source} data-included={included}>
       <th scope='row'>
         {t(toolNames[info.tool])}
+        {onCheck && !included && state !== 'disabled' && <small>{t('probe.scope.single')}</small>}
         {expanded && info.configuredFormats.length > 0 && (
           <small>{t('channels.standaloneTools.configuredFormats')} · <code>{info.configuredFormats.join(', ')}</code></small>
         )}
@@ -166,7 +180,7 @@ function ToolRow({ info, checking, sharedPolicy, expanded, onCheck, busy }: RowP
       </td>
       {onCheck && <td className='channel-check-cell'>
         {state !== 'disabled' && <button type='button' aria-label={t('probe.verifyTool', { tool: t(toolNames[info.tool]) })}
-          title={t('probe.verify')} data-testid={'verify-tool-' + info.tool} disabled={busy} onClick={onCheck}>
+          title={t('probe.verifyTool', { tool: t(toolNames[info.tool]) })} data-testid={'verify-tool-' + info.tool} disabled={busy} onClick={onCheck}>
           <Play size={14} aria-hidden />
         </button>}
       </td>}
@@ -174,15 +188,70 @@ function ToolRow({ info, checking, sharedPolicy, expanded, onCheck, busy }: RowP
   );
 }
 
+const reasonLabels: Record<string, string> = {
+  not_found: 'channels.endpoints.detect.reasons.notFound',
+  auth_error: 'channels.endpoints.detect.reasons.authError',
+  rate_limited: 'channels.endpoints.detect.reasons.rateLimited',
+  server_error: 'channels.endpoints.detect.reasons.serverError',
+  unreachable: 'channels.endpoints.detect.reasons.unreachable',
+  invalid_request: 'channels.endpoints.detect.reasons.invalidRequest',
+};
+
+const scopeLabels = {
+  common: 'probe.scope.common',
+  tools: 'probe.scope.tools',
+  protocols: 'probe.scope.protocols',
+  all: 'probe.scope.all',
+};
+
 interface PanelProps {
   channel: Channel;
-  // Protocol discovery and paid operations share a single model and task.
   protocols?: (results: DetectedChannelEndpoint[]) => ReactNode;
   suggestions?: (tools: ChannelToolInfo[]) => ReactNode;
   locked?: boolean;
+  compact?: boolean;
+  onConfigure?: () => void;
 }
 
-function ChannelToolDetails({ channel, userID, protocols, suggestions, locked }: PanelProps & { userID?: string }) {
+function ProtocolReport({ channel, report, running }: { channel: Channel; report?: ProtocolResult; running: boolean }) {
+  const { t, i18n } = useTranslation();
+  const configured = new Set(endpointInventory(channel).filter(row => !row.inactive).map(row => row.endpoint.apiFormat));
+  return (
+    <div className='channel-protocol-results' data-testid='protocol-report' aria-busy={running}>
+      <div className='channel-result-heading'>
+        <h4>{t('probe.scope.protocols')}</h4>
+        {report && <time dateTime={report.observedAt}>
+          {new Date(report.observedAt).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}
+        </time>}
+      </div>
+      <div className='channel-protocol-items'>
+        {HTTP_PROBE_FORMATS.map(format => {
+          const result = report?.results.find(item => item.apiFormat === format);
+          const passed = result && isSuccessfulProtocolProbe(result);
+          const reason = !result ? 'channels.standaloneTools.probeUnverified'
+            : passed ? 'channels.endpoints.detect.supported'
+            : result.reason === 'supported' && result.statusCode ? 'probe.rejected'
+            : reasonLabels[result.reason] ?? 'channels.standaloneTools.probeUnverified';
+          return (
+            <div key={format} data-format={format} data-passed={!!passed}>
+              <div>
+                <strong>{t(RELAY_PROTOCOL_LABEL_KEYS[format])}</strong>
+                <small>{t(configured.has(format) ? 'channels.endpoints.detect.configured' : 'channels.endpoints.detect.notConfigured')}</small>
+              </div>
+              <span>
+                {t(running ? 'channels.standaloneTools.checking' : reason)}
+                {!!result?.statusCode && !running && <small>HTTP {result.statusCode}</small>}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <p>{t('probe.scope.httpHint')}</p>
+    </div>
+  );
+}
+
+function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, compact, onConfigure }: PanelProps & { userID?: string }) {
   const { t } = useTranslation();
   const notice = useId();
   const [expanded, setExpanded] = useState(false);
@@ -191,40 +260,50 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked }:
   const [more, setMore] = useState(false);
   const task = useProbeJob(channel);
   const running = task.job?.kind === 'tools' || task.job?.kind === 'protocols' ? task.job : undefined;
+  const [scope, setScope] = useState<ProbeScope>(running?.scope ?? 'common');
   const { tools, save, model, models, saved, data } = useChannelTools(channel, userID, running?.model || selection);
   const current = running?.kind === 'tools' ? running.current : undefined;
   const stopped = data.lastModel === model ? data.stopped : undefined;
   const primary = tools.slice(0, CHANNEL_TOOLS.length);
   const extra = tools.slice(CHANNEL_TOOLS.length);
-  const visible = more || protocols || current && extra.some(info => info.tool === current) ? tools : primary;
-  const total = visible.filter(info => info.state !== 'disabled').length;
-  const completed = visible.filter(info => info.source === 'probe').length;
-  const verified = visible.filter(info => info.state === 'confirmed').length;
   const first = tools[0];
   const sharedPolicy = first.source === 'policy' && tools.every(info => info.source === 'policy' && info.reason === first.reason)
     ? first.reason : undefined;
-  const blocked = stopped === 'configChanged' || stopped === 'noPermission';
-  const canVerify = !!userID && !!model && !blocked && !locked && (total > 0 || !!protocols && channel.status !== 'archived' && !channel.settings?.realtime?.enabled);
-  const canDiscover = canVerify && !!protocols;
-  const group = visible.filter(info => info.state !== 'disabled' && batchEligible(info.tool));
+  const blocked = data.stopped === 'configChanged' || data.stopped === 'noPermission';
+  const allowHTTP = channel.status !== 'archived' && !channel.settings?.realtime?.enabled;
+  const plans = channelProbePlans(tools, allowHTTP);
+  const plan = plans.find(candidate => candidate.scope === (running?.scope ?? scope)) ?? plans[0];
+  const canVerify = !!userID && !!model && !blocked && !locked && !!plan;
+  const commonOnly = plan?.scope === 'common' && compact;
+  const visible = !commonOnly || more || expanded || extra.some(info => info.tool === current) ? tools : primary;
+  const total = visible.filter(info => info.state !== 'disabled').length;
+  const completed = visible.filter(info => info.source === 'probe').length;
+  const verified = visible.filter(info => info.state === 'confirmed').length;
   const { id, updatedAt } = channel;
+  const modelKey = 'model:' + model;
+  const report = userID && !blocked ? data.protocolReports?.[modelKey] : undefined;
+  const showProtocol = allowHTTP && (plan?.discover || !!report);
+  const showTools = plan?.scope !== 'protocols' || !!sharedPolicy;
 
   function verify(list: ChannelToolInfo[], discover = false) {
     if (!canVerify || task.job || !(list.length || discover)) return;
     setVideoConsent('');
     const baseline = { ...saved };
     for (const info of list) delete baseline[info.tool];
-    const pending: Partial<SavedProbes> = { stopped: undefined };
-    if (discover) pending.protocols = undefined;
-    const initial = discover ? { kind: 'protocols' as const, model }
-      : { kind: 'tools' as const, model, current: list[0].tool, total: list.length, completed: 0 };
+    const byModel = { ...data.byModel, [modelKey]: baseline };
+    const protocolReports = { ...data.protocolReports };
+    if (discover) delete protocolReports[modelKey];
+    const initial = discover ? { kind: 'protocols' as const, scope: plan.scope, model }
+      : { kind: 'tools' as const, scope: plan.scope, model, current: list[0].tool, total: list.length, completed: 0 };
     task.start(initial, async ({ signal, update }) => {
-      save(pending);
+      save({ byModel, protocolReports, stopped: undefined });
       if (discover) {
         try {
           const results = await detectChannelProtocols({ channelID: id, model }, signal);
           if (signal.aborted) return;
-          save({ protocols: { model, results } });
+          if (!results.length) { save({ stopped: 'probeError' }); return; }
+          const observation = { results, observedAt: new Date().toISOString() };
+          save({ protocolReports: { ...protocolReports, [modelKey]: observation } });
         } catch {
           if (!signal.aborted) save({ stopped: 'probeError' });
           return;
@@ -238,85 +317,129 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked }:
           if (signal.aborted) return;
           const { stopped, results, current } = progress;
           const revoked = stopped === 'configChanged' || stopped === 'noPermission';
-          const byModel = revoked ? {} : { ...data.byModel, ['model:' + model]: { ...baseline, ...results } };
-          save({ byModel, stopped, ...(revoked ? { protocols: undefined } : {}) });
-          if (current) update({ kind: 'tools', current, model, total: list.length, completed: Object.keys(results).length });
+          save({
+            byModel: revoked ? {} : { ...byModel, [modelKey]: { ...baseline, ...results } },
+            stopped, ...(revoked ? { protocolReports: undefined } : {}),
+          });
+          if (current) update({ kind: 'tools', scope: plan.scope, current, model, total: list.length, completed: Object.keys(results).length });
         },
       });
     }, () => save({ stopped: 'cancelled' }));
   }
 
   function verifyAll() {
-    verify(group, canDiscover);
+    if (plan) verify(plan.tools, plan.discover);
   }
 
   return (
-    <section className='channel-tool-details' data-testid='channel-tool-details' aria-label={t('channels.standaloneTools.title')}>
+    <section className='channel-tool-details' data-testid='channel-tool-details' aria-label={t('probe.discovery')}>
       <div className='channel-tool-heading'>
-        <h3>{protocols ? t('probe.discovery') : channel.name}</h3>
+        <h3>{compact ? channel.name : t('probe.discovery')}</h3>
         <span role='status' data-testid='tool-progress'>
           {running?.kind === 'tools'
             ? t('channels.standaloneTools.progress', { completed: running.completed, total: running.total })
-            : running ? t('channels.endpoints.detect.detecting') : completed > 0 && t('channels.standaloneTools.verifiedCount', { verified, total })}
+            : running ? t('channels.endpoints.detect.detecting')
+            : compact && !showProtocol && completed > 0 && t('channels.standaloneTools.verifiedCount', { verified, total })}
         </span>
         <button type='button' className='channel-tool-more' aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
           data-testid='tool-detail-toggle'>
           {t('channels.dialogs.bulkTest.detailsColumn')}<ChevronDown aria-hidden size={13} />
         </button>
       </div>
-      {canVerify && (
+      {(canVerify || running) && (
         <>
           <div className='channel-tool-controls'>
-            <select data-testid='tool-model' aria-label={t('probe.model')} title={model} value={model}
-              disabled={!!running}
-              onChange={event => { setSelection(event.target.value); setVideoConsent(''); }}>
-              {models.map(id => <option key={id} value={id}>{id}</option>)}
-            </select>
+            <label>
+              {t('probe.model')}
+              <select data-testid='tool-model' aria-label={t('probe.model')} title={model} value={model}
+                disabled={!!running}
+                onChange={event => { setSelection(event.target.value); setVideoConsent(''); }}>
+                {models.map(id => <option key={id} value={id}>{id}</option>)}
+              </select>
+            </label>
+            <label>
+              {t('probe.scope.label')}
+              <select data-testid='probe-scope' aria-label={t('probe.scope.label')} value={plan?.scope}
+                disabled={!!running}
+                onChange={event => { setScope(event.target.value as ProbeScope); setVideoConsent(''); setMore(false); }}>
+                {plans.map(candidate => (
+                  <option key={candidate.scope} value={candidate.scope}>{t(scopeLabels[candidate.scope])} · {candidate.limit}</option>
+                ))}
+              </select>
+            </label>
             <Button type='button' size='sm' variant={running ? 'outline' : 'default'}
-              disabled={!!task.job && !running || !running && !group.length && !canDiscover}
+              disabled={!!task.job && !running || !running && !canVerify}
               data-testid={running ? 'cancel-tools' : 'verify-all-tools'}
               aria-describedby={notice} onClick={running ? task.cancel : verifyAll}>
-              {t(running ? 'common.buttons.cancel' : canDiscover ? 'probe.discoverAll' : 'channels.standaloneTools.verifyAll')}
+              {running ? t('common.buttons.cancel') : t('probe.scope.run')}
             </Button>
           </div>
-          <p id={notice} data-testid='tool-cost-notice'>{t('channels.standaloneTools.description', { limit: group.length + (canDiscover ? 3 : 0) })}</p>
+          <div id={notice}>
+            {plan?.discover && <p>{t('channels.endpoints.detect.description')}</p>}
+            <p data-testid='tool-cost-notice'>{t('channels.standaloneTools.description', { limit: plan?.limit })}</p>
+          </div>
           {running && <p role='status'>{t('probe.background')}</p>}
-          {canDiscover && <button type='button' className='channel-tool-secondary' disabled={!!task.job}
-            data-testid='verify-protocols' onClick={() => verify([], true)}>{t('channels.standaloneTools.detectProtocols')}</button>}
+          {task.job && !running && <p role='status'>{t('probe.busy')}</p>}
         </>
       )}
+      {locked && model && !running && <p>{t('channels.standaloneTools.observed', { model })}</p>}
       {stopped && <p role={stopped === 'cancelled' ? 'status' : 'alert'}>{t(reasonNames[stopped])}</p>}
       {sharedPolicy && <p>{t(reasonNames[sharedPolicy])}</p>}
       {!userID && total > 0 && <p>{t(reasonNames.noPermission)}</p>}
       {userID && !model && total > 0 && <p>{t('channels.standaloneTools.noModels')}</p>}
-      {canDiscover && data.protocols?.model === model && protocols?.(data.protocols.results)}
-      <table aria-busy={!!running} aria-label={t('channels.standaloneTools.title')}>
-        <thead className='sr-only'>
-          <tr>
-            <th scope='col'>{t('channels.standaloneTools.tool')}</th>
-            <th scope='col'>{t('common.columns.status')}</th>
-            {canVerify && <th scope='col'>{t('probe.verify')}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {visible.map(info => <ToolRow key={info.tool} info={info} expanded={expanded} checking={current === info.tool}
-            sharedPolicy={!!sharedPolicy} busy={!!task.job} onCheck={canVerify ? () => {
-              if (info.tool === 'video') setVideoConsent(model);
-              else verify([info]);
-            } : undefined} />)}
-        </tbody>
-      </table>
-      {canDiscover && !task.job && suggestions?.(tools)}
-      {extra.length > 0 && !protocols && <button type='button' className='channel-tool-secondary'
-        aria-expanded={!!more} disabled={!!task.job} onClick={() => setMore(value => !value)} data-testid='more-tools'>
-        {t(more ? 'probe.showCommon' : 'probe.showExtras', { count: extra.length })}
-      </button>}
+      {expanded && (
+        <>
+          <div className='channel-result-heading'>
+            <h4>{t('channels.columns.endpointProtocols')}</h4>
+            {onConfigure && <button type='button' className='channel-tool-secondary' onClick={onConfigure}>
+              {t('channels.endpoints.title')}
+            </button>}
+          </div>
+          <EndpointInventory channel={channel} />
+        </>
+      )}
+      {showProtocol && (
+        <>
+          <ProtocolReport channel={channel} report={report} running={running?.kind === 'protocols'} />
+          {report && !task.job && protocols?.(report.results)}
+        </>
+      )}
+      {showTools && (
+        <>
+          {(!compact || showProtocol || expanded) && <div className='channel-result-heading'>
+            <h4>{t('channels.standaloneTools.title')}</h4>
+            {(!compact || showProtocol) && completed > 0 && <span>{t('channels.standaloneTools.verifiedCount', { verified, total })}</span>}
+          </div>}
+          <table aria-busy={!!running} aria-label={t('channels.standaloneTools.title')}>
+            <thead className='sr-only'>
+              <tr>
+                <th scope='col'>{t('channels.standaloneTools.tool')}</th>
+                <th scope='col'>{t('common.columns.status')}</th>
+                {canVerify && <th scope='col'>{t('probe.verify')}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map(info => <ToolRow key={info.tool} info={info} expanded={expanded} checking={current === info.tool}
+                sharedPolicy={!!sharedPolicy} busy={!!task.job} included={!!plan?.tools.includes(info)}
+                onCheck={canVerify ? () => {
+                  if (info.tool === 'video') setVideoConsent(model);
+                  else verify([info]);
+                } : undefined} />)}
+            </tbody>
+          </table>
+          {!task.job && suggestions?.(tools)}
+          {extra.length > 0 && commonOnly && !expanded && <button type='button' className='channel-tool-secondary'
+            aria-expanded={!!more} disabled={!!task.job} onClick={() => setMore(value => !value)} data-testid='more-tools'>
+            {t(more ? 'probe.showCommon' : 'probe.showExtras', { count: extra.length })}
+          </button>}
+        </>
+      )}
       {!!videoConsent && videoConsent === model && canVerify && !task.job && <div role='alert' className='channel-video-confirm'>
         <p>{t('probe.videoCost')}</p>
         <Button size='sm' type='button' variant='outline' onClick={() => setVideoConsent('')}>{t('common.buttons.cancel')}</Button>
         <Button size='sm' type='button' onClick={() => verify(tools.filter(info => info.tool === 'video'))}>{t('probe.sendVideo')}</Button>
       </div>}
-      {expanded && completed > 0 && <p>{t('channels.standaloneTools.retention')}</p>}
+      {(expanded || report || completed > 0 && !compact) && <p>{t('channels.standaloneTools.retention')}</p>}
     </section>
   );
 }
@@ -329,6 +452,8 @@ export function ChannelToolsPanel(props: PanelProps) {
 export function ChannelToolsCell({ channel }: { channel: Channel }) {
   const { t } = useTranslation();
   const userID = useToolAccess();
+  const { setOpen, setCurrentRow } = useChannels();
+  const [popoverOpen, setPopoverOpen] = useState(false);
   const openedByPointer = useRef(false);
   const { tools, model } = useChannelTools(channel, userID);
   const { job } = useProbeJob(channel);
@@ -336,7 +461,7 @@ export function ChannelToolsCell({ channel }: { channel: Channel }) {
   const uniform = summary.every((tool) => tool.state === tools[0].state) ? tools[0].state : undefined;
   const label = [channel.name, ...(job ? [t(statusNames.checking)] : []), ...(model && tools.some(info => info.source === 'probe') ? [model] : []), ...tools.map((info) => t(toolNames[info.tool]) + ' · ' + t(statusNames[info.state]))].join(' / ');
   return (
-    <Popover>
+    <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
       <PopoverTrigger asChild>
         <button type='button' className='channel-tool-trigger' data-testid='channel-row-tools' aria-label={label} title={label}
           onClick={event => { openedByPointer.current = event.detail > 0; }}>
@@ -361,7 +486,11 @@ export function ChannelToolsCell({ channel }: { channel: Channel }) {
           event.target.focus({ preventScroll: true });
         }}
       >
-        <ChannelToolsPanel channel={channel} />
+        <ChannelToolsPanel channel={channel} compact onConfigure={userID && channel.type !== 'xai_subscription' ? () => {
+          setPopoverOpen(false);
+          setCurrentRow(channel);
+          setOpen('endpoints');
+        } : undefined} />
       </PopoverContent>
     </Popover>
   );

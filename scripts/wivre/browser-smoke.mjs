@@ -1352,43 +1352,15 @@ try {
       await requestFilters.locator('[data-filter=all]').click();
       await expect(page.getByTestId('request-cards').getByRole('button', { name: /Completed/ })).toHaveCount(1);
       await expect(page.getByTestId('request-view')).toHaveCount(0);
+      const review = await import('./acceptance/request-review.mjs');
+      await review.reviewRequestList(page, shot);
       await page
         .getByTestId('request-cards')
         .getByRole('button', { name: /Completed/ })
         .first()
         .click();
       await expect(page.getByTestId('request-quick-preview')).toBeVisible();
-      await page.getByTestId('open-full-request').click();
-      await page.waitForURL(/\/project\/requests\/[^/?]+/);
-      await expect(page.locator('#content')).toContainText('deepseek-chat');
-      await expect(page.getByTestId('request-heading')).toBeVisible();
-      const disclosure = page.getByTestId('request-disclosure').first();
-      await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
-      await expect(page.getByText('Request Headers', { exact: true })).toHaveCount(0);
-      await shot('mobile-request-details');
-      for (const width of [390, 320, 820]) {
-        await page.setViewportSize({ width, height: 844 });
-        await page.locator('#content').evaluate((node) => { node.scrollTop = 0; });
-        await expect.poll(() => page.evaluate(() => {
-          const top = document.querySelector('.wivre-native-titlebar').getBoundingClientRect().bottom;
-          const title = document.querySelector('[data-testid=request-heading] h1').getBoundingClientRect();
-          return title.top >= top && title.right <= innerWidth;
-        }), { message: 'Request heading must clear the toolbar' }).toBe(true);
-        await disclosure.click();
-        await expect(page.getByText('Request Headers', { exact: true })).toBeVisible();
-        await expect.poll(() => page.locator('.wivre-payload-body').first().evaluate((panel) => {
-          const rect = panel.getBoundingClientRect();
-          const buttons = Array.from(panel.querySelectorAll('button')).filter((b) => b.innerText.trim() && b.offsetWidth);
-          return buttons.length > 1 && buttons.every((b) => {
-            const box = b.getBoundingClientRect();
-            return box.left >= rect.left - 1 && box.right <= Math.min(rect.right + 1, innerWidth);
-          });
-        }), { message: 'Request copy and download controls must fit their panel' }).toBe(true);
-        await disclosure.click();
-        await expect(page.getByText('Request Headers', { exact: true })).toHaveCount(0);
-      }
-      await page.setViewportSize({ width: 390, height: 844 });
-      console.log('PASS request privacy, toolbar clearance and contained actions at phone and tablet sizes');
+      await review.reviewCompletedRequest({ page, shot, gql, privateValues: [key, mockKey, token] });
       const requestId = new URL(page.url()).pathname.split('/').at(-1);
       assert.ok(requestId);
       await page.getByTestId('request-heading').getByRole('button', { name: 'Back', exact: true }).click();
@@ -1483,6 +1455,7 @@ try {
       await expect(execution).toContainText('400', { timeout: 16000 });
       const detail = await execution.innerText();
       assert.ok(!detail.includes(mockKey) && !detail.includes(key), 'private test values present in execution summary');
+      await review.reviewFailedRequest(page);
       const channelLink = execution.getByRole('link', { name: 'Studio test' }).first();
       await expect(channelLink).toHaveAttribute('href', /channels.*channel=/);
       await channelLink.click();
@@ -2269,6 +2242,7 @@ try {
       await page.keyboard.press('Escape');
       await expect(routing).toBeHidden();
       console.log('PASS model routing preview and draft across four widths');
+      await review.reviewManagement({ page, visit, shot, testKey });
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
@@ -2336,6 +2310,10 @@ try {
         for (const route of width === 1440 || width === 390 ? [...core, ...directory] : core) {
           try {
             await check(route, width);
+            if (route === '/project/requests' && [1280, 390].includes(width)) {
+              const { reviewLocalizedRequests } = await import('./acceptance/request-review.mjs');
+              await reviewLocalizedRequests(page, width, shot);
+            }
           } catch (e) {
             errors.push({ width, route, failed: e.message.slice(0, 170) });
           }

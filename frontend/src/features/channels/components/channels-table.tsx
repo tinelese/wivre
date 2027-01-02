@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, PackageOpen, ArrowUpR
 import { Link, useLocation } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { usePermissions } from '@/hooks/usePermissions';
-import { SelectionBar } from '@/components/layout/record-list';
+import { ManagementSelection } from '@/components/layout/management-toolbar';
 import { instanceKey } from '../../../lib/app-path.ts';
 
 import React, { useState, useEffect, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
@@ -27,7 +27,6 @@ import {
   IconTag,
   IconTrash,
   IconTemplate,
-  IconX,
   IconEraser,
   IconShieldOff,
 } from '@tabler/icons-react';
@@ -443,12 +442,11 @@ export function ChannelsTable({
   }
 
   return (
-    <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
+    <div className='wivre-management-list'>
       <DataTableToolbar
         table={table}
         isFiltered={isFiltered}
-        compact={dimensions.width < 420}
-        selectedCount={selectedCount}
+        compact={layout.compact}
         selectedTypeTab={selectedTypeTab}
         showErrorOnly={showErrorOnly}
         statusChoices={statusChoices}
@@ -561,7 +559,7 @@ export function ChannelsTable({
             </ChannelListEdits>
           </div>
       </div>
-      {(data.length > 0 || pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && <div className='mt-2 sm:mt-4 flex-shrink-0'>
+      {(data.length > 0 || pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && <div className='wivre-management-pagination wivre-management-controls'>
         <ServerSidePagination
           pageInfo={pageInfo}
           pageSize={pageSize}
@@ -576,106 +574,94 @@ export function ChannelsTable({
       </div>}
       {/* Floating Bulk Actions Bar */}
       {selectedCount > 0 && canWrite && (
-        <SelectionBar>
-          <div className='bg-background flex items-center gap-2 rounded-lg border px-4 py-2 shadow-lg'>
-            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('home.clear')} onClick={() => setRowSelection({})}>
-              <IconX className='h-4 w-4' />
-            </Button>
-            <div className='flex items-center gap-1.5 px-2'>
-              <span className='bg-primary text-primary-foreground flex h-6 min-w-6 items-center justify-center rounded px-1.5 text-xs font-medium'>
-                {selectedCount}
-              </span>
-              <span className='text-muted-foreground text-sm'>{t('common.selected')}</span>
-            </div>
-            <div className='bg-border mx-2 h-6 w-px' />
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-violet-600 hover:bg-violet-100 hover:text-violet-700'
-              onClick={() => setOpen('bulkManageTags')}
-              title={t('channels.actions.bulkManageTags')}
-              aria-label={t('channels.actions.bulkManageTags')}
-            >
-              <IconTag className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-blue-600 hover:bg-blue-100 hover:text-blue-700'
-              onClick={() => setOpen('bulkApplyTemplate')}
-              title={t('channels.templates.bulk.applyButton')}
-            >
-              <IconTemplate className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-violet-600 hover:bg-violet-100 hover:text-violet-700'
-              onClick={() => setOpen('bulkAutoDisable')}
-              title={t('channels.bulkAutoDisable.button')}
-            >
-              <IconShieldOff className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-red-600 hover:bg-red-100 hover:text-red-700'
-              onClick={() => setOpen('bulkClearTemplate')}
-              title={t('channels.templates.bulkClear.button')}
-            >
-              <IconEraser className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-sky-600 hover:bg-sky-100 hover:text-sky-700'
-              onClick={() => setOpen('bulkTest')}
-              title={t('channels.actions.bulkTest')}
-            >
-              <IconFlask className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-green-600 hover:bg-green-100 hover:text-green-700'
-              onClick={() => handleBulkStatusChange('enabled')}
-              disabled={statusChangePending}
-              data-testid='channels-bulk-enable'
-              title={t('common.buttons.enable')}
-            >
-              <IconCheck className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-amber-600 hover:bg-amber-100 hover:text-amber-700'
-              onClick={() => handleBulkStatusChange('disabled')}
-              disabled={statusChangePending}
-              data-testid='channels-bulk-disable'
-              title={t('common.buttons.disable')}
-            >
-              <IconBan className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-orange-600 hover:bg-orange-100 hover:text-orange-700'
-              onClick={() => setOpen('bulkArchive')}
-              title={t('common.buttons.archive')}
-            >
-              <IconArchive className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='text-destructive h-8 w-8 hover:bg-red-100 hover:text-red-700'
-              onClick={() => setOpen('bulkDelete')}
-              title={t('common.buttons.delete')}
-            >
-              <IconTrash className='h-4 w-4' />
-            </Button>
-          </div>
-        </SelectionBar>
+        <ManagementSelection count={selectedCount} onClear={() => setRowSelection({})}>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-violet-600 hover:bg-violet-100 hover:text-violet-700'
+            onClick={() => setOpen('bulkManageTags')}
+            title={t('channels.actions.bulkManageTags')}
+            aria-label={t('channels.actions.bulkManageTags')}
+          >
+            <IconTag className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-blue-600 hover:bg-blue-100 hover:text-blue-700'
+            onClick={() => setOpen('bulkApplyTemplate')}
+            title={t('channels.templates.bulk.applyButton')}
+          >
+            <IconTemplate className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-violet-600 hover:bg-violet-100 hover:text-violet-700'
+            onClick={() => setOpen('bulkAutoDisable')}
+            title={t('channels.bulkAutoDisable.button')}
+          >
+            <IconShieldOff className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-red-600 hover:bg-red-100 hover:text-red-700'
+            onClick={() => setOpen('bulkClearTemplate')}
+            title={t('channels.templates.bulkClear.button')}
+          >
+            <IconEraser className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-sky-600 hover:bg-sky-100 hover:text-sky-700'
+            onClick={() => setOpen('bulkTest')}
+            title={t('channels.actions.bulkTest')}
+          >
+            <IconFlask className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-green-600 hover:bg-green-100 hover:text-green-700'
+            onClick={() => handleBulkStatusChange('enabled')}
+            disabled={statusChangePending}
+            data-testid='channels-bulk-enable'
+            title={t('common.buttons.enable')}
+          >
+            <IconCheck className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-amber-600 hover:bg-amber-100 hover:text-amber-700'
+            onClick={() => handleBulkStatusChange('disabled')}
+            disabled={statusChangePending}
+            data-testid='channels-bulk-disable'
+            title={t('common.buttons.disable')}
+          >
+            <IconBan className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-orange-600 hover:bg-orange-100 hover:text-orange-700'
+            onClick={() => setOpen('bulkArchive')}
+            title={t('common.buttons.archive')}
+          >
+            <IconArchive className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-destructive hover:bg-red-100 hover:text-red-700'
+            onClick={() => setOpen('bulkDelete')}
+            title={t('common.buttons.delete')}
+          >
+            <IconTrash className='h-4 w-4' />
+          </Button>
+        </ManagementSelection>
       )}
     </div>
   );

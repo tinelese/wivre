@@ -94,7 +94,10 @@ export function ChannelsDialogs() {
   // Delay row-scoped dialogs until the full snapshot has been loaded so hiding
   // a column never removes data from edit/configuration dialogs.
   if (denied) return null;
-  const currentRow = refreshing ? null : keepSnapshot
+  // Keep an open endpoint draft mounted through detail refreshes. Its
+  // revision guard can then block stale saves without losing local changes.
+  const currentRow = refreshing ? null : open === 'endpoints' && detailsQuery.data?.id === partialCurrentRow?.id
+    ? detailsQuery.data : keepSnapshot
     ? (snapshot?.id === partialCurrentRow?.id ? snapshot : null)
     : (partialCurrentRow && (!open || detailsQuery.data === partialCurrentRow) ? partialCurrentRow : null);
   const detailsUnavailable = !!partialCurrentRow && !!open && open !== 'add' && !currentRow && detailsQuery.isError;

@@ -1,12 +1,10 @@
 import { ListOrder } from '@/components/layout/list-order';
 import { useMemo, useEffect, useState, type ReactNode } from 'react';
-import { Cross2Icon } from '@radix-ui/react-icons';
-import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react';
+import { ManagementToolbar } from '@/components/layout/management-toolbar';
 import { Table } from '@tanstack/react-table';
 import { useQueryModels } from '@/gql/models';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { DataTableFacetedFilter } from '@/components/data-table-faceted-filter';
 import { useAllChannelTags } from '../data/channels';
 import { useChannels } from '../context/channels-context';
@@ -16,13 +14,11 @@ interface DataTableToolbarProps<TData> {
   table: Table<TData>;
   isFiltered?: boolean;
   compact?: boolean;
-  selectedCount?: number;
   selectedTypeTab?: string;
   showErrorOnly?: boolean;
   statusChoices: ReactNode;
   providers: ReactNode;
   onClearFilters: () => void;
-
 }
 
 export function DataTableToolbar<TData>({
@@ -43,49 +39,31 @@ export function DataTableToolbar<TData>({
     + Number(selectedTypeTab !== 'all');
 
   return (
-    <div className='wivre-list-bar'>
-      <div className='wivre-quick-row'>
-        {statusChoices}
-        <div className='wivre-search-tools'>
-          <div className='wivre-list-search'>
-            <IconSearch aria-hidden='true' />
-            <Input
-              type='search'
-              aria-label={t('channels.filters.filterByName')}
-              placeholder={t(compact ? 'search.placeholder' : 'channels.filters.filterByName')}
-              value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-              onChange={event => table.getColumn('name')?.setFilterValue(event.target.value)}
-            />
-          </div>
-          <Button type='button' variant='outline' aria-expanded={advanced} onClick={() => setAdvanced(!advanced)} data-testid='channel-filters'>
-            <IconAdjustmentsHorizontal aria-hidden='true' />{t('channels.filters.open')}{extra > 0 && <span>{extra}</span>}
-          </Button>
-          <DataTableViewOptions table={table} />
-        </div>
-      </div>
-      {advanced && (
-        <div className='wivre-list-filters'>
-          <div>
+    <ManagementToolbar
+      table={table}
+      choices={statusChoices}
+      searchLabel={t('channels.filters.filterByName')}
+      searchPlaceholder={compact ? t('search.placeholder') : undefined}
+      actions={<DataTableViewOptions table={table} />}
+      filters={{
+        label: t('channels.filters.open'),
+        testId: 'channel-filters',
+        count: extra,
+        open: advanced,
+        onOpenChange: setAdvanced,
+        onReset: isFiltered || showErrorOnly || selectedTypeTab !== 'all' ? onClearFilters : undefined,
+        controls: (
+          <>
             <Button variant='outline' aria-pressed={showTypeTabs} onClick={() => setShowTypeTabs(!showTypeTabs)}>
               {t('channels.filters.providerToggle')}
             </Button>
             <ChannelFacets table={table} />
-            <ListOrder table={table} fields={['createdAt','name','status','provider','orderingWeight','updatedAt']}/>
-            {(isFiltered || showErrorOnly || selectedTypeTab !== 'all') && (
-              <Button variant='ghost' onClick={onClearFilters}>
-                {t('common.filters.reset')}<Cross2Icon />
-              </Button>
-            )}
-          </div>
-          {providers}
-        </div>
-      )}
-      {!advanced && extra > 0 && (
-        <button className='wivre-filter-reset' onClick={onClearFilters}>
-          {t('common.filters.reset')} <Cross2Icon />
-        </button>
-      )}
-    </div>
+            <ListOrder table={table} fields={['createdAt', 'name', 'status', 'provider', 'orderingWeight', 'updatedAt']} />
+          </>
+        ),
+        footer: providers,
+      }}
+    />
   );
 }
 

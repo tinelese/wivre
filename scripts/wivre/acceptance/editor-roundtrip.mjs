@@ -130,10 +130,18 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, f
     await expect(tab('checks')).toHaveAttribute('aria-selected', 'true');
     await expect(item('editor-save-first')).toHaveCount(0);
     await expect(item('tool-model')).toHaveValue(model);
-    for (const id of ['verify-all-tools', 'verify-protocols', 'start-concurrency', 'editor-open-test']) {
+    for (const id of ['verify-all-tools', 'probe-scope', 'start-concurrency', 'editor-open-test']) {
       await expect(item(id)).toBeVisible();
       await expect(item(id)).toBeEnabled();
     }
+    await expect(item('verify-protocols')).toHaveCount(0);
+    await expect(item('probe-scope')).toHaveValue('common');
+    await item('probe-scope').selectOption('protocols');
+    await expect(item('tool-cost-notice')).toContainText('3');
+    await expect(item('protocol-report').locator('[data-format]')).toHaveCount(3);
+    await item('probe-scope').selectOption('all');
+    await expect(item('tool-cost-notice')).toContainText('7');
+    await item('probe-scope').selectOption('common');
     const capacity = item('probe-concurrency');
     const charge = item('probe-billing');
     await expect(capacity).toHaveAttribute('aria-busy', 'false');
@@ -278,6 +286,41 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, f
     }
     await editor.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(editor).toBeHidden();
+    step = 'inspect all routes and stage a reversible override without saving';
+    await row.getByTestId('channel-details-toggle').click();
+    await expect(row.getByTestId('endpoint-inventory').locator('[data-format]')).toHaveCount(4);
+    await row.getByTestId('open-detail-endpoints').click();
+    const dialog = page.getByTestId('channel-endpoint-dialog');
+    const routeList = dialog.getByTestId('endpoint-inventory');
+    const search = routeList.locator('[data-format="openai/search"]');
+    await expect(dialog).toBeVisible();
+    await expect(routeList.locator('[data-format]')).toHaveCount(4);
+    await expect(routeList.locator('[data-format="openai/responses-ws"]')).toHaveCount(1);
+    await expect(search).toHaveAttribute('data-source', 'builtin');
+    for (const width of [1440, 390, 320]) {
+      await page.setViewportSize({ width, height: 870 });
+      await expect.poll(() => dialog.evaluate(root => [root, ...root.querySelectorAll('.endpoint-entry,[role=tab]')]
+        .every(element => element.scrollWidth <= element.clientWidth + 1))).toBe(true);
+      images.push(['endpoints-' + width, await page.screenshot({ animations: 'disabled' })]);
+    }
+    await dialog.getByTestId('edit-endpoint-openai/search').click();
+    await dialog.locator('#endpoint-path').fill('relative');
+    await dialog.getByTestId('endpoint-stage').click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await dialog.locator('#endpoint-path').fill('/custom-search');
+    await dialog.getByTestId('endpoint-stage').click();
+    await expect(search).toHaveAttribute('data-source', 'override');
+    await expect(search).toContainText('/custom-search');
+    await expect(dialog.getByTestId('save-endpoints')).toBeEnabled();
+    await dialog.getByTestId('endpoint-checks').click();
+    await expect(dialog.getByTestId('verify-all-tools')).toHaveCount(0);
+    await dialog.getByTestId('endpoint-routes').click();
+    await dialog.getByTestId('remove-endpoint-openai/search').click();
+    await expect(search).toHaveAttribute('data-source', 'builtin');
+    await expect(dialog.getByTestId('save-endpoints')).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    assert.equal(await read(true), revision);
     passive();
     assert.deepEqual(writes, ['create', 'edit']);
   } catch (error) {

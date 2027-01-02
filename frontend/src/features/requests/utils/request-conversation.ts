@@ -8,524 +8,216 @@ export interface ConversationMessage {
   index: number;
   role: string;
   content: string;
-  contentParts?: any[];
+  /** Only visible parts. Calls, results and reasoning have their own presentation. */
+  contentParts?: unknown[];
   reasoning?: string;
   toolCalls?: ConversationToolCall[];
   toolCallId?: string;
-  raw: any;
+  raw: unknown;
 }
 
 export interface ConversationTool {
   name: string;
   description: string;
-  parameters: any;
+  parameters: unknown;
 }
 
 export interface ConversationData {
   model?: string;
   maxTokens?: number;
   stream?: boolean;
-  toolChoice?: any;
+  toolChoice?: unknown;
   messages: ConversationMessage[];
   tools: ConversationTool[];
 }
 
-const isRecord = (v: unknown): v is Record<string, any> => typeof v === 'object' && v !== null && !Array.isArray(v);
+type Fields = Record<string, unknown>;
+const isRecord = (value: unknown): value is Fields => value !== null && typeof value === 'object' && !Array.isArray(value);
+const asString = (value: unknown) => typeof value === 'string' ? value : '';
+const asList = (value: unknown): unknown[] => Array.isArray(value) ? value : value == null ? [] : [value];
 
-function stringify(v: unknown): string {
-  if (v === undefined || v === null) return '';
-  if (typeof v === 'string') return v;
-  try {
-    return JSON.stringify(v);
-  } catch {
-    return String(v);
-  }
+export function conversationText(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value, null, 2);
 }
 
-function prettyJson(v: unknown): string {
-  if (typeof v === 'string') {
-    try {
-      return JSON.stringify(JSON.parse(v), null, 2);
-    } catch {
-      return v;
+function normalizeTools(tools: unknown, prefix = ''): ConversationTool[] {
+  return asList(tools).flatMap((tool): ConversationTool[] => {
+    if (!isRecord(tool)) return [];
+    const declarations = tool.functionDeclarations ?? tool.function_declarations;
+    if (Array.isArray(declarations)) return normalizeTools(declarations);
+    if (tool.type === 'namespace' && Array.isArray(tool.tools)) {
+      return normalizeTools(tool.tools, asString(tool.name) + '.');
     }
-  }
-  try {
-    return JSON.stringify(v, null, 2);
-  } catch {
-    return String(v);
-  }
-}
-
-/** OpenAI message content -> text + raw parts. */
-function extractOpenAIContent(content: unknown): { text: string; parts?: any[] } {
-  if (typeof content === 'string') return { text: content };
-  if (Array.isArray(content)) {
-    const text = content
-      .map((p) => {
-        if (typeof p === 'string') return p;
-        if (isRecord(p)) {
-          if (p.type === 'text' && typeof p.text === 'string') return p.text;
-          if (p.type === 'input_text' && typeof p.text === 'string') return p.text;
-          if (p.type === 'output_text' && typeof p.text === 'string') return p.text;
-        }
-        return '';
-      })
-      .filter(Boolean)
-      .join('');
-    return { text, parts: content };
-  }
-  return { text: '' };
-}
-
-function normalizeToolCalls(toolCalls: unknown): ConversationToolCall[] | undefined {
-  if (!Array.isArray(toolCalls)) return undefined;
-  const calls = toolCalls
-    .map((tc) => {
-      if (!isRecord(tc)) return null;
-      const fn = isRecord(tc.function) ? tc.function : {};
-      if (!fn.name) return null;
-      return {
-        id: typeof tc.id === 'string' ? tc.id : undefined,
-        name: String(fn.name),
-        arguments: prettyJson(fn.arguments),
-      };
-    })
-    .filter((c) => c !== null);
-  return calls.length > 0 ? calls : undefined;
-}
-
-function normalizeOpenAITools(tools: unknown): ConversationTool[] {
-  if (!Array.isArray(tools)) return [];
-  return tools
-    .map((t) => {
-      if (!isRecord(t)) return null;
-      const fn = isRecord(t.function) ? t.function : t;
-      if (!fn.name) return null;
-      return {
-        name: String(fn.name),
-        description: typeof fn.description === 'string' ? fn.description : '',
-        parameters: fn.parameters ?? {},
-      };
-    })
-    .filter((t): t is ConversationTool => t !== null);
-}
-
-/** Anthropic message content blocks. */
-function parseAnthropicContent(content: unknown): { text: string; reasoning?: string; toolCalls?: ConversationToolCall[]; toolResult?: { id: string; content: string }; parts?: any[] } {
-  if (typeof content === 'string') return { text: content };
-  if (!Array.isArray(content)) return { text: '' };
-
-  let text = '';
-  let reasoning = '';
-  const toolCalls: ConversationToolCall[] = [];
-  let toolResult: { id: string; content: string } | undefined;
-
-  content.forEach((block) => {
-    if (!isRecord(block)) {
-      text += stringify(block);
-      return;
-    }
-    switch (block.type) {
-      case 'text':
-        text += stringify(block.text);
-        break;
-      case 'thinking':
-        reasoning += stringify(block.thinking);
-        break;
-      case 'redacted_thinking':
-        reasoning += stringify(block.data);
-        break;
-      case 'tool_use':
-        toolCalls.push({
-          id: stringify(block.id) || undefined,
-          name: stringify(block.name),
-          arguments: prettyJson(block.input),
-        });
-        break;
-      case 'tool_result':
-        toolResult = {
-          id: stringify(block.tool_use_id),
-          content: prettyJson(block.content),
-        };
-        break;
-      default:
-        text += stringify(block.text ?? block);
-    }
+    const fn = isRecord(tool.function) ? tool.function : tool;
+    const name = asString(fn.name) || asString(fn.type);
+    if (!name) return [];
+    return [{
+      name: prefix + name,
+      description: asString(fn.description),
+      parameters: fn.parameters ?? fn.input_schema ?? fn.parametersJsonSchema ?? fn.format ?? {},
+    }];
   });
+}
 
+function toolCall(block: Fields): ConversationToolCall {
+  const fn = isRecord(block.function) ? block.function : isRecord(block.custom) ? block.custom : block;
+  const namespace = asString(fn.namespace) || asString(block.namespace);
+  const name = asString(fn.name) || asString(fn.toolName) || asString(block.type);
   return {
-    text,
-    reasoning: reasoning || undefined,
-    toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-    toolResult,
-    parts: content,
+    id: asString(block.call_id ?? block.toolCallId ?? block.id) || undefined,
+    name: namespace ? namespace + '.' + name : name,
+    arguments: conversationText(fn.arguments ?? fn.args ?? fn.input),
   };
 }
 
-function normalizeAnthropicTools(tools: unknown): ConversationTool[] {
-  if (!Array.isArray(tools)) return [];
-  return tools
-    .map((t) => {
-      if (!isRecord(t)) return null;
-      if (!t.name) return null;
-      return {
-        name: String(t.name),
-        description: typeof t.description === 'string' ? t.description : '',
-        parameters: t.input_schema ?? {},
-      };
-    })
-    .filter((t): t is ConversationTool => t !== null);
+function textOf(part: unknown): string {
+  if (typeof part === 'string') return part;
+  if (!isRecord(part)) return '';
+  return asString(part.text) || asString(part.refusal);
 }
 
-/** Gemini content parts. */
-function parseGeminiContent(parts: unknown): { text: string; reasoning?: string; toolCalls?: ConversationToolCall[]; toolResult?: { id: string; content: string }; partsRaw?: any[] } {
-  if (!Array.isArray(parts)) return { text: '' };
-
-  let text = '';
-  let reasoning = '';
-  const toolCalls: ConversationToolCall[] = [];
-  let toolResult: { id: string; content: string } | undefined;
-
-  parts.forEach((part, i) => {
-    if (!isRecord(part)) {
-      text += stringify(part);
-      return;
-    }
-    if (typeof part.text === 'string') {
-      if (part.thought) reasoning += part.text;
-      else text += part.text;
-      return;
-    }
-    if (isRecord(part.functionCall)) {
-      toolCalls.push({
-        id: stringify(part.functionCall.id) || `gemini-fn-${i}`,
-        name: stringify(part.functionCall.name),
-        arguments: prettyJson(part.functionCall.args),
-      });
-      return;
-    }
-    if (isRecord(part.functionResponse)) {
-      toolResult = {
-        id: stringify(part.functionResponse.id) || stringify(part.functionResponse.name),
-        content: prettyJson(part.functionResponse.response),
-      };
-      return;
-    }
-    text += prettyJson(part);
-  });
-
-  return {
-    text,
-    reasoning: reasoning || undefined,
-    toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-    toolResult,
-    partsRaw: parts,
-  };
+function visibleContent(content: unknown): Pick<ConversationMessage, 'content' | 'contentParts'> {
+  if (typeof content === 'string') return { content };
+  const parts = asList(content).filter((part) => part != null && part !== '');
+  return { content: parts.map(textOf).filter(Boolean).join('\n'), contentParts: parts.length ? parts : undefined };
 }
 
-function normalizeGeminiTools(tools: unknown): ConversationTool[] {
-  if (!Array.isArray(tools)) return [];
-  const result: ConversationTool[] = [];
-  tools.forEach((t) => {
-    if (!isRecord(t)) return;
-    const decls = Array.isArray(t.functionDeclarations) ? t.functionDeclarations : [];
-    decls.forEach((d) => {
-      if (!isRecord(d)) return;
-      if (!d.name) return;
-      result.push({
-        name: String(d.name),
-        description: typeof d.description === 'string' ? d.description : '',
-        parameters: d.parameters ?? {},
-      });
-    });
-  });
-  return result;
+function reasoningText(part: Fields) {
+  const summary = asList(part.summary).map(textOf).filter(Boolean).join('\n');
+  const detail = asList(part.content).map(textOf).filter(Boolean).join('\n');
+  return summary || detail || asString(part.thinking) || asString(part.text) || asString(part.reasoning);
 }
 
-/** AI SDK message parts. */
-function parseAiSdkContent(parts: unknown): { text: string; reasoning?: string; toolCalls?: ConversationToolCall[]; toolResults?: { id: string; content: string }[]; partsRaw?: any[] } {
-  if (!Array.isArray(parts)) return { text: '' };
-
-  let text = '';
-  let reasoning = '';
-  const toolCalls: ConversationToolCall[] = [];
-  const toolResults: { id: string; content: string }[] = [];
-
-  parts.forEach((p) => {
-    if (!isRecord(p)) {
-      text += stringify(p);
-      return;
-    }
-    switch (p.type) {
-      case 'text':
-        text += stringify(p.text);
-        break;
-      case 'reasoning':
-      case 'reasoning-summary':
-        reasoning += stringify(p.text);
-        break;
-      case 'tool-call':
-        toolCalls.push({
-          id: stringify(p.toolCallId) || undefined,
-          name: stringify(p.toolName),
-          arguments: prettyJson(p.args),
-        });
-        break;
-      case 'tool-result':
-        toolResults.push({
-          id: stringify(p.toolCallId),
-          content: prettyJson(p.result),
-        });
-        break;
-      default:
-        if (typeof p.text === 'string') text += p.text;
-        else if (typeof p.content === 'string') text += p.content;
-    }
-  });
-
-  return {
-    text,
-    reasoning: reasoning || undefined,
-    toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-    toolResults: toolResults.length > 0 ? toolResults : undefined,
-    partsRaw: parts,
-  };
-}
-
-function isAiSdkShape(messages: unknown): boolean {
-  if (!Array.isArray(messages)) return false;
-  return messages.some((m) => isRecord(m) && Array.isArray(m.parts) && m.parts.length > 0 && m.parts.some((p) => isRecord(p) && typeof p.type === 'string'));
-}
-
-function isAnthropicShape(messages: unknown): boolean {
-  if (!Array.isArray(messages)) return false;
-  return messages.some((m) => isRecord(m) && Array.isArray(m.content) && m.content.some((b) => isRecord(b) && typeof b.type === 'string' && ['thinking', 'tool_use', 'tool_result', 'redacted_thinking'].includes(b.type)));
-}
+const callTypes = new Set(['function_call', 'custom_tool_call', 'tool_use', 'tool-call']);
+const resultTypes = new Set(['function_call_output', 'custom_tool_call_output', 'function_result', 'tool_result', 'tool-result']);
+const reasoningTypes = new Set(['reasoning', 'reasoning-summary', 'reasoning_text', 'thought', 'thinking', 'redacted_thinking']);
 
 /**
- * Parse a request body into a normalized conversation for preview.
- * Supports OpenAI chat/responses, Anthropic, Gemini, AI SDK and Ollama formats.
+ * A provider turn can interleave visible content with multiple tool results.
+ * Flush only nonempty runs, keeping each result at its actual position. A
+ * results-only Anthropic user turn, for example, has no separate user row.
  */
-export function parseRequestConversation(body: unknown, format?: string): ConversationData | null {
-  if (!isRecord(body)) return null;
-
-  const fmt = format || '';
-  const messages: ConversationMessage[] = [];
-  let tools: ConversationTool[] = [];
-
-  // System instruction extraction (Anthropic / Gemini).
-  let systemText = '';
-
-  if (fmt === 'gemini/interactions') {
-    if (typeof body.system_instruction === 'string' && body.system_instruction) {
-      messages.push({ index: 0, role: 'system', content: body.system_instruction, raw: body.system_instruction });
-    }
-    const input = typeof body.input === 'string' ? [{ type: 'user_input', content: body.input }] : body.input;
-    if (Array.isArray(input)) {
-      input.forEach((item) => {
-        if (!isRecord(item)) return;
-        const parts = Array.isArray(item.content) ? item.content : [item];
-        const toolCalls = parts
-          .filter((part) => isRecord(part) && part.type === 'function_call')
-          .map((part) => ({ id: stringify(part.id), name: stringify(part.name), arguments: prettyJson(part.arguments) }));
-        const result = parts.find((part) => isRecord(part) && part.type === 'function_result');
-        const assistant = item.type === 'model_output' || item.type === 'thought' || item.type === 'function_call' || item.role === 'model';
-        const text = parts.filter(isRecord).map((part) => stringify(part.text)).filter(Boolean).join('\n');
-        const summary = Array.isArray(item.summary) ? item.summary.filter(isRecord).map((part) => stringify(part.text)).join('\n') : undefined;
-        messages.push({
-          index: messages.length,
-          role: result ? 'tool' : assistant ? 'assistant' : 'user',
-          content: typeof item.content === 'string' ? item.content : result ? stringify(result.result) : text,
-          reasoning: summary,
-          contentParts: parts,
-          toolCalls: toolCalls.length ? toolCalls : undefined,
-          toolCallId: result ? stringify(result.call_id) : undefined,
-          raw: item,
-        });
-      });
-    }
-    if (Array.isArray(body.tools)) {
-      tools = body.tools
-        .filter(isRecord)
-        .filter((tool) => tool.type === 'function')
-        .map((tool) => ({ name: stringify(tool.name), description: stringify(tool.description), parameters: tool.parameters }));
-    }
-  } else if (fmt.startsWith('anthropic') || isAnthropicShape(body.messages)) {
-    if (typeof body.system === 'string') systemText = body.system;
-    else if (Array.isArray(body.system)) {
-      systemText = body.system
-        .map((s) => (isRecord(s) ? stringify(s.text) : stringify(s)))
-        .filter(Boolean)
-        .join('');
-    }
-    if (systemText) messages.push({ index: 0, role: 'system', content: systemText, raw: { role: 'system', content: systemText } });
-
-    if (Array.isArray(body.messages)) {
-      body.messages.forEach((m) => {
-        if (!isRecord(m)) return;
-        const parsed = parseAnthropicContent(m.content);
-        const role = m.role === 'assistant' ? 'assistant' : m.role === 'user' ? 'user' : m.role === 'system' ? 'system' : stringify(m.role) || 'user';
-        messages.push({
-          index: messages.length,
-          role,
-          content: parsed.text,
-          contentParts: parsed.parts,
-          reasoning: parsed.reasoning,
-          toolCalls: parsed.toolCalls,
-          raw: m,
-        });
-        if (parsed.toolResult) {
-          messages.push({
-            index: messages.length,
-            role: 'tool',
-            content: parsed.toolResult.content,
-            toolCallId: parsed.toolResult.id,
-            raw: m,
-          });
-        }
-      });
-    }
-    tools = normalizeAnthropicTools(body.tools);
-  } else if (fmt.startsWith('gemini') || Array.isArray(body.contents)) {
-    if (isRecord(body.systemInstruction) && Array.isArray(body.systemInstruction.parts)) {
-      systemText = body.systemInstruction.parts
-        .map((p: unknown) => (isRecord(p) ? stringify(p.text) : ''))
-        .filter(Boolean)
-        .join('');
-    }
-    if (systemText) messages.push({ index: 0, role: 'system', content: systemText, raw: { role: 'system', content: systemText } });
-
-    if (Array.isArray(body.contents)) {
-      body.contents.forEach((c) => {
-        if (!isRecord(c)) return;
-        const parsed = parseGeminiContent(c.parts);
-        const role = c.role === 'model' ? 'assistant' : c.role === 'user' ? 'user' : c.role === 'system' ? 'system' : stringify(c.role) || 'user';
-        messages.push({
-          index: messages.length,
-          role,
-          content: parsed.text,
-          contentParts: parsed.partsRaw,
-          reasoning: parsed.reasoning,
-          toolCalls: parsed.toolCalls,
-          raw: c,
-        });
-        if (parsed.toolResult) {
-          messages.push({
-            index: messages.length,
-            role: 'tool',
-            content: parsed.toolResult.content,
-            toolCallId: parsed.toolResult.id,
-            raw: c,
-          });
-        }
-      });
-    }
-    tools = normalizeGeminiTools(body.tools);
-  } else if (fmt.startsWith('aisdk') || (Array.isArray(body.messages) && isAiSdkShape(body.messages))) {
-    if (typeof body.system === 'string' && body.system) {
-      systemText = body.system;
-      messages.push({ index: 0, role: 'system', content: systemText, raw: { role: 'system', content: systemText } });
-    }
-    if (Array.isArray(body.messages)) {
-      body.messages.forEach((m) => {
-        if (!isRecord(m)) return;
-        const parsed = parseAiSdkContent(m.parts);
-        const role = m.role === 'system' ? 'system' : m.role === 'user' ? 'user' : m.role === 'assistant' ? 'assistant' : stringify(m.role);
-        if (parsed.text || parsed.reasoning || (parsed.toolCalls && parsed.toolCalls.length > 0) || role === 'system') {
-          messages.push({
-            index: messages.length,
-            role,
-            content: parsed.text,
-            contentParts: parsed.partsRaw,
-            reasoning: parsed.reasoning,
-            toolCalls: parsed.toolCalls,
-            raw: m,
-          });
-        }
-        if (parsed.toolResults) {
-          parsed.toolResults.forEach((tr) => {
-            messages.push({
-              index: messages.length,
-              role: 'tool',
-              content: tr.content,
-              toolCallId: tr.id,
-              raw: m,
-            });
-          });
-        }
-      });
-    }
-    tools = normalizeOpenAITools(body.tools);
-  } else if (fmt.startsWith('openai/responses') || Array.isArray(body.input)) {
-    const input = Array.isArray(body.input) ? body.input : [];
-    input.forEach((item) => {
-      if (!isRecord(item)) return;
-      if (item.type === 'function_call') {
-        messages.push({
-          index: messages.length,
-          role: 'assistant',
-          content: '',
-          toolCalls: [
-            {
-              id: stringify(item.call_id) || undefined,
-              name: stringify(item.name),
-              arguments: prettyJson(item.arguments),
-            },
-          ],
-          raw: item,
-        });
-        return;
-      }
-      if (item.type === 'function_call_output') {
-        messages.push({
-          index: messages.length,
-          role: 'tool',
-          content: prettyJson(item.output),
-          toolCallId: stringify(item.call_id),
-          raw: item,
-        });
-        return;
-      }
-      const extracted = extractOpenAIContent(item.content);
-      messages.push({
-        index: messages.length,
-        role: item.role === 'assistant' ? 'assistant' : item.role === 'user' ? 'user' : item.role === 'system' ? 'system' : stringify(item.role) || 'user',
-        content: extracted.text,
-        contentParts: extracted.parts,
-        raw: item,
-      });
+function appendTurn(messages: ConversationMessage[], raw: unknown, role: string, content: unknown, metadata?: Fields) {
+  const parts: unknown[] = [];
+  const reasoning: string[] = [];
+  const calls: ConversationToolCall[] = [];
+  const initialReasoning = metadata?.reasoning_content ?? metadata?.reasoning_text ?? metadata?.reasoning ?? metadata?.thinking;
+  if (typeof initialReasoning === 'string') reasoning.push(initialReasoning);
+  for (const call of asList(metadata?.tool_calls ?? metadata?.function_call)) {
+    if (isRecord(call)) calls.push(toolCall(call));
+  }
+  function flush() {
+    if (!parts.length && !reasoning.length && !calls.length) return;
+    const visible = visibleContent(parts.splice(0));
+    messages.push({
+      index: messages.length,
+      role,
+      raw,
+      ...visible,
+      reasoning: reasoning.splice(0).join('\n') || undefined,
+      toolCalls: calls.length ? calls.splice(0) : undefined,
+      toolCallId: asString(metadata?.tool_call_id) || undefined,
     });
-    tools = normalizeOpenAITools(body.tools);
-  } else {
-    // OpenAI chat completions / Ollama / generic messages[].
-    if (Array.isArray(body.messages)) {
-      body.messages.forEach((m) => {
-        if (!isRecord(m)) return;
-        const extracted = extractOpenAIContent(m.content);
-        messages.push({
-          index: messages.length,
-          role: stringify(m.role) || 'user',
-          content: extracted.text,
-          contentParts: extracted.parts,
-          reasoning: typeof m.reasoning_content === 'string' ? m.reasoning_content : undefined,
-          toolCalls: normalizeToolCalls(m.tool_calls),
-          toolCallId: typeof m.tool_call_id === 'string' ? m.tool_call_id : undefined,
-          raw: m,
-        });
-      });
-    }
-    tools = normalizeOpenAITools(body.tools);
   }
 
-  if (messages.length === 0) return null;
+  for (const part of asList(content)) {
+    if (part == null || part === '') continue;
+    if (!isRecord(part)) {
+      parts.push(part);
+      continue;
+    }
+    const type = asString(part.type);
+    const geminiCall = part.functionCall ?? part.function_call;
+    const geminiResult = part.functionResponse ?? part.function_response;
+    if (isRecord(geminiResult) || resultTypes.has(type) || type.endsWith('_tool_result')) {
+      flush();
+      const result = isRecord(geminiResult) ? geminiResult : part;
+      const output = isRecord(geminiResult) ? result.response : result.output ?? result.result ?? result.content;
+      messages.push({
+        index: messages.length,
+        role: 'tool',
+        toolCallId: asString(result.call_id ?? result.tool_use_id ?? result.toolCallId ?? result.id) || undefined,
+        ...visibleContent(output),
+        raw,
+      });
+    } else if (isRecord(geminiCall) || callTypes.has(type) || type.endsWith('_tool_use')) {
+      calls.push(toolCall(isRecord(geminiCall) ? geminiCall : part));
+    } else if (part.thought === true || reasoningTypes.has(type)) {
+      const text = reasoningText(part);
+      if (text) reasoning.push(text);
+      // A sealed thought has no displayable text. Preserve the type and let
+      // the reader inspect the exact item via its raw JSON if needed.
+      else parts.push({ type });
+    } else {
+      parts.push(part);
+    }
+  }
+  flush();
+}
 
+function appendInput(messages: ConversationMessage[], input: unknown) {
+  for (const item of asList(input)) {
+    if (typeof item === 'string') {
+      appendTurn(messages, item, 'user', item);
+      continue;
+    }
+    if (!isRecord(item)) continue;
+    const type = asString(item.type);
+    const role = asString(item.role);
+    const isBlock = callTypes.has(type) || resultTypes.has(type) || reasoningTypes.has(type);
+    const assistant = role === 'model' || type === 'model_output' || callTypes.has(type) || reasoningTypes.has(type);
+    const message = type === 'message' || type === 'user_input' || type === 'model_output' || !type;
+    const content = isBlock ? item : item.content ?? item.parts ?? (message && !item.text ? undefined : item);
+    // Native context records (e.g. compaction, additional_tools) have no
+    // user-authored text. Avoid inventing an empty user message for them.
+    const fallbackRole = message || type.startsWith('input_') || type === 'text' ? 'user' : 'system';
+    appendTurn(messages, item, assistant ? 'assistant' : role || fallbackRole, content, item);
+  }
+}
+
+/** Normalize saved chat, Responses, Interactions, Anthropic, Gemini, AI SDK and Ollama requests. */
+export function parseRequestConversation(body: unknown, format = ''): ConversationData | null {
+  if (typeof body === 'string') {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return null;
+    }
+  }
+  if (!isRecord(body)) return null;
+  const messages: ConversationMessage[] = [];
+  const instruction = body.systemInstruction ?? body.system_instruction ?? body.system ?? body.instructions;
+  if (instruction) {
+    const content = isRecord(instruction) ? instruction.parts ?? instruction.content ?? instruction : instruction;
+    appendTurn(messages, instruction, 'system', content);
+  }
+
+  const turns = body.messages ?? body.contents;
+  if (Array.isArray(turns)) {
+    for (const turn of turns) {
+      if (!isRecord(turn)) continue;
+      const role = asString(turn.role) || 'user';
+      const content = turn.parts ?? turn.content ?? turn.text ?? turn.refusal;
+      appendTurn(messages, turn, role === 'model' ? 'assistant' : role, content, turn);
+    }
+  } else if (
+    format.startsWith('openai/responses') || format === 'gemini/interactions' ||
+    (!format && typeof body.input === 'string') || (Array.isArray(body.input) && body.input.some(isRecord))
+  ) {
+    appendInput(messages, body.input);
+  }
+
+  if (!messages.length) return null;
+  const generation = isRecord(body.generationConfig) ? body.generationConfig : {};
+  const maxTokens = body.max_tokens ?? body.max_completion_tokens ?? body.max_output_tokens ?? body.maxTokens ?? generation.maxOutputTokens;
   return {
-    model: typeof body.model === 'string' ? body.model : undefined,
-    maxTokens: typeof body.max_tokens === 'number' ? body.max_tokens : typeof body.maxTokens === 'number' ? body.maxTokens : undefined,
+    model: asString(body.model) || undefined,
+    maxTokens: typeof maxTokens === 'number' ? maxTokens : undefined,
     stream: typeof body.stream === 'boolean' ? body.stream : undefined,
-    toolChoice: body.tool_choice,
+    toolChoice: body.tool_choice ?? body.toolChoice,
     messages,
-    tools,
+    tools: normalizeTools(body.tools),
   };
 }

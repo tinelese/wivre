@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   CHANNEL_TOOLS,
+  channelProbePlans,
+  HTTP_PROBE_FORMATS,
   describeChannelTools,
   isChannelToolFormat,
   isSuccessfulProtocolProbe,
@@ -195,12 +197,13 @@ test('manual route detection cannot promote rate limits, rejected payloads or ab
 
 test('primary protocol is selected by identity while tool overrides and stale-edit checks are preserved', () => {
   const source = readFileSync(new URL('../components/channels-endpoints-dialog.tsx', import.meta.url), 'utf8');
-  assert.match(source, /readOnly && ep\.apiFormat === primaryFormat/);
-  assert.doesNotMatch(source, /readOnly && index === 0/);
-  assert.match(source, /CHANNEL_CONFIGS\[channel\.type\]\?\.apiFormat/);
-  assert.match(source, /readOnly \? endpoints\.filter\(\(ep\) => !isChannelToolFormat\(ep\.apiFormat\)\) : endpoints/);
+  const inventory = readFileSync(new URL('../components/endpoint-inventory.tsx', import.meta.url), 'utf8');
+  assert.match(inventory, /apiFormat === primaryFormat/);
+  assert.doesNotMatch(inventory, /index === 0|isChannelToolFormat/);
+  assert.match(inventory, /CHANNEL_CONFIGS\[channel\.type\]\?\.apiFormat/);
   assert.match(source, /<ChannelToolsPanel channel=\{channel\}/);
-  assert.match(source, /<EndpointTable endpoints=\{savedEndpoints\}>/);
+  assert.match(source, /<EndpointInventory channel=\{draftChannel\} rows=\{rows\}/);
+  assert.match(source, /locked=\{!writable \|\| editing \|\| dirty\}/);
   assert.match(source, /expectedUpdatedAt: initialChannel\.updatedAt/);
   assert.match(source, /initialChannel\.updatedAt !== channel\.updatedAt/);
   assert.match(source, /add-detected-protocols/);
@@ -225,4 +228,22 @@ test('a disabled draft can be checked one operation at a time without enabling i
   assert.equal(rows.every(row => row.source === 'none'), true);
   const dedicated = describe({}, {settings:{codexImageOnly:true}, endpoints:[{apiFormat:'openai/embeddings'}]});
   assert.equal(dedicated.at(-1).state, 'disabled');
+});
+
+test('one scope picker builds the entire chargeable plan, independent of expanded details', () => {
+  const extra = ['embeddings', 'moderations', 'video'].map(tool => ({ apiFormat: 'openai/' + tool }));
+  const rows = describe({}, { endpoints: extra, policies: { webSearch: 'other_channels' } });
+  const plans = channelProbePlans(rows, true);
+  assert.deepEqual(HTTP_PROBE_FORMATS, ['openai/chat_completions', 'openai/responses', 'anthropic/messages']);
+  assert.deepEqual(plans.map(plan => [plan.scope, plan.limit, plan.discover]), [
+    ['common', 3, false], ['protocols', 3, true], ['tools', 5, false], ['all', 8, true],
+  ]);
+  assert.deepEqual(plans[0].tools.map(item => item.tool), ['alpha_search', 'image_generation', 'image_edit']);
+  assert.deepEqual(plans[1].tools, []);
+  assert.deepEqual(plans[3].tools, plans[2].tools);
+  for (const plan of plans) {
+    assert.equal(plan.tools.some(row => row.tool === 'video' || row.state === 'disabled'), false);
+  }
+  assert.deepEqual(channelProbePlans(describe({}, { status: 'archived' }), false), []);
+  assert.deepEqual(channelProbePlans(describe({}, { settings: { realtime: { enabled: true } } }), false), []);
 });

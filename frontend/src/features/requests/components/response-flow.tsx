@@ -1,127 +1,117 @@
 import { useMemo } from 'react';
+import { Brain, ChevronDown, Copy, LoaderCircle, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { CopyIcon } from 'lucide-react';
 import { Reasoning, ReasoningTrigger, ReasoningContent } from '@/components/ai-elements/reasoning';
 import { Response as UIResponse } from '@/components/ai-elements/response';
 import { Message, MessageContent } from '@/components/ai-elements/message';
-import { Tool, ToolHeader, ToolContent } from '@/components/ai-elements/tool';
-import { CodeBlock } from '@/components/ai-elements/code-block';
 import { Badge } from '@/components/ui/badge';
-import { copyTextToClipboard } from '@/lib/clipboard';
-
-import { parseResponse } from '../utils/response-parser';
+import { Button } from '@/components/ui/button';
+import { useRequestBodyActions } from '../utils/request-conversation-export';
+import { parseResponse, type ParsedResponse } from '../utils/response-parser';
 
 interface ResponseFlowProps {
-  chunks?: any[] | null;
-  body?: any;
+  chunks?: unknown[] | null;
+  body?: unknown;
+  parsed?: ParsedResponse;
   isLive?: boolean;
   reasoningDurationMs?: number | null;
 }
 
-export function ResponseFlow({ chunks, body, isLive, reasoningDurationMs }: ResponseFlowProps) {
-  const { t } = useTranslation();
+// Unknown provider payloads must remain viewable in the JSON tab even when
+// their parts or stream events cannot be decoded as a conversation.
+export function parseResponsePreview(body?: unknown, chunks?: unknown[] | null): ParsedResponse {
+  try {
+    const result = parseResponse(body, chunks);
+    return {
+      content: typeof body === 'string' && body ? body : typeof result.content === 'string' ? result.content : '',
+      reasoning: typeof result.reasoning === 'string' ? result.reasoning : '',
+      toolCalls: result.toolCalls.filter((call) => call && typeof call === 'object'),
+    };
+  } catch {
+    return { content: '', reasoning: '', toolCalls: [] };
+  }
+}
 
+function toolArguments(input: unknown): string {
+  if (typeof input !== 'string') return JSON.stringify(input ?? {}, null, 2);
+  try {
+    const value: unknown = JSON.parse(input);
+    if (value && typeof value === 'object') return JSON.stringify(value, null, 2);
+  } catch {
+    // Custom tools and in-progress deltas also carry plain text.
+  }
+  return input;
+}
+
+export function responsePreviewText({ reasoning, content, toolCalls }: ParsedResponse): string {
+  return [
+    reasoning,
+    content,
+    ...toolCalls.map((call) => [call.function?.name, toolArguments(call.function?.arguments)].filter(Boolean).join('\n')),
+  ].filter(Boolean).join('\n\n');
+}
+
+export function ResponseFlow({ chunks, body, parsed, isLive, reasoningDurationMs }: ResponseFlowProps) {
+  const { t } = useTranslation();
+  const { copyBody } = useRequestBodyActions();
   const { content, reasoning, toolCalls } = useMemo(
-    () => parseResponse(body, chunks),
-    [chunks, body]
+    () => parsed ?? parseResponsePreview(body, chunks),
+    [parsed, chunks, body]
   );
 
   if (!content && !reasoning && toolCalls.length === 0) {
-    if (isLive) {
-      return (
-        <div className='flex min-h-[200px] w-full items-center justify-center rounded-xl border border-dashed bg-muted/5'>
-            <div className='space-y-4 text-center'>
-              <div className='border-primary mx-auto h-12 w-12 animate-spin rounded-full border-b-2'></div>
-              <p className='text-muted-foreground text-lg'>{t('common.loading')}</p>
-            </div>
-        </div>
-      );
-    }
-    return null;
+    return isLive ? (
+      <div className='text-muted-foreground flex items-center justify-center gap-2 py-8 text-sm' role='status'>
+        <LoaderCircle className='size-4 animate-spin' aria-hidden />
+        {t('common.loading')}
+      </div>
+    ) : null;
   }
 
-  const parseJson = (text: string) => {
-    try {
-      return JSON.parse(text);
-    } catch {
-      return text;
-    }
-  };
-
   return (
-    <div className='bg-muted/10 rounded-xl border p-6'>
+    <div className='wivre-response-flow bg-muted/20 min-w-0 rounded-xl border p-3 sm:p-5'>
       {isLive && (
-        <div className='mb-4 flex justify-end'>
-          <Badge className='bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300 gap-1.5 border-none px-2 py-0.5'>
-            <span className='h-2 w-2 rounded-full bg-green-500 animate-pulse' />
-            Live
-          </Badge>
-        </div>
+        <Badge variant='secondary' className='mb-3 gap-2'>
+          <span className='size-2 animate-pulse rounded-full bg-emerald-500' />
+          {t('requests.detail.live')}
+        </Badge>
       )}
-
-      <Message from='assistant' fullWidth={true}>
-        <MessageContent>
+      <Message from='assistant' fullWidth className='min-w-0'>
+        <MessageContent className='w-full min-w-0 gap-3 leading-relaxed [overflow-wrap:anywhere]'>
           {reasoning && (
-            <Reasoning isStreaming={isLive} duration={reasoningDurationMs ? Math.ceil(reasoningDurationMs / 1000) : undefined}>
-              <ReasoningTrigger />
-              <ReasoningContent>{reasoning}</ReasoningContent>
+            <Reasoning isStreaming={isLive} defaultOpen={isLive || !content} className='mb-0'>
+              <ReasoningTrigger className='group min-h-10 flex-wrap'>
+                <Brain className='size-4' aria-hidden />
+                {t('requests.columns.reasoning')}
+                {reasoningDurationMs != null && <span className='tabular-nums'>{(reasoningDurationMs / 1000).toFixed(2)} s</span>}
+                <ChevronDown aria-hidden className='size-4 group-data-[state=open]:rotate-180' />
+              </ReasoningTrigger>
+              <ReasoningContent className='mt-2 max-h-[45dvh] overflow-auto'>{reasoning}</ReasoningContent>
             </Reasoning>
           )}
-
-          {content && <UIResponse>{content}</UIResponse>}
-
-          {toolCalls.length > 0 && (
-            <div className='mt-4 space-y-3'>
-              {toolCalls.map((tc, index) => (
-                <Tool key={tc.id || index} defaultOpen={true}>
-                  <ToolHeader 
-                    title={tc.function?.name || 'tool'} 
-                    type='tool-call' 
-                    state={isLive ? 'input-available' : 'output-available'} 
-                  />
-                  <ToolContent>
-                    {tc.id && (
-                      <div className='px-4 pt-3 pb-1'>
-                        <span className='text-muted-foreground font-mono text-xs'>ID: {tc.id}</span>
-                      </div>
-                    )}
-                    <div className='space-y-2 overflow-hidden p-4'>
-                      <div className='flex items-center justify-between'>
-                        <h4 className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>Parameters</h4>
-                        <button
-                          type='button'
-                          className='text-muted-foreground hover:text-foreground text-xs flex items-center gap-1 transition-colors cursor-pointer'
-                          onClick={async () => {
-                            const text = typeof tc.function?.arguments === 'string'
-                              ? tc.function.arguments
-                              : JSON.stringify(parseJson(tc.function?.arguments || '{}'), null, 2);
-                            try {
-                              await copyTextToClipboard(text);
-                            } catch (error) {
-                              console.error('Failed to copy tool parameters:', error);
-                            }
-                          }}
-                        >
-                          <CopyIcon className='size-3' />
-                          Copy
-                        </button>
-                      </div>
-                      <div className='bg-muted/50 rounded-md'>
-                        <CodeBlock code={JSON.stringify(parseJson(tc.function?.arguments || '{}'), null, 2)} language='json' />
-                      </div>
-                    </div>
-                  </ToolContent>
-                </Tool>
-              ))}
-            </div>
-          )}
-
-          {!content && !toolCalls.length && isLive ? (
-            <div className='flex items-center gap-2 text-sm text-muted-foreground italic'>
-               <span className='h-1.5 w-1.5 animate-pulse rounded-full bg-primary' />
-               {t('common.loading')}...
-            </div>
-          ) : null}
+          {content && <UIResponse className='h-auto min-w-0 overflow-auto'>{content}</UIResponse>}
+          {toolCalls.map((call, index) => {
+            const name = typeof call.function?.name === 'string' ? call.function.name : '';
+            const args = toolArguments(call.function?.arguments);
+            return (
+              <details key={`${call.id ?? ''}-${index}`} className='bg-background min-w-0 rounded-lg border' open={toolCalls.length === 1}>
+                <summary className='cursor-pointer p-3 text-sm font-medium'>
+                  <Wrench className='mx-1 inline size-4' aria-hidden />
+                  {name || t('requests.conversation.role.tool')}
+                  {typeof call.id === 'string' && <span className='text-muted-foreground ms-2 font-mono text-xs'>{call.id}</span>}
+                </summary>
+                <div className='min-w-0 border-t p-3'>
+                  <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
+                    <span className='text-muted-foreground text-xs'>{t('requests.conversation.toggleToolArgs')}</span>
+                    <Button type='button' variant='outline' size='sm' onClick={() => void copyBody(call.function?.arguments ?? args)}>
+                      <Copy aria-hidden />{t('requests.actions.copy')}
+                    </Button>
+                  </div>
+                  <pre className='bg-muted/60 max-h-[35dvh] overflow-auto rounded-md p-3 font-mono text-xs whitespace-pre-wrap'>{args}</pre>
+                </div>
+              </details>
+            );
+          })}
         </MessageContent>
       </Message>
     </div>

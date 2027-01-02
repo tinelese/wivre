@@ -2,7 +2,7 @@ import { instanceKey } from '../../lib/app-path.ts';
 import React, { useState } from 'react';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { type DateTimeRangeValue } from '@/utils/date-range';
+import { buildDateRangeWhereClause, type DateTimeRangeValue } from '@/utils/date-range';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -86,40 +86,15 @@ function ApiKeysContent() {
     }
   }, [hasPaginationCursor, sortingCursorResetPending]);
 
-  // Build where clause for API filtering
-  const whereClause = (() => {
-    const where: Record<string, unknown> = {};
-
-    if (debouncedSearchFilter) {
-      where.nameContainsFold = debouncedSearchFilter;
-    }
-
-    if (activeTab === 'mine') {
-      where.userID = user?.id;
-    } else if (activeTab !== 'all') {
-      where.typeIn = [activeTab];
-    }
-    if (statusFilter.length > 0) {
-      where.statusIn = statusFilter;
-    } else {
-      // By default, exclude archived API keys when no status filter is applied
-      where.statusIn = ['enabled', 'disabled'];
-    }
-    if (userFilter.length > 0 && userFilter[0]) {
-      where.userID = userFilter[0]; // API expects single userID
-    }
-
-    // Add AND condition to combine OR search with other filters
-    if (where.or && (where.typeIn || where.statusIn || where.userID)) {
-      const orCondition = where.or;
-      delete where.or;
-      return {
-        and: [{ or: orCondition }, where],
-      };
-    }
-
-    return Object.keys(where).length > 0 ? where : undefined;
-  })();
+  const whereClause = {
+    ...buildDateRangeWhereClause(dateRange),
+    ...(debouncedSearchFilter && { nameContainsFold: debouncedSearchFilter }),
+    ...(activeTab !== 'all' && activeTab !== 'mine' && { typeIn: [activeTab] }),
+    ...(activeTab === 'mine' && { userID: user?.id }),
+    ...(activeTab !== 'mine' && userPermissions.canRead && userFilter.length > 0 && { userIDIn: userFilter }),
+    // Exclude archived keys until explicitly selected.
+    statusIn: statusFilter.length ? statusFilter : ['enabled', 'disabled'],
+  };
 
   const currentOrderBy = React.useMemo(() => {
     if (sorting.length === 0) {
@@ -207,51 +182,44 @@ function ApiKeysContent() {
   );
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-      <SegmentedFilter aria-label={t('apikeys.columns.type')} value={activeTab} onValueChange={handleTabChange} className='wivre-key-types grid w-full shrink-0 grid-cols-5 border'>
-        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='all' data-value='all'>
-          {t('apikeys.tabs.all')}
-        </FilterOption>
-        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='mine' data-value='mine'>
-          {t('apikeys.tabs.mine')}
-        </FilterOption>
-        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='user' data-value='user'>
-          {t('apikeys.type.user')}
-        </FilterOption>
-        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='personal' data-value='personal'>
-          {t('apikeys.type.personal')}
-        </FilterOption>
-        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='service_account' data-value='service_account'>
-          {t('apikeys.type.service_account')}
-        </FilterOption>
-      </SegmentedFilter>
-      <div className='mt-3 flex min-h-0 flex-1 flex-col overflow-hidden'>
-        <ApiKeysTable
-          data={tableData}
-          loading={isLoading}
-          columns={columns}
-          pageInfo={data?.pageInfo}
-          pageSize={pageSize}
-          totalCount={data?.totalCount}
-          searchFilter={searchFilter}
-          statusFilter={statusFilter}
-          userFilter={userFilter}
-          dateRange={dateRange}
-          sorting={sorting}
-          onNextPage={handleNextPage}
-          onPreviousPage={handlePreviousPage}
-          onPageSizeChange={handlePageSizeChange}
-          onSearchFilterChange={setSearchFilter}
-          onStatusFilterChange={setStatusFilter}
-          onUserFilterChange={handleUserFilterChange}
-          onDateRangeChange={setDateRange}
-          onSortingChange={handleSortingChange}
-          onResetFilters={handleResetFilters}
-          canWrite={apiKeyPermissions.canWrite}
-          canViewCreators={canViewCreators}
-        />
-      </div>
-    </div>
+    <ApiKeysTable
+      typeChoices={
+        <SegmentedFilter
+          aria-label={t('apikeys.columns.type')}
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className='wivre-key-types'
+        >
+          <FilterOption value='all' data-value='all'>{t('apikeys.tabs.all')}</FilterOption>
+          <FilterOption value='mine' data-value='mine'>{t('apikeys.tabs.mine')}</FilterOption>
+          <FilterOption value='user' data-value='user'>{t('apikeys.type.user')}</FilterOption>
+          <FilterOption value='personal' data-value='personal'>{t('apikeys.type.personal')}</FilterOption>
+          <FilterOption value='service_account' data-value='service_account'>{t('apikeys.type.service_account')}</FilterOption>
+        </SegmentedFilter>
+      }
+      data={tableData}
+      loading={isLoading}
+      columns={columns}
+      pageInfo={data?.pageInfo}
+      pageSize={pageSize}
+      totalCount={data?.totalCount}
+      searchFilter={searchFilter}
+      statusFilter={statusFilter}
+      userFilter={userFilter}
+      dateRange={dateRange}
+      sorting={sorting}
+      onNextPage={handleNextPage}
+      onPreviousPage={handlePreviousPage}
+      onPageSizeChange={handlePageSizeChange}
+      onSearchFilterChange={setSearchFilter}
+      onStatusFilterChange={setStatusFilter}
+      onUserFilterChange={handleUserFilterChange}
+      onDateRangeChange={setDateRange}
+      onSortingChange={handleSortingChange}
+      onResetFilters={handleResetFilters}
+      canWrite={apiKeyPermissions.canWrite}
+      canViewCreators={canViewCreators}
+    />
   );
 }
 
@@ -262,7 +230,7 @@ export default function ApiKeysManagement() {
     <ApiKeysProvider>
       <PageHeader mobileActions title={t('apikeys.title')} description={t('apikeys.description')} actions={<ApiKeysPrimaryButtons />} />
 
-      <Main fixed className='wivre-keys [--page-body-min-height:30rem]'>
+      <Main fixed className='wivre-management wivre-keys'>
         <ApiKeysContent />
       </Main>
       <ApiKeysDialogs />

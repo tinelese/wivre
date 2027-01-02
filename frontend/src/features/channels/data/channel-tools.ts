@@ -65,6 +65,26 @@ export type ChannelToolInfo = {
   customFormats: string[];
 } & ToolEvidence;
 
+// DetectChannelEndpoints sends up to three HTTP probes. Keep this list
+// separate from RELAY_PROTOCOLS, which also includes Gemini and WS relay.
+export const HTTP_PROBE_FORMATS = ['openai/chat_completions', 'openai/responses', 'anthropic/messages'] as const;
+export type ProbeScope = 'common' | 'tools' | 'protocols' | 'all';
+
+export function channelProbePlans(tools: ChannelToolInfo[], allowHTTP: boolean) {
+  const operations = tools.filter(info => info.state !== 'disabled' && batchEligible(info.tool));
+  const common = operations.filter(info => CHANNEL_TOOLS.some(tool => tool === info.tool));
+  const plans: { scope: ProbeScope; tools: ChannelToolInfo[]; discover: boolean; limit: number }[] = [];
+  if (common.length) plans.push({ scope: 'common', tools: common, discover: false, limit: common.length });
+  if (allowHTTP) plans.push({ scope: 'protocols', tools: [], discover: true, limit: HTTP_PROBE_FORMATS.length });
+  if (operations.length > common.length) {
+    plans.push({ scope: 'tools', tools: operations, discover: false, limit: operations.length });
+  }
+  if (allowHTTP && operations.length) {
+    plans.push({ scope: 'all', tools: operations, discover: true, limit: operations.length + HTTP_PROBE_FORMATS.length });
+  }
+  return plans;
+}
+
 // Match biz/channel_search_only.go. Codex's standalone search exception
 // applies to openai/search only. Alpha Search is a separate request type.
 function disabledReason(channel: ToolChannel, tool: ChannelTool): DisabledReason | undefined {

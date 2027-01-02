@@ -1,0 +1,285 @@
+/* The built-in SheetClose owns its grid cell, even with large text and safe-area insets. */
+.wivre-request-peek[data-slot=sheet-content] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max(44px, 2.75rem);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  width: min(100vw, clamp(42rem, 58vw, 60rem));
+  max-width: 100%;
+  height: 100dvh;
+  padding: max(.32rem, env(safe-area-inset-top)) max(.38rem, env(safe-area-inset-right))
+    env(safe-area-inset-bottom) max(.38rem, env(safe-area-inset-left));
+  overflow: hidden;
+  container: request-peek / inline-size;
+}
+.wivre-request-peek > [data-slot=sheet-header] {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0;
+  gap: .12rem;
+  padding: .36rem 0 .56rem .88rem;
+}
+.wivre-request-peek > .wivre-dismiss {
+  grid-area: 1 / 2;
+  position: static;
+  align-self: center;
+  justify-self: end;
+  margin-bottom: .2rem;
+}
+.wivre-request-peek [data-slot=sheet-title] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 .65rem;
+  line-height: 1.4;
+  font-size: 1rem;
+}
+.wivre-peek-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  max-width: 100%;
+  font-size: .8rem;
+  font-weight: 550;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.wivre-peek-status::before { content: ""; width: .45rem; height: .45rem; flex: none; border-radius: 50%; background: currentColor; }
+.wivre-peek-status[data-status=completed] { color: var(--wivre-ok); }
+.wivre-peek-status[data-status=failed] { color: var(--wivre-error); }
+.wivre-peek-status:is([data-status=pending], [data-status=processing]) { color: var(--wivre-alert); }
+
+.wivre-peek-panel {
+  grid-area: 2 / 1 / 3 / -1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+.wivre-peek-tabs, .wivre-peek-raw, .wivre-conversation {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  flex-direction: column;
+  gap: 0;
+}
+.wivre-peek-tabs > [role=tabpanel] { flex: 1; min-width: 0; min-height: 0; }
+.wivre-peek-tabs > [role=tabpanel][hidden] { display: none; }
+
+.wivre-peek-actions, .wivre-peek-mode, .wivre-conversation-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  flex: none;
+  gap: .5rem;
+  padding: .45rem .8rem;
+  border-bottom: 1px solid var(--border);
+}
+.wivre-peek-actions [role=tablist] {
+  display: flex;
+  height: auto;
+  max-width: 100%;
+  min-width: 0;
+  padding: .15rem;
+  overflow: visible;
+}
+.wivre-peek-actions [role=tab] {
+  height: auto;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding-inline: 1rem;
+  line-height: 1.24;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wivre-peek-actions [role=group] { gap: .12rem; flex: none; }
+.wivre-peek-mode { padding-block: .16rem; flex-wrap: wrap; gap: .25rem; }
+.wivre-request-peek :is([data-slot=sheet-header], .wivre-peek-actions, .wivre-peek-raw) [data-slot=button],
+.wivre-conversation-controls [data-slot=button], .wivre-conversation-popover [data-slot=button],
+.wivre-peek-curl [data-slot=button] {
+  min-height: max(44px, 2.75rem);
+  min-width: max(44px, 2.75rem);
+  height: auto;
+  max-width: 100%;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.wivre-peek-scroll, .wivre-conversation-scroll {
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+.wivre-peek-scroll { padding: 1rem; overflow-wrap: anywhere; }
+.wivre-peek-scroll > .wivre-response-flow { padding: 0; border: none; background: transparent; }
+.wivre-peek-scroll .wivre-response-flow :is(pre, [data-slot=collapsible-content]) { max-height: none; }
+.wivre-peek-scroll [class~="group/property"] > span:first-of-type { max-width: 55%; overflow-wrap: anywhere; }
+.wivre-request-peek :is(.wivre-peek-scroll, .wivre-conversation-scroll) { overscroll-behavior: contain; }
+.wivre-peek-scroll:focus-visible, .wivre-conversation-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+
+.wivre-conversation {
+  position: relative;
+  container: conversation / inline-size;
+  height: min(68dvh, 48rem);
+}
+.wivre-peek-tabs .wivre-conversation { height: 100%; }
+.wivre-conversation-controls { padding: .38rem .75rem; gap: .35rem; }
+.wivre-conversation-controls input { border-radius: .8rem; }
+.wivre-conversation-controls .wivre-conversation-count { max-width: 36%; }
+.wivre-conversation-controls [data-state=open], .wivre-conversation-message [aria-pressed=true] {
+  color: var(--accent-foreground);
+  background: var(--accent);
+}
+.wivre-conversation-message {
+  padding: .5rem 1.1rem 1.1rem;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.wivre-conversation-message > header {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  flex-wrap: wrap;
+  margin-bottom: .3rem;
+}
+.wivre-conversation-message > header [data-slot=button] { color: var(--muted-foreground); width: 2.75rem; height: 2.75rem; }
+.wivre-conversation-role {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-width: 0;
+  font-size: .87rem;
+  font-weight: 620;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.wivre-conversation-role > svg, .wivre-conversation-attachment > svg { width: 1rem; height: 1rem; flex: none; }
+.wivre-conversation-role[data-role=user] { color: color-mix(in srgb, var(--chart-5) 72%, var(--foreground)); }
+.wivre-conversation-role[data-role=assistant] { color: var(--wivre-ok); }
+.wivre-conversation-role[data-role=tool] { color: var(--wivre-alert); }
+.wivre-conversation-content { display: grid; gap: .56rem; grid-template-columns: minmax(0, 1fr); }
+.wivre-conversation-message details, .wivre-conversation-call {
+  padding-inline-start: .86rem;
+  border-inline-start: 2px solid var(--border);
+}
+.wivre-conversation-call details { padding: 0; border: none; }
+.wivre-conversation-call code { overflow-wrap: anywhere; min-width: 0; }
+.wivre-conversation-message summary, .wivre-conversation-index summary {
+  cursor: pointer;
+  padding-block: .65rem;
+  min-height: 2.75rem;
+  color: var(--muted-foreground);
+  font-size: .86rem;
+  font-weight: 540;
+}
+.wivre-conversation-text { min-width: 0; }
+.wivre-conversation-text > pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  font-size: .95rem;
+  line-height: 1.75;
+  tab-size: 2;
+  margin: 0;
+}
+.wivre-conversation-text > pre[data-code] { font-family: var(--font-mono); font-size: .84rem; line-height: 1.6; }
+.wivre-conversation-text mark { color: var(--foreground); background: color-mix(in srgb, var(--chart-4) 36%, transparent); }
+.wivre-conversation-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  text-align: start;
+  font-size: .82rem;
+  font-weight: 530;
+  color: var(--chart-1);
+}
+.wivre-conversation-link:hover { text-decoration: underline; text-underline-offset: .22rem; }
+.wivre-conversation-attachment {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: .36rem .6rem;
+  border-radius: .55rem;
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+  font-size: .82rem;
+  color: var(--muted-foreground);
+}
+.wivre-conversation-popover[data-slot=popover-content] {
+  max-width: min(calc(100vw - 1.4rem), var(--radix-popover-content-available-width));
+  max-height: min(68dvh, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.wivre-conversation-index > details { border-bottom: 1px solid var(--border); }
+.wivre-conversation-index dl { display: grid; gap: .3rem 1rem; grid-template-columns: auto minmax(0, 1fr); font-size: .84rem; }
+.wivre-conversation-index dd { text-align: end; }
+.wivre-conversation-index h3 { padding-block: .8rem .35rem; font-weight: 620; font-size: .86rem; }
+.wivre-conversation-index > button {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  text-align: start;
+  cursor: pointer;
+  font-size: .81rem;
+  border-radius: .6rem;
+  padding-inline: .25rem;
+}
+.wivre-conversation-index > button:hover { background: var(--accent); }
+.wivre-conversation-index .wivre-conversation-role { flex: none; font-size: .8rem; max-width: 50%; }
+
+.wivre-peek-curl[data-slot=dialog-content] {
+  display: flex;
+  flex-direction: column;
+  width: min(50rem, calc(100vw - 1.5rem));
+  max-width: 100%;
+  max-height: calc(100dvh - 2rem);
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 1.45rem);
+}
+.wivre-peek-curl [data-slot=dialog-header] { padding-inline-end: 2.65rem; }
+.wivre-peek-curl > div { min-width: 0; overflow-wrap: anywhere; }
+.wivre-peek-curl > div:last-of-type { flex-shrink: 0; }
+
+@container request-peek (max-width: 37rem) {
+  .wivre-peek-actions [data-slot=button]:not(.wivre-outline) span, .wivre-request-peek [data-testid=open-full-request] span { display: none; }
+  .wivre-peek-actions [data-slot=button]:not(.wivre-outline), .wivre-request-peek [data-testid=open-full-request] { padding-inline: 0; }
+  .wivre-peek-actions [role=tab] { padding-inline: .58rem; }
+}
+@container request-peek (max-width: 29rem) {
+  .wivre-request-peek > [data-slot=sheet-header] { padding-inline-start: .34rem; gap: 0; }
+  .wivre-peek-actions, .wivre-peek-mode { padding-inline: .2rem; gap: .22rem; }
+  .wivre-peek-actions [role=group] { gap: 0; }
+  .wivre-peek-actions [role=tab] { padding-inline: .25rem; font-size: .81rem; }
+  .wivre-peek-actions [data-slot=button].wivre-outline { padding-inline: 0; }
+  .wivre-peek-actions [data-slot=button].wivre-outline span { display: none; }
+  .wivre-peek-scroll { padding-inline: .55rem; }
+}
+@container conversation (max-width: 30rem) {
+  .wivre-conversation-controls { gap: .1rem; padding: .24rem .2rem; }
+  .wivre-conversation-controls [data-slot=button] { padding-inline: .3rem; }
+  .wivre-conversation-message { padding-inline: .56rem; }
+  .wivre-conversation-message > header { gap: .34rem; }
+}
+@container conversation (max-width: 20rem) {
+  .wivre-conversation-count > span { display: none; }
+}
+@media (max-height: 30rem) {
+  .wivre-request-peek > [data-slot=sheet-header], .wivre-peek-actions,
+  .wivre-peek-mode, .wivre-peek-tabs .wivre-conversation-controls { padding-block: .08rem; }
+  .wivre-peek-curl[data-slot=dialog-content] { display: block; }
+  .wivre-peek-curl > div + div { margin-top: 1rem; }
+}

@@ -441,7 +441,7 @@ integration() {
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
     # Synthetic, pre-consent screenshots only. Never publish login state or full page logs.
     mkdir -p "$OUT/evidence"
-    for image in "$OUT"/screen/{channel-first-1440,channel-first-320,channel-import,channel-transfer,channel-routing-*,price-automatic,price-picker-*,channel-oauth-*,channel-quota,manual-*-en-*}.png; do
+    for image in "$OUT"/screen/{channel-first-1440,channel-first-320,channel-import,channel-transfer,channel-routing-*,price-automatic,price-picker-*,channel-oauth-*,channel-quota,request-review-*,zh-request-review-*,manual-*-en-*}.png; do
         if [[ -s "$image" ]]; then cp "$image" "$OUT/evidence/"; fi
     done
     check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit --separate-workspace || :

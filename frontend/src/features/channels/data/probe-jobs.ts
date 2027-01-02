@@ -1,11 +1,11 @@
 import type { BillingProvider } from './active-probes';
-import type { ChannelTool } from './channel-tools';
+import type { ChannelTool, ProbeScope } from './channel-tools';
 
 export type ProbeJob =
-  | { kind: 'tools'; model: string; current: ChannelTool; total: number; completed: number }
+  | { kind: 'tools'; scope: ProbeScope; model: string; current: ChannelTool; total: number; completed: number }
   | { kind: 'concurrency'; model: string; slot: number; target: number }
   | { kind: 'billing'; model: string; slot: number; provider: BillingProvider }
-  | { kind: 'protocols'; model: string };
+  | { kind: 'protocols'; scope: ProbeScope; model: string };
 type Task = {
   revision: string;
   state: ProbeJob;

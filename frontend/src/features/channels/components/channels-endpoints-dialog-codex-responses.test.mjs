@@ -80,8 +80,8 @@ test('Codex built-in Responses defaults are projected, not listed or validated a
 test('both Codex entry points share one serialization routine and the save sends the projected endpoints', () => {
   assert.match(source, /setResponsesTransport\(endpoints, channel\.baseURL, codexResponsesWebSocket\)/);
   assert.match(source, /initialCodexResponses\.webSocketOnly && !transportChanged/);
-  const save = between('const handleSave = useCallback', 'const handleKeyDown = useCallback');
-  assert.match(save, /const apiFormats = savedEndpoints\.map\(\(ep\) => ep\.apiFormat\)/);
+  const save = between('const handleSave = useCallback', '<Dialog open={open}');
+  assert.match(save, /const apiFormats = savedEndpoints\.map\(\(ep\) => resolveResponsesFormat\(ep, draftChannel\.baseURL\)\)/);
   assert.match(save, /const outgoingEndpoints = transportChanged \? savedEndpoints : endpoints/);
   assert.match(save, /endpoints: outgoingEndpoints\.map\(\(ep\) => \(\{/);
   assert.match(save, /transport: ep\.transport \|\| undefined/, 'legacy transport survives an unrelated edit');
@@ -89,10 +89,10 @@ test('both Codex entry points share one serialization routine and the save sends
 });
 
 test('Codex Responses rows are read-only previews while other endpoints stay removable', () => {
-  const current = between('<EndpointTable endpoints={savedEndpoints}>', '</EndpointTable>');
-  assert.match(current, /isCodexChannel && isResponsesFamilyFormat\(ep\.apiFormat\)/);
+  const current = between('<EndpointInventory channel={draftChannel}', '</fieldset>');
+  assert.match(current, /isCodexChannel && isResponsesFamilyFormat\(apiFormat\)/);
   assert.match(current, /t\('channels\.endpoints\.readOnly'\)/);
-  assert.match(current, /handleRequestRemoveEndpoint\(ep\.apiFormat\)/);
+  assert.match(current, /handleRequestRemoveEndpoint\(row\)/);
 });
 
 test('disabling WebSocket is blocked while an enabled model restriction still uses it', () => {
@@ -104,8 +104,8 @@ test('disabling WebSocket is blocked while an enabled model restriction still us
 
 test('recognizes WebSocket Responses endpoints instead of flagging them unsupported', () => {
   assert.match(source, /const RECOGNIZED_API_FORMATS: readonly string\[\] = \[\.\.\.ALLOWED_API_FORMATS, OPENAI_RESPONSES_WEBSOCKET\]/);
-  assert.match(source, /!readOnly && !RECOGNIZED_API_FORMATS\.includes\(ep\.apiFormat\)/);
-  const save = between('const handleSave = useCallback', 'const handleKeyDown = useCallback');
+  assert.match(source, /removable && !RECOGNIZED_API_FORMATS\.includes\(apiFormat\)/);
+  const save = between('const handleSave = useCallback', '<Dialog open={open}');
   assert.match(save, /!RECOGNIZED_API_FORMATS\.includes\(format\)/);
 });
 
@@ -126,7 +126,7 @@ test('WebSocket routing preference is separate from endpoint availability and de
   );
   const toggle = between('{canPreferResponsesWebSocket && (', '{/* Default endpoints */}');
   assert.match(toggle, /checked=\{preferResponsesWebSocket \?\? channel\.settings\?\.preferResponsesWebSocket \?\? false\}/);
-  const save = between('const handleSave = useCallback', 'const handleKeyDown = useCallback');
+  const save = between('const handleSave = useCallback', '<Dialog open={open}');
   assert.match(save, /\.\.\.\(protocolChanges \? \{ modelProtocols \} : \{\}\)/);
   assert.match(save, /preferResponsesWebSocket: transportChanged && !codexResponsesWebSocket \? false : preferResponsesWebSocket/);
 });

@@ -1,11 +1,9 @@
 'use client';
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { Google } from '@lobehub/icons';
-import { AlertCircle, Check, ChevronDown, Info, Pencil, Plus, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, Info, Pencil, Plus, RotateCcw, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import {
   AlertDialog,
@@ -26,7 +24,9 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
-import { CHANNEL_CONFIGS } from '../data/config_channels';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { displayEndpointBase, endpointInventory, type EndpointRow } from '../data/endpoint-inventory';
+import { EndpointInventory } from './endpoint-inventory';
 import { isChannelToolFormat, isSuccessfulProtocolProbe, suggestedToolFormats, type ChannelToolInfo } from '../data/channel-tools';
 import { useProbeJob } from '../data/use-probe-job';
 import { useUpdateChannelSettings } from '../data/channels';
@@ -38,10 +38,11 @@ import {
   responsesSocketPreview,
   getConfigurableApiFormatsForChannelType,
   isResponsesFamilyFormat,
+  resolveResponsesFormat,
   toHttpBaseURL,
   translateLegacyCodexModelProtocols,
 } from '../data/protocol-options';
-import { RELAY_PROTOCOL_LABEL_KEYS, getChannelRelayProtocols, isRelayProtocol, type RelayProtocol } from '../data/relay-protocols';
+import { isRelayProtocol } from '../data/relay-protocols';
 import {
   Channel,
   ChannelEndpoint,
@@ -50,71 +51,8 @@ import {
   channelEndpointSchema,
   configurableChannelEndpointApiFormatSchema,
 } from '../data/schema';
-import {
-  QWEN_REALTIME_API_FORMAT,
-  QWEN_REALTIME_REGIONS,
-  buildQwenRealtimeEndpoint,
-  isQwenRealtimeEndpointAllowed,
-  isValidQwenRealtimeWorkspace,
-  parseQwenRealtimeBaseURL,
-  type QwenRealtimeRegion,
-} from '../data/qwen-realtime';
 import { getRealtimeDefaultEndpoint, hasLegacyRealtimeEndpoints, isRealtimeProtocol } from '../data/channel-realtime';
 import { ChannelToolsPanel } from './channel-tools';
-import { ChatProtocolIcon, MessagesProtocolIcon, ResponsesProtocolIcon } from './endpoint-protocol-icons';
-
-const RELAY_PROTOCOL_ICONS: Record<RelayProtocol, React.ComponentType<{ size?: number | string; className?: string }>> = {
-  'openai/chat_completions': ChatProtocolIcon,
-  'openai/responses': ResponsesProtocolIcon,
-  'anthropic/messages': MessagesProtocolIcon,
-  'gemini/contents': Google,
-};
-
-const RELAY_PROTOCOL_ACTIVE_CLASSES: Record<RelayProtocol, string> = {
-  'openai/chat_completions': 'border-sky-500/30 bg-sky-500/15 text-sky-600 dark:text-sky-400',
-  'openai/responses': 'border-violet-500/30 bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  'anthropic/messages': 'border-amber-500/30 bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  'gemini/contents': 'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-};
-
-const DETECTION_REASON_KEYS: Record<string, string> = {
-  supported: 'channels.standaloneTools.probeUnverified',
-  not_found: 'channels.endpoints.detect.reasons.notFound',
-  auth_error: 'channels.endpoints.detect.reasons.authError',
-  rate_limited: 'channels.endpoints.detect.reasons.rateLimited',
-  server_error: 'channels.endpoints.detect.reasons.serverError',
-  unreachable: 'channels.endpoints.detect.reasons.unreachable',
-  invalid_request: 'channels.endpoints.detect.reasons.invalidRequest',
-};
-
-export function DetectionResultCard({ result }: { result: DetectedChannelEndpoint }) {
-  const { t } = useTranslation();
-
-  if (!isRelayProtocol(result.apiFormat)) {
-    return null;
-  }
-
-  const Icon = RELAY_PROTOCOL_ICONS[result.apiFormat];
-  const label = t(RELAY_PROTOCOL_LABEL_KEYS[result.apiFormat]);
-  const succeeded = isSuccessfulProtocolProbe(result);
-  const reasonKey = DETECTION_REASON_KEYS[result.reason] ?? 'channels.standaloneTools.probeUnverified';
-
-  return (
-    <div
-      className={cn(
-        'flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs',
-        succeeded ? RELAY_PROTOCOL_ACTIVE_CLASSES[result.apiFormat] : 'border-border/60 bg-muted/40 text-muted-foreground'
-      )}
-    >
-      <Icon size={14} />
-      <span className='truncate font-medium'>{label}</span>
-      <span className='text-muted-foreground shrink-0'>
-        {succeeded ? t('channels.endpoints.detect.supported') : t(reasonKey)}
-        {result.statusCode ? ` (${result.statusCode})` : ''}
-      </span>
-    </div>
-  );
-}
 
 interface Props {
   channel: Channel;
@@ -122,16 +60,13 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-// Existing standalone search overrides are valid, including those created
-// outside the editor. Keep them intact when another protocol changes.
-const ALLOWED_API_FORMATS = [...configurableChannelEndpointApiFormatSchema.options, 'openai/search'] as const;
+// Include persisted formats supported by the gateway that have no channel
+// provider picker entry, including compact Responses and legacy Completions.
+const ALLOWED_API_FORMATS = [
+  ...configurableChannelEndpointApiFormatSchema.options, 'openai/search', 'openai/completions', 'openai/responses_compact', 'openai/video',
+] as const;
 const OPENAI_RESPONSES = 'openai/responses';
 const OPENAI_RESPONSES_WEBSOCKET = 'openai/responses-ws';
-const OPENAI_REALTIME_WEBSOCKET = 'openai/realtime-ws';
-// The official OpenAI Realtime upstream is fixed: the channel credentials and
-// model selection carry the rest of the configuration.
-const OPENAI_REALTIME_BASE_URL = 'wss://api.openai.com';
-const OPENAI_REALTIME_PATH = '/v1/realtime';
 // WebSocket Responses endpoints are valid persisted endpoints, but they are not
 // offered as custom endpoints: Codex manages them with its WebSocket checkbox.
 const RECOGNIZED_API_FORMATS: readonly string[] = [...ALLOWED_API_FORMATS, OPENAI_RESPONSES_WEBSOCKET];
@@ -169,7 +104,7 @@ function ProtocolFormatMultiSelect({
           <ChevronDown className='ml-2 h-4 w-4 shrink-0 opacity-50' />
         </Button>
       </PopoverTrigger>
-      <PopoverContent container={portalContainer} className='w-[var(--radix-popover-trigger-width)] min-w-64 p-1' align='start'>
+      <PopoverContent container={portalContainer} className='w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-1' align='start'>
         {formats.length === 0 ? (
           <div className='text-muted-foreground px-2 py-3 text-center text-xs'>{placeholder}</div>
         ) : (
@@ -182,7 +117,7 @@ function ProtocolFormatMultiSelect({
                   className='hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-sm px-2 py-2 text-left text-xs'
                 >
                   <Checkbox checked={checked} onCheckedChange={() => onToggle(format)} />
-                  <span className='truncate font-mono'>{format}</span>
+                  <span className='font-mono break-all'>{format}</span>
                 </label>
               );
             })}
@@ -190,72 +125,6 @@ function ProtocolFormatMultiSelect({
         )}
       </PopoverContent>
     </Popover>
-  );
-}
-
-function EndpointTable({
-  endpoints,
-  readOnly,
-  hideBaseURL,
-  primaryFormat,
-  children,
-}: {
-  endpoints: ChannelEndpoint[];
-  readOnly?: boolean;
-  hideBaseURL?: boolean;
-  primaryFormat?: string;
-  children?: (ep: ChannelEndpoint, index: number) => React.ReactNode;
-}) {
-  const { t } = useTranslation();
-  // Built-in tool formats have a dedicated read-only section. Keep every
-  // custom row in its original position so editing/removal indexes stay valid.
-  const rows = readOnly ? endpoints.filter((ep) => !isChannelToolFormat(ep.apiFormat)) : endpoints;
-  return (
-    <div className='channel-endpoint-table overflow-hidden rounded-lg border'>
-      <div data-heading='' data-compact={hideBaseURL} className='channel-endpoint-grid bg-muted/50 text-muted-foreground gap-2 border-b px-3 py-2 text-xs font-medium'>
-        <span>{t('channels.endpoints.apiFormat')}</span>
-        {!hideBaseURL && <span>{t('channels.endpoints.baseURL')}</span>}
-        <span>{t('channels.endpoints.path')}</span>
-        <span className='w-8' />
-      </div>
-      <div className='divide-y'>
-        {rows.map((ep, index) => (
-          <div
-            key={`${ep.apiFormat}-${index}`}
-            data-compact={hideBaseURL}
-            className='channel-endpoint-grid hover:bg-muted/30 items-center gap-2 px-3 py-2.5 text-sm transition-colors'
-          >
-            <div className='flex flex-wrap items-center gap-2'>
-              <Badge variant='secondary' className='w-fit font-mono text-xs'>
-                {ep.apiFormat}
-              </Badge>
-              {readOnly && ep.apiFormat === primaryFormat && (
-                <Badge variant='outline' className='text-[10px]' data-testid='channel-primary-protocol'>
-                  {t('channels.endpoints.primaryBadge')}
-                </Badge>
-              )}
-              {!readOnly && isChannelToolFormat(ep.apiFormat) && (
-                <Badge variant='outline' className='text-[10px]'>
-                  {t('channels.standaloneTools.title')}
-                </Badge>
-              )}
-              {!readOnly && !RECOGNIZED_API_FORMATS.includes(ep.apiFormat) && (
-                <Badge variant='destructive' className='text-[10px]'>
-                  {t('channels.endpoints.unsupportedBadge')}
-                </Badge>
-              )}
-            </div>
-            {!hideBaseURL && <span data-label={t('channels.endpoints.baseURL')} className='text-muted-foreground truncate font-mono text-xs'>{ep.baseURL || '-'}</span>}
-            <span data-label={t('channels.endpoints.path')} className='text-muted-foreground truncate font-mono text-xs'>{ep.path || '-'}</span>
-            {readOnly ? (
-              <span className='text-muted-foreground text-right text-[10px]'>{t('channels.endpoints.readOnly')}</span>
-            ) : (
-              children?.(ep, index)
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -280,21 +149,10 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     return channel.type === 'codex' ? defaults.filter((ep) => !isResponsesFamilyFormat(ep.apiFormat)) : defaults;
   }, [channel.defaultEndpoints, channel.type, realtimeDefaultEndpoint]);
 
-  const defaultInterfaceCount = defaultEndpoints.filter((ep) => !isChannelToolFormat(ep.apiFormat)).length;
-  const configuredProtocol = realtimeDefaultEndpoint?.apiFormat ?? CHANNEL_CONFIGS[channel.type]?.apiFormat;
-  const primaryFormat = configuredProtocol === OPENAI_RESPONSES && !defaultEndpoints.some((ep) => ep.apiFormat === OPENAI_RESPONSES)
-    ? OPENAI_RESPONSES_WEBSOCKET
-    : configuredProtocol;
-
   const [endpoints, setEndpoints] = useState<ChannelEndpoint[]>(() => channel.endpoints ?? []);
   const legacyRealtimeEndpoints = hasLegacyRealtimeEndpoints(channel.endpoints ?? []);
-  const [newApiFormat, setNewApiFormat] = useState('');
-  const [newPath, setNewPath] = useState('');
-  const [newBaseURL, setNewBaseURL] = useState('');
-  const [newHandshakeTimeout, setNewHandshakeTimeout] = useState('');
-  const [newQwenRegion, setNewQwenRegion] = useState<QwenRealtimeRegion>(QWEN_REALTIME_REGIONS[0]);
-  const [newQwenWorkspace, setNewQwenWorkspace] = useState('');
-  const [editingQwenIndex, setEditingQwenIndex] = useState<number | null>(null);
+  const [tab, setTab] = useState('routes');
+  const [editor, setEditor] = useState<{ format?: string; endpoint: ChannelEndpoint } | null>(null);
   const [modelProtocols, setModelProtocols] = useState<ModelProtocol[]>(() => getInitialModelProtocols(channel));
   const [newProtocolModel, setNewProtocolModel] = useState('');
   const [newProtocolFormats, setNewProtocolFormats] = useState<string[]>([]);
@@ -330,13 +188,8 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     setEndpoints(channel.endpoints ?? []);
     setCodexResponsesWebSocket(initialCodexResponses.enabled);
     setPreferResponsesWebSocket(undefined);
-    setNewApiFormat('');
-    setNewPath('');
-    setNewBaseURL('');
-    setNewHandshakeTimeout('');
-    setNewQwenRegion(QWEN_REALTIME_REGIONS[0]);
-    setNewQwenWorkspace('');
-    setEditingQwenIndex(null);
+    setEditor(null);
+    setTab('routes');
     setModelProtocols(getInitialModelProtocols(channel));
     setNewProtocolModel('');
     setNewProtocolFormats([]);
@@ -345,18 +198,12 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     setError(null);
   }, [open, channel, initialCodexResponses.enabled]);
 
-  const usedApiFormats = useMemo(() => new Set(endpoints.map((ep) => ep.apiFormat)), [endpoints]);
-
-  const availableApiFormats = useMemo(
-    () =>
-      getConfigurableApiFormatsForChannelType(channel.type, ALLOWED_API_FORMATS).filter(
-        (f) => !usedApiFormats.has(f) || f === newApiFormat
-      ),
-    [usedApiFormats, channel.type, newApiFormat]
+  const configurableFormats = useMemo(
+    () => getConfigurableApiFormatsForChannelType(channel.type, ALLOWED_API_FORMATS),
+    [channel.type]
   );
 
-  // Project effective routes for the table and model rules. Keep the stored
-  // endpoints intact unless the operator explicitly changes the transport.
+  // Project the transport selector without rewriting legacy data on an unrelated edit.
   const transportChanged = isCodexChannel && codexResponsesWebSocket !== initialCodexResponses.enabled;
   const savedEndpoints = useMemo(() => {
     if (!isCodexChannel) return endpoints;
@@ -366,158 +213,76 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   }, [isCodexChannel, endpoints, channel.baseURL, codexResponsesWebSocket, initialCodexResponses.webSocketOnly, transportChanged]);
   const codexWebSocketURL = isCodexChannel && codexResponsesWebSocket
     ? responsesSocketPreview(channel.baseURL, endpoints) : undefined;
+  const draftChannel = useMemo(() => ({
+    ...channel,
+    baseURL: transportChanged ? toHttpBaseURL(channel.baseURL) : channel.baseURL,
+    defaultEndpoints: transportChanged ? defaultEndpoints : channel.defaultEndpoints,
+    endpoints: transportChanged ? savedEndpoints : endpoints,
+  }), [channel, transportChanged, defaultEndpoints, savedEndpoints, endpoints]);
+  const rows = useMemo(() => endpointInventory(draftChannel), [draftChannel]);
+  // A legacy Responses row may use the HTTP name for a WebSocket. Keep
+  // both identities reserved when staging a new endpoint.
+  const availableApiFormats = configurableFormats.filter(format =>
+    !rows.some(row => row.endpoint.apiFormat === format) && !endpoints.some(ep => ep.apiFormat === format));
+  const stale = initialChannel.updatedAt !== channel.updatedAt;
+  const dirty = transportChanged
+    || JSON.stringify(endpoints) !== JSON.stringify(initialChannel.endpoints ?? [])
+    || JSON.stringify(modelProtocols) !== JSON.stringify(getInitialModelProtocols(initialChannel))
+    || (preferResponsesWebSocket !== undefined && preferResponsesWebSocket !== (initialChannel.settings?.preferResponsesWebSocket ?? false));
+  const editing = !!editor || !!newProtocolModel || newProtocolFormats.length > 0 || !!editingProtocolModel;
+  const writable = canManage && !stale && !legacyRealtimeEndpoints && !updateChannelSettings.isPending;
+  const canStage = writable && !probing && !editing && !realtimeDefaultEndpoint;
 
-  const handleNewApiFormatChange = useCallback((format: string) => {
-    if (isRealtimeProtocol(format)) { setError(t('channels.realtime.legacyEndpoint')); return; }
-    setNewApiFormat(format);
+  function openEditor(row?: EndpointRow) {
     setError(null);
-    if (format === OPENAI_REALTIME_WEBSOCKET) {
-      setNewBaseURL(OPENAI_REALTIME_BASE_URL);
-      setNewPath(OPENAI_REALTIME_PATH);
-    } else {
-      setNewBaseURL('');
-      setNewPath('');
-    }
-    if (format !== QWEN_REALTIME_API_FORMAT && format !== OPENAI_REALTIME_WEBSOCKET) {
-      setEditingQwenIndex(null);
-    }
-  }, [t]);
+    const format = row?.endpoint.apiFormat;
+    // Resolve by format, not by a projected index. Codex may insert a pair
+    // of Responses entries ahead of this row when switching transport.
+    const stored = endpoints.find(ep => ep.apiFormat === format);
+    setEditor({ format, endpoint: stored ?? { apiFormat: format ?? '' } });
+    setTab('routes');
+  }
 
-  const handleAddEndpoint = useCallback(() => {
-    setError(null);
-    if (!newApiFormat) return;
-    if (isRealtimeProtocol(newApiFormat)) { setError(t('channels.realtime.legacyEndpoint')); return; }
-
-    if (endpoints.some((ep, index) => ep.apiFormat === newApiFormat && index !== editingQwenIndex)) {
+  function applyEndpoint(event: React.FormEvent) {
+    event.preventDefault();
+    if (!editor || !writable) return;
+    const { apiFormat } = editor.endpoint;
+    const baseURL = editor.endpoint.baseURL?.trim() || undefined;
+    const path = editor.endpoint.path?.trim() || undefined;
+    if (!configurableFormats.includes(apiFormat) || isRealtimeProtocol(apiFormat)) {
+      setError(t('channels.endpoints.invalidApiFormat'));
+      return;
+    }
+    if (path && (!path.startsWith('/') || path.startsWith('//') || /\s/.test(path))) {
+      setError(t('channels.endpoints.inventory.invalidPath'));
+      return;
+    }
+    const parsed = channelEndpointSchema.safeParse({ ...editor.endpoint, baseURL, path });
+    if (!parsed.success || baseURL && !/^https?:\/\//i.test(baseURL)) {
+      setError(t('channels.endpoints.invalidBaseURL'));
+      return;
+    }
+    const index = endpoints.findIndex(ep => ep.apiFormat === apiFormat);
+    if (index !== -1 && !editor.format) {
       setError(t('channels.endpoints.duplicateError'));
       return;
     }
-
-    const handshakeTimeoutMs = newHandshakeTimeout.trim() ? Number(newHandshakeTimeout) : undefined;
-    if ((newApiFormat === QWEN_REALTIME_API_FORMAT || newApiFormat === OPENAI_REALTIME_WEBSOCKET) && handshakeTimeoutMs !== undefined && (!Number.isInteger(handshakeTimeoutMs) || handshakeTimeoutMs < 1000 || handshakeTimeoutMs > 60000)) {
-      setError(t('channels.endpoints.realtime.invalidTimeout'));
-      return;
-    }
-    if (newApiFormat === QWEN_REALTIME_API_FORMAT) {
-      if (!isQwenRealtimeEndpointAllowed(channel.type)) {
-        setError(t('channels.endpoints.qwenRealtime.notAllowed'));
-        return;
-      }
-      const workspace = newQwenWorkspace.trim();
-      if (!isValidQwenRealtimeWorkspace(workspace)) {
-        setError(t('channels.endpoints.qwenRealtime.invalidWorkspace'));
-        return;
-      }
-      const endpoint = { ...buildQwenRealtimeEndpoint(workspace, newQwenRegion), ...(handshakeTimeoutMs !== undefined ? { handshakeTimeoutMs } : {}) };
-      if (editingQwenIndex !== null) {
-        setEndpoints((prev) => prev.map((ep, index) => (index === editingQwenIndex ? endpoint : ep)));
-      } else {
-        setEndpoints((prev) => [...prev, endpoint]);
-      }
-      setNewApiFormat('');
-      setNewHandshakeTimeout('');
-      setNewQwenWorkspace('');
-      setNewQwenRegion(QWEN_REALTIME_REGIONS[0]);
-      setEditingQwenIndex(null);
-      return;
-    }
-
-    if (newApiFormat === OPENAI_REALTIME_WEBSOCKET) {
-      if (channel.type !== 'openai') {
-        setError(t('channels.endpoints.openAIRealtime.notAllowed'));
-        return;
-      }
-      const parsed = channelEndpointSchema.safeParse({
-        apiFormat: newApiFormat,
-        baseURL: OPENAI_REALTIME_BASE_URL,
-        path: OPENAI_REALTIME_PATH,
-        handshakeTimeoutMs,
-        transport: 'websocket',
-      });
-      if (!parsed.success) {
-        setError(t('channels.endpoints.openAIRealtime.invalid'));
-        return;
-      }
-      setEndpoints((prev) => (editingQwenIndex !== null ? prev.map((ep, index) => (index === editingQwenIndex ? parsed.data : ep)) : [...prev, parsed.data]));
-      setNewApiFormat('');
-      setNewHandshakeTimeout('');
-      setEditingQwenIndex(null);
-      return;
-    }
-
-    if (!ALLOWED_API_FORMATS.includes(newApiFormat as (typeof ALLOWED_API_FORMATS)[number])) {
-      setError(t('channels.endpoints.invalidApiFormat', 'Unsupported API format'));
-      return;
-    }
-
-    const parsed = channelEndpointSchema.safeParse({
-      apiFormat: newApiFormat,
-      path: newPath || undefined,
-      baseURL: newBaseURL || undefined,
-    });
-    if (!parsed.success) {
-      const firstIssue = parsed.error.issues[0];
-      if (firstIssue?.path[0] === 'baseURL') {
-        setError(t('channels.endpoints.invalidBaseURL'));
-      } else {
-        setError(firstIssue?.message || 'Invalid endpoint');
-      }
-      return;
-    }
-
-    if (editingQwenIndex !== null) {
-      setEndpoints((prev) => prev.map((ep, index) => (index === editingQwenIndex ? parsed.data : ep)));
-    } else {
-      setEndpoints((prev) => [...prev, parsed.data]);
-    }
-    setNewApiFormat('');
-    setNewPath('');
-    setNewBaseURL('');
-    setEditingQwenIndex(null);
-  }, [newApiFormat, newPath, newBaseURL, newHandshakeTimeout, t, channel.type, newQwenRegion, newQwenWorkspace, editingQwenIndex, endpoints]);
-
-  const handleEditQwenEndpoint = useCallback((index: number, apiFormat: string) => {
-    if (isRealtimeProtocol(apiFormat)) { setError(t('channels.realtime.legacyEndpoint')); return; }
+    setEndpoints(previous => index < 0 ? [...previous, parsed.data]
+      : previous.map((ep, position) => position === index ? parsed.data : ep));
     setError(null);
-    setEditingQwenIndex(index);
-    setNewHandshakeTimeout(String(endpoints[index]?.handshakeTimeoutMs ?? ''));
-    if (apiFormat === QWEN_REALTIME_API_FORMAT) {
-      // Only the generated wss://{workspace}.{region}.maas.aliyuncs.com host is
-      // echoed back; any other override is hidden until a valid one is set.
-      setNewApiFormat(QWEN_REALTIME_API_FORMAT);
-      const parsed = (endpoints[index] as ChannelEndpoint | undefined)?.baseURL
-        ? parseQwenRealtimeBaseURL((endpoints[index] as ChannelEndpoint).baseURL)
-        : null;
-      setNewQwenWorkspace(parsed?.workspace ?? '');
-      setNewQwenRegion(parsed?.region ?? QWEN_REALTIME_REGIONS[0]);
-    } else if (apiFormat === OPENAI_REALTIME_WEBSOCKET) {
-      setNewApiFormat(OPENAI_REALTIME_WEBSOCKET);
+    setEditor(null);
+  }
+
+  function handleRequestRemoveEndpoint(row: EndpointRow) {
+    const { apiFormat } = row.endpoint;
+    if (row.source !== 'override' && modelProtocols.some(mp => mp.enabled !== false && mp.apiFormats.includes(apiFormat))) {
+      setBlockedEndpointRemoval(apiFormat);
+      return;
     }
-  }, [endpoints, t]);
-
-  const handleRemoveEndpoint = useCallback((apiFormat: string) => {
-    setEndpoints((prev) => prev.filter((ep) => ep.apiFormat !== apiFormat));
-    // Removing the endpoint being edited closes the editor instead of leaving a
-    // dangling override target.
-    setEditingQwenIndex((index) => (index === null ? null : null));
-    setNewApiFormat((format) => (format === apiFormat ? '' : format));
-    setNewQwenWorkspace('');
-    setNewQwenRegion(QWEN_REALTIME_REGIONS[0]);
-    setBlockedEndpointRemoval(null);
+    setEndpoints(previous => previous.filter(endpoint =>
+      resolveResponsesFormat(endpoint, channel.baseURL) !== apiFormat));
     setError(null);
-  }, []);
-
-  const handleRequestRemoveEndpoint = useCallback(
-    (apiFormat: string) => {
-      const remainsAvailable = defaultEndpoints.some((ep) => ep.apiFormat === apiFormat);
-      if (!remainsAvailable && modelProtocols.some((mp) => mp.enabled !== false && mp.apiFormats.includes(apiFormat))) {
-        setBlockedEndpointRemoval(apiFormat);
-        return;
-      }
-      handleRemoveEndpoint(apiFormat);
-    },
-    [defaultEndpoints, handleRemoveEndpoint, modelProtocols]
-  );
+  }
 
   // Disabling WebSocket follows the endpoint removal rule: enabled restrictions
   // that still use it must be edited first.
@@ -532,56 +297,62 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     [modelProtocols]
   );
 
-  // Sharing results across panels must never silently mutate a reopened draft.
-  function protocolResults(results: DetectedChannelEndpoint[]) {
-    const available = getChannelRelayProtocols(defaultEndpoints, savedEndpoints);
-    const additions = results.filter(result =>
-      isSuccessfulProtocolProbe(result) && isRelayProtocol(result.apiFormat) && !available.has(result.apiFormat));
-    return <div className='channel-protocol-report' data-testid='protocol-report'>
-      {results.map(result => <DetectionResultCard key={result.apiFormat} result={result} />)}
-      {additions.length > 0 && canManage && <Button type='button' size='sm' variant='outline' data-testid='add-detected-protocols'
-        disabled={probing || updateChannelSettings.isPending}
-        onClick={() => setEndpoints(previous => {
-          const existing = new Set(previous.map(ep => ep.apiFormat));
-          return [...previous, ...additions.filter(result => !existing.has(result.apiFormat))
-            .map(result => channelEndpointSchema.parse({ apiFormat: result.apiFormat }))];
-        })}>
-        <Plus aria-hidden />{t('probe.addProtocols', { count: additions.length })}
-      </Button>}
-    </div>;
+  function stageFormat(apiFormat: string) {
+    if (!canStage || !availableApiFormats.includes(apiFormat)) return;
+    setEndpoints(previous => previous.some(ep => ep.apiFormat === apiFormat)
+      ? previous : [...previous, channelEndpointSchema.parse({ apiFormat })]);
+    setError(null);
   }
 
-
-  function toolSuggestions(tools: ChannelToolInfo[]) {
-    if (!canManage || probing || legacyRealtimeEndpoints || realtimeDefaultEndpoint) return null;
-    const available = new Set<string>(availableApiFormats.filter(format => !usedApiFormats.has(format)));
-    const additions = suggestedToolFormats(tools, available, channel);
-    if (!additions.length) return null;
+  // The HTTP detector cannot attest to WebSocket transport. A successful
+  // check is only a suggestion, never a write or an override of an existing row.
+  function protocolResults(results: DetectedChannelEndpoint[]) {
+    const additions = results.filter(result =>
+      isSuccessfulProtocolProbe(result) && isRelayProtocol(result.apiFormat) && availableApiFormats.includes(result.apiFormat)
+      && !channel.endpoints?.some(endpoint => endpoint.apiFormat === result.apiFormat));
+    if (!canStage || !additions.length) return null;
     return (
-      <div className='flex min-w-0 flex-wrap items-center gap-2 pt-2' data-testid='tool-suggestions'>
-        <p className='text-muted-foreground basis-full text-xs'>{t('probe.addToolHint')}</p>
-        {additions.map(apiFormat => (
-          <Button key={apiFormat} type='button' size='sm' variant='outline' disabled={updateChannelSettings.isPending}
-            className='h-auto min-h-10 max-w-full whitespace-normal break-all' data-testid={'adopt-tool-' + apiFormat}
-            onClick={() => setEndpoints(previous => previous.some(ep => ep.apiFormat === apiFormat)
-              ? previous : [...previous, channelEndpointSchema.parse({ apiFormat })])}>
-            <Plus aria-hidden size={15} />{apiFormat}
+      <div className='endpoint-suggestions' data-testid='add-detected-protocols'>
+        <p>{t('probe.scope.adopt')}</p>
+        {additions.map(result => (
+          <Button key={result.apiFormat} type='button' size='sm' variant='outline' data-testid={'adopt-protocol-' + result.apiFormat}
+            onClick={() => stageFormat(result.apiFormat)}>
+            <Plus aria-hidden />{result.apiFormat}
           </Button>
         ))}
       </div>
     );
   }
 
-  const availableProtocolFormats = useMemo(() => {
-    return getAvailableProtocolFormats(defaultEndpoints, savedEndpoints);
-  }, [defaultEndpoints, savedEndpoints]);
+  function toolSuggestions(tools: ChannelToolInfo[]) {
+    if (!canStage) return null;
+    const additions = suggestedToolFormats(tools, new Set(availableApiFormats), channel);
+    if (!additions.length) return null;
+    return (
+      <div className='endpoint-suggestions' data-testid='tool-suggestions'>
+        <p>{t('probe.addToolHint')}</p>
+        {additions.map(apiFormat => (
+          <Button key={apiFormat} type='button' size='sm' variant='outline' data-testid={'adopt-tool-' + apiFormat}
+            onClick={() => stageFormat(apiFormat)}>
+            <Plus aria-hidden />{apiFormat}
+          </Button>
+        ))}
+      </div>
+    );
+  }
+
+  // Ordinary model rules remain editable while Realtime is enabled.
+  const availableProtocolFormats = useMemo(
+    () => getAvailableProtocolFormats([], rows.map(row => row.endpoint)),
+    [rows]
+  );
   const canPreferResponsesWebSocket =
     availableProtocolFormats.includes(OPENAI_RESPONSES) && availableProtocolFormats.includes(OPENAI_RESPONSES_WEBSOCKET);
 
   const affectedProtocolModels = useMemo(
     () =>
       blockedEndpointRemoval && !defaultEndpoints.some((ep) => ep.apiFormat === blockedEndpointRemoval)
-        ? modelProtocols.filter((mp) => mp.apiFormats.includes(blockedEndpointRemoval)).map((mp) => mp.model)
+        ? modelProtocols.filter((mp) => mp.enabled !== false && mp.apiFormats.includes(blockedEndpointRemoval)).map((mp) => mp.model)
         : [],
     [blockedEndpointRemoval, defaultEndpoints, modelProtocols]
   );
@@ -658,14 +429,14 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!canManage || probing || updateChannelSettings.isPending) return;
+    if (!writable || probing || !dirty || editing) return;
     setError(null);
     if (legacyRealtimeEndpoints || hasLegacyRealtimeEndpoints(savedEndpoints)) {
       setError(t('channels.realtime.legacyEndpoint'));
       return;
     }
 
-    const apiFormats = savedEndpoints.map((ep) => ep.apiFormat);
+    const apiFormats = savedEndpoints.map((ep) => resolveResponsesFormat(ep, draftChannel.baseURL));
     const duplicates = apiFormats.filter((f, i) => apiFormats.indexOf(f) !== i);
     if (duplicates.length > 0) {
       setError(t('channels.endpoints.duplicateError'));
@@ -674,23 +445,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
 
     const invalidApiFormat = apiFormats.find((format) => !RECOGNIZED_API_FORMATS.includes(format));
     if (invalidApiFormat) {
-      setError(t('channels.endpoints.invalidApiFormat', 'Unsupported API format'));
-      return;
-    }
-
-    // Upstream realtime endpoints are channel-type specific: the Qwen endpoint
-    // only exists on Bailian, and the official OpenAI endpoint only on OpenAI.
-    const qwenEndpoint = savedEndpoints.find((ep) => ep.apiFormat === QWEN_REALTIME_API_FORMAT);
-    if (qwenEndpoint && !isQwenRealtimeEndpointAllowed(channel.type)) {
-      setError(t('channels.endpoints.qwenRealtime.notAllowed'));
-      return;
-    }
-    if (qwenEndpoint && !parseQwenRealtimeBaseURL(qwenEndpoint.baseURL)) {
-      setError(t('channels.endpoints.qwenRealtime.invalidWorkspace'));
-      return;
-    }
-    if (savedEndpoints.some((ep) => ep.apiFormat === OPENAI_REALTIME_WEBSOCKET) && channel.type !== 'openai') {
-      setError(t('channels.endpoints.openAIRealtime.notAllowed'));
+      setError(t('channels.endpoints.invalidApiFormat'));
       return;
     }
 
@@ -742,12 +497,15 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     }
   }, [
     channel,
+    draftChannel.baseURL,
     initialChannel,
     endpoints,
     transportChanged,
     codexResponsesWebSocket,
-    canManage,
+    writable,
     probing,
+    dirty,
+    editing,
     defaultEndpoints,
     realtimeDefaultEndpoint,
     isCodexChannel,
@@ -760,370 +518,331 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     t,
   ]);
 
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter' && newApiFormat) {
-        e.preventDefault();
-        handleAddEndpoint();
-      }
-    },
-    [newApiFormat, handleAddEndpoint]
-  );
-
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent
-          ref={setDialogContentElement}
-          className='flex h-[90vh] max-h-[700px] w-full max-w-full flex-col overflow-hidden sm:max-w-4xl'
-        >
-          <DialogHeader className='shrink-0'>
+        <DialogContent ref={setDialogContentElement} data-testid='channel-endpoint-dialog'
+          className='endpoint-dialog flex min-h-0 flex-col gap-3 overflow-hidden p-4 sm:max-w-4xl sm:p-6'>
+          <DialogHeader className='shrink-0 gap-1 pr-9 text-start'>
             <DialogTitle>{t('channels.endpoints.title')}</DialogTitle>
-            <DialogDescription>{channel.name}</DialogDescription>
+            <DialogDescription className='line-clamp-2 break-all'>
+              {channel.name} · {displayEndpointBase(draftChannel.baseURL)}
+            </DialogDescription>
           </DialogHeader>
-
-          <div className='min-h-0 flex-1 space-y-6 overflow-y-auto py-4'>
-            {realtimeDefaultEndpoint && (
-              <p className='text-muted-foreground rounded-md bg-muted/50 px-3 py-2 text-xs'>{t('channels.realtime.endpointsInactive')}</p>
-            )}
-            {legacyRealtimeEndpoints && (
-              <div role='alert' className='text-destructive bg-destructive/10 rounded-md p-3 text-sm'>{t('channels.realtime.legacyEndpoint')}</div>
-            )}
-            {isCodexChannel && (
-              <div className='space-y-3'>
-                <label className='text-sm font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</label>
-                <div className='space-y-1 rounded-lg border px-3 py-2.5'>
-                  <div className='flex min-h-8 flex-wrap items-center justify-between gap-4'>
-                    <span className='flex flex-wrap items-center gap-2 text-sm'>
-                      {t('channels.dialogs.fields.apiFormat.formats.openai/responses')}
-                      {!realtimeDefaultEndpoint && !channel.settings?.codexSearchOnly && !channel.settings?.codexImageOnly && channel.policies?.codexMemory !== 'only' && (
-                        <Badge variant='outline' className='text-[10px]' data-testid='channel-primary-protocol'>
-                          {t('channels.endpoints.primaryBadge')}
-                        </Badge>
-                      )}
-                    </span>
-                    <label className='flex cursor-pointer items-center gap-2 text-sm'>
-                      <Checkbox
-                        checked={codexResponsesWebSocket}
-                        onCheckedChange={(checked) => handleCodexWebSocketChange(checked === true)}
-                        data-testid='codex-endpoints-websocket-checkbox'
-                      />
-                      <span>{t('channels.dialogs.fields.apiFormat.codexWebSocket.label')}</span>
-                    </label>
-                  </div>
-                  {codexWebSocketURL && (
-                    <p className='text-muted-foreground text-xs break-all' data-testid='codex-endpoints-websocket-url'>
-                      {t('channels.dialogs.fields.apiFormat.codexWebSocket.derivedURL', { url: codexWebSocketURL })}
-                    </p>
-                  )}
-                  {initialCodexResponses.webSocketOnly && !transportChanged && (
-                    <p className='text-muted-foreground text-xs' data-testid='codex-endpoints-websocket-upgrade-note'>
-                      {t('channels.editor.socketOnly')}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {canPreferResponsesWebSocket && (
-              <div className='flex items-center justify-between gap-4 py-2'>
-                <div className='flex items-center gap-2 text-sm'>
-                  {t('channels.endpoints.preferResponsesWebSocket.label')}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <button type='button' className='text-muted-foreground' aria-label={t('channels.endpoints.preferResponsesWebSocket.label')}><Info className='h-3.5 w-3.5' /></button>
-                    </TooltipTrigger>
-                    <TooltipContent className='max-w-72 leading-relaxed text-wrap'>{t('channels.endpoints.preferResponsesWebSocket.description')}</TooltipContent>
-                  </Tooltip>
-                </div>
-                <Switch checked={preferResponsesWebSocket ?? channel.settings?.preferResponsesWebSocket ?? false} onCheckedChange={setPreferResponsesWebSocket} />
-              </div>
-            )}
-
-            {/* Default endpoints */}
-            {defaultInterfaceCount > 0 && (
-              <div className='space-y-3'>
-                <div className='flex items-center justify-between'>
-                  <h3 className='text-sm font-medium'>{t('channels.standaloneTools.interfaces')}</h3>
-                  <span className='text-muted-foreground text-xs'>
-                    {t('channels.endpoints.resolvedCount', { count: defaultInterfaceCount })}
-                  </span>
-                </div>
-                <EndpointTable endpoints={defaultEndpoints} readOnly hideBaseURL primaryFormat={primaryFormat} />
-              </div>
-            )}
-
-            {open && <ChannelToolsPanel channel={channel} locked={updateChannelSettings.isPending || initialChannel.updatedAt !== channel.updatedAt}
-                protocols={protocolResults} suggestions={toolSuggestions} />}
-
-            {/* Current configured endpoints */}
-            <div className='space-y-3'>
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <h3 className='text-sm font-medium'>{t('channels.standaloneTools.overrides')}</h3>
-                <div className='flex items-center gap-2'>
-                  {savedEndpoints.length > 0 && (
-                    <span className='text-muted-foreground text-xs'>
-                      {t('channels.endpoints.configuredCount', { count: savedEndpoints.length })}
-                    </span>
-                  )}
-
-                </div>
-              </div>
-
-              {savedEndpoints.length === 0 ? (
-                <div className='text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm'>
-                  {t('channels.endpoints.noOverridesHint', 'No custom endpoint overrides configured.')}
-                </div>
-              ) : (
-                <EndpointTable endpoints={savedEndpoints}>
-                  {(ep, index) =>
-                    isCodexChannel && isResponsesFamilyFormat(ep.apiFormat) ? (
-                      <span className='text-muted-foreground text-right text-[10px]'>{t('channels.endpoints.readOnly')}</span>
-                    ) : (
-                      <div className='flex items-center justify-end gap-1'>
-                        {(ep.apiFormat === QWEN_REALTIME_API_FORMAT || ep.apiFormat === OPENAI_REALTIME_WEBSOCKET) && (
-                          <Button
-                            type='button'
-                            variant='ghost'
-                            size='sm'
-                            className='hover:bg-accent h-7 w-7 p-0'
-                            onClick={() => handleEditQwenEndpoint(index, ep.apiFormat)}
-                            aria-label={t('channels.endpoints.editEndpoint', { apiFormat: ep.apiFormat })}
-                          >
-                            <Pencil className='h-3.5 w-3.5' />
-                          </Button>
-                        )}
-                        <Button
-                        type='button'
-                        variant='ghost'
-                        size='sm'
-                        className='hover:text-destructive hover:bg-destructive/10 h-7 w-7 p-0'
-                        onClick={() => handleRequestRemoveEndpoint(ep.apiFormat)}
-                        aria-label={t('channels.endpoints.removeEndpoint', { apiFormat: ep.apiFormat })}
-                      >
-                        <X className='h-3.5 w-3.5' />
-                        </Button>
-                      </div>
-                    )
-                  }
-                </EndpointTable>
+          {stale && <p role='alert' className='text-destructive text-sm'>{t('probe.changed')}</p>}
+          {legacyRealtimeEndpoints && (
+            <div role='alert' className='text-destructive bg-destructive/10 rounded-md p-3 text-sm'>{t('channels.realtime.legacyEndpoint')}</div>
+          )}
+          <Tabs value={tab} onValueChange={setTab} className='min-h-0 min-w-0 flex-1 gap-3'>
+            <TabsList className='grid h-auto w-full shrink-0 grid-cols-3' aria-label={t('channels.endpoints.title')}>
+              <TabsTrigger value='routes' data-testid='endpoint-routes'>
+                {t('channels.columns.endpointProtocols')} · {rows.length}
+              </TabsTrigger>
+              <TabsTrigger value='checks' data-testid='endpoint-checks'>
+                {t('probe.verify')}{probing && <span aria-hidden>…</span>}
+              </TabsTrigger>
+              <TabsTrigger value='models' data-testid='endpoint-models'>
+                {t('channels.endpoints.inventory.rules')} · {modelProtocols.length}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value='routes' className='endpoint-pane'>
+              {realtimeDefaultEndpoint && (
+                <p className='text-muted-foreground bg-muted/50 rounded-md px-3 py-2 text-xs'>{t('channels.realtime.endpointsInactive')}</p>
               )}
-
-            </div>
-
-            {/* Add new endpoint */}
-            <div className='space-y-3'>
-              <label className='text-sm font-medium'>{t('channels.endpoints.addEndpoint')}</label>
-              <div className='grid items-start gap-3 md:grid-cols-[minmax(10rem,1fr)_minmax(14rem,1.2fr)_minmax(14rem,1.2fr)_auto]'>
-                <div className='min-w-0 space-y-1'>
-                  <label htmlFor='endpoint-api-format' className='text-muted-foreground block text-xs'>
-                    {t('channels.endpoints.apiFormat')}
-                  </label>
-                  <Select value={newApiFormat} onValueChange={handleNewApiFormatChange}>
-                    <SelectTrigger id='endpoint-api-format' className='w-full'>
-                      <SelectValue placeholder={t('channels.endpoints.apiFormat')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableApiFormats.length === 0 ? (
-                        <div className='text-muted-foreground px-2 py-4 text-center text-sm'>{t('channels.endpoints.allFormatsUsed')}</div>
-                      ) : (
-                        <>
-                          {availableApiFormats.filter((format) => !isChannelToolFormat(format)).map((format) => (
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <p className='text-muted-foreground min-w-0 flex-1 basis-56 text-xs leading-relaxed'>
+                  {t('channels.endpoints.inventory.hint')}
+                </p>
+                {canManage && !editor && (
+                  <Button type='button' size='sm' variant='outline' data-testid='endpoint-new'
+                    disabled={!writable || editing || !availableApiFormats.length}
+                    onClick={() => openEditor()}>
+                    <Plus aria-hidden />{t('channels.endpoints.addEndpoint')}
+                  </Button>
+                )}
+              </div>
+              {editor && (
+                <form className='endpoint-form' onSubmit={applyEndpoint} data-testid='endpoint-editor'>
+                  <div className='min-w-0 space-y-1'>
+                    <label htmlFor='endpoint-api-format'>{t('channels.endpoints.apiFormat')}</label>
+                    {editor.format ? (
+                      <code id='endpoint-api-format' className='block py-2 text-xs'>{editor.format}</code>
+                    ) : (
+                      <Select value={editor.endpoint.apiFormat}
+                        onValueChange={apiFormat => setEditor({ ...editor, endpoint: { ...editor.endpoint, apiFormat } })}>
+                        <SelectTrigger id='endpoint-api-format' className='w-full' autoFocus>
+                          <SelectValue placeholder={t('channels.endpoints.selectFormatFirst')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableApiFormats.filter(format => !isChannelToolFormat(format)).map(format => (
                             <SelectItem key={format} value={format}>{format}</SelectItem>
                           ))}
                           {availableApiFormats.some(isChannelToolFormat) && (
                             <SelectGroup>
                               <SelectLabel>{t('channels.standaloneTools.title')}</SelectLabel>
-                              {availableApiFormats.filter(isChannelToolFormat).map((format) => (
+                              {availableApiFormats.filter(isChannelToolFormat).map(format => (
                                 <SelectItem key={format} value={format}>{format}</SelectItem>
                               ))}
                             </SelectGroup>
                           )}
-                        </>
-                      )}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className='min-w-0 space-y-1'>
-                  <label htmlFor='endpoint-base-url' className='text-muted-foreground block text-xs'>
-                    {t('channels.endpoints.baseURL')}
-                  </label>
-                  <Input
-                    id='endpoint-base-url'
-                    placeholder={newApiFormat ? t('channels.endpoints.baseURLPlaceholder') : t('channels.endpoints.selectFormatFirst')}
-                    value={newBaseURL}
-                    onChange={(e) => setNewBaseURL(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    disabled={!newApiFormat}
-                    aria-describedby='endpoint-base-url-hint'
-                    className='disabled:opacity-50'
-                  />
-                  <p id='endpoint-base-url-hint' className='text-muted-foreground text-[11px] leading-4 break-words'>
-                    {t('channels.endpoints.baseURLHint')}
-                  </p>
-                </div>
-                <div className='min-w-0 space-y-1'>
-                  <label htmlFor='endpoint-path' className='text-muted-foreground block text-xs'>
-                    {t('channels.endpoints.path')}
-                  </label>
-                  <Input
-                    id='endpoint-path'
-                    placeholder={newApiFormat ? t('channels.endpoints.pathPlaceholder') : t('channels.endpoints.selectFormatFirst')}
-                    value={newPath}
-                    onChange={(e) => setNewPath(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    disabled={!newApiFormat}
-                    aria-describedby='endpoint-path-hint'
-                    className='disabled:opacity-50'
-                  />
-                  <p id='endpoint-path-hint' className='text-muted-foreground text-[11px] leading-4 break-words'>
-                    {t('channels.endpoints.pathHint')}
-                  </p>
-                </div>
-                <Button
-                  type='button'
-                  variant='default'
-                  size='icon'
-                  onClick={handleAddEndpoint}
-                  disabled={!newApiFormat}
-                  className='shrink-0 justify-self-end md:mt-5 md:justify-self-auto'
-                  aria-label={t('channels.endpoints.addEndpoint')}
-                >
-                  <Plus className='h-4 w-4' />
-                </Button>
-              </div>
-            </div>
-
-            {/* Model protocol overrides */}
-            <div className='space-y-3'>
-              <div className='flex items-center justify-between'>
-                <label className='text-sm font-medium'>{t('channels.endpoints.modelProtocols.title')}</label>
-                {modelProtocols.length > 0 && (
-                  <span className='text-muted-foreground text-xs'>
-                    {t('channels.endpoints.modelProtocols.count', { count: modelProtocols.length })}
-                  </span>
-                )}
-              </div>
-              <p className='text-muted-foreground text-xs'>{t('channels.endpoints.modelProtocols.description')}</p>
-
-              <div className='grid items-start gap-3 md:grid-cols-[minmax(10rem,1fr)_minmax(14rem,1.2fr)_minmax(14rem,1.2fr)_auto]'>
-                <div className='min-w-0'>
-                  <AutoCompleteSelect
-                    selectedValue={newProtocolModel}
-                    onSelectedValueChange={setNewProtocolModel}
-                    items={availableModelOptions}
-                    placeholder={t('channels.endpoints.modelProtocols.modelPlaceholder')}
-                    emptyMessage={t(
-                      availableModelOptions.length === 0 && supportedModelOptions.length > 0
-                        ? 'channels.endpoints.modelProtocols.allModelsConfigured'
-                        : 'channels.endpoints.modelProtocols.noModelsAvailable'
+                        </SelectContent>
+                      </Select>
                     )}
-                    portalContainer={dialogContentElement}
-                  />
-                </div>
-                <div className='min-w-0 md:col-span-2'>
-                  <ProtocolFormatMultiSelect
-                    formats={availableProtocolFormats}
-                    selectedFormats={newProtocolFormats}
-                    onToggle={handleToggleProtocolFormat}
-                    placeholder={t('channels.endpoints.modelProtocols.formatsPlaceholder')}
-                    portalContainer={dialogContentElement}
-                  />
-                </div>
-                <div className='flex items-center gap-2 justify-self-end md:col-start-4 md:justify-self-auto'>
-                  <Button
-                    type='button'
-                    variant='default'
-                    size='icon'
-                    onClick={handleSaveModelProtocol}
-                    disabled={!newProtocolModel || newProtocolFormats.length === 0 || availableModelOptions.length === 0}
-                    className='shrink-0'
-                    aria-label={t(
-                      editingProtocolModel ? 'channels.endpoints.modelProtocols.save' : 'channels.endpoints.modelProtocols.add'
-                    )}
-                  >
-                    {editingProtocolModel ? <Check className='h-4 w-4' /> : <Plus className='h-4 w-4' />}
-                  </Button>
-                  {editingProtocolModel && (
-                    <Button
-                      type='button'
-                      variant='ghost'
-                      size='icon'
-                      onClick={handleCancelEditModelProtocol}
-                      className='shrink-0'
-                      aria-label={t('channels.endpoints.modelProtocols.cancelEdit')}
-                    >
-                      <X className='h-4 w-4' />
+                  </div>
+                  <div className='min-w-0 space-y-1'>
+                    <label htmlFor='endpoint-base-url'>{t('channels.endpoints.baseURL')}</label>
+                    <Input id='endpoint-base-url' autoFocus={!!editor.format} autoComplete='off' spellCheck={false}
+                      placeholder={t('channels.endpoints.baseURLPlaceholder')}
+                      value={editor.endpoint.baseURL ?? ''}
+                      onChange={event => setEditor({ ...editor, endpoint: { ...editor.endpoint, baseURL: event.target.value } })}
+                      aria-describedby='endpoint-base-url-hint' />
+                    <p id='endpoint-base-url-hint'>{t('channels.endpoints.baseURLHint')}</p>
+                  </div>
+                  <div className='min-w-0 space-y-1'>
+                    <label htmlFor='endpoint-path'>{t('channels.endpoints.path')}</label>
+                    <Input id='endpoint-path' autoComplete='off' spellCheck={false}
+                      placeholder={t('channels.endpoints.pathPlaceholder')}
+                      value={editor.endpoint.path ?? ''}
+                      onChange={event => setEditor({ ...editor, endpoint: { ...editor.endpoint, path: event.target.value } })}
+                      aria-describedby='endpoint-path-hint' />
+                    <p id='endpoint-path-hint'>{t('channels.endpoints.pathHint')}</p>
+                  </div>
+                  <div className='col-span-full flex flex-wrap justify-end gap-2'>
+                    <Button type='button' variant='outline' size='sm' onClick={() => { setEditor(null); setError(null); }}>
+                      {t('common.buttons.cancel')}
                     </Button>
+                    <Button type='submit' size='sm' disabled={!editor.endpoint.apiFormat || !writable} data-testid='endpoint-stage'>
+                      <Check aria-hidden />{t('channels.endpoints.inventory.apply')}
+                    </Button>
+                  </div>
+                </form>
+              )}
+              <fieldset disabled={!writable || editing} className='min-w-0 space-y-3'>
+                {isCodexChannel && (
+                  <div className='space-y-3'>
+                    <label className='text-sm font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</label>
+                    <div className='space-y-1 rounded-lg border px-3 py-2.5'>
+                      <div className='flex min-h-8 flex-wrap items-center justify-between gap-4'>
+                        <span className='flex flex-wrap items-center gap-2 text-sm'>
+                          {t('channels.dialogs.fields.apiFormat.formats.openai/responses')}
+                        </span>
+                        <label className='flex cursor-pointer items-center gap-2 text-sm'>
+                          <Checkbox
+                            checked={codexResponsesWebSocket}
+                            onCheckedChange={(checked) => handleCodexWebSocketChange(checked === true)}
+                            data-testid='codex-endpoints-websocket-checkbox'
+                          />
+                          <span>{t('channels.dialogs.fields.apiFormat.codexWebSocket.label')}</span>
+                        </label>
+                      </div>
+                      {codexWebSocketURL && (
+                        <p className='text-muted-foreground text-xs break-all' data-testid='codex-endpoints-websocket-url'>
+                          {t('channels.dialogs.fields.apiFormat.codexWebSocket.derivedURL', { url: codexWebSocketURL })}
+                        </p>
+                      )}
+                      {initialCodexResponses.webSocketOnly && !transportChanged && (
+                        <p className='text-muted-foreground text-xs' data-testid='codex-endpoints-websocket-upgrade-note'>
+                          {t('channels.editor.socketOnly')}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {canPreferResponsesWebSocket && (
+                  <div className='flex items-center justify-between gap-4 py-2'>
+                    <div className='flex items-center gap-2 text-sm'>
+                      {t('channels.endpoints.preferResponsesWebSocket.label')}
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <button type='button' className='text-muted-foreground' aria-label={t('channels.endpoints.preferResponsesWebSocket.label')}><Info className='h-3.5 w-3.5' /></button>
+                        </TooltipTrigger>
+                        <TooltipContent className='max-w-72 leading-relaxed text-wrap'>{t('channels.endpoints.preferResponsesWebSocket.description')}</TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <Switch aria-label={t('channels.endpoints.preferResponsesWebSocket.label')} checked={preferResponsesWebSocket ?? channel.settings?.preferResponsesWebSocket ?? false} onCheckedChange={setPreferResponsesWebSocket} />
+                  </div>
+                )}
+
+                {/* Default endpoints */}
+                <EndpointInventory channel={draftChannel} rows={rows} actions={row => {
+                  const { apiFormat } = row.endpoint;
+                  const managed = isCodexChannel && isResponsesFamilyFormat(apiFormat);
+                  const editable = configurableFormats.includes(apiFormat);
+                  const removable = row.source === 'override' || row.source === 'custom';
+                  if (!canManage || managed || (!editable && !removable)) {
+                    return <span className='text-muted-foreground text-xs'>{t('channels.endpoints.readOnly')}</span>;
+                  }
+                  const edit = t('channels.endpoints.editEndpoint', { apiFormat });
+                  const remove = t(row.source === 'override' ? 'channels.endpoints.inventory.restore' : 'channels.endpoints.removeEndpoint', { apiFormat });
+                  return (
+                    <>
+                      {removable && !RECOGNIZED_API_FORMATS.includes(apiFormat) && (
+                        <Badge variant='destructive'>{t('channels.endpoints.unsupportedBadge')}</Badge>
+                      )}
+                      {editable && (
+                        <Button type='button' variant='ghost' size='icon' aria-label={edit} title={edit}
+                          data-testid={'edit-endpoint-' + apiFormat} onClick={() => openEditor(row)}>
+                          <Pencil aria-hidden />
+                        </Button>
+                      )}
+                      {removable && (
+                        <Button type='button' variant='ghost' size='icon' aria-label={remove} title={remove}
+                          className='hover:text-destructive' data-testid={'remove-endpoint-' + apiFormat}
+                          onClick={() => handleRequestRemoveEndpoint(row)}>
+                          {row.source === 'override' ? <RotateCcw aria-hidden /> : <X aria-hidden />}
+                        </Button>
+                      )}
+                    </>
+                  );
+                }} />
+              </fieldset>
+            </TabsContent>
+            <TabsContent value='checks' className='endpoint-pane' forceMount hidden={tab !== 'checks'}>
+              {(dirty || editing) && <p className='bg-muted rounded-lg p-3 text-sm' role='status'>{t('channels.endpoints.inventory.saveFirst')}</p>}
+              {open && <ChannelToolsPanel channel={channel} locked={!writable || editing || dirty}
+                protocols={protocolResults} suggestions={toolSuggestions} />}
+            </TabsContent>
+            <TabsContent value='models' className='endpoint-pane'>
+              <fieldset disabled={!writable || !!editor} className='min-w-0'>
+                {/* Model protocol overrides */}
+                <div className='space-y-3'>
+                  <div className='flex flex-wrap items-center justify-between gap-2'>
+                    <h3 className='text-sm font-medium'>{t('channels.endpoints.modelProtocols.title')}</h3>
+                    {modelProtocols.length > 0 && (
+                      <span className='text-muted-foreground text-xs'>
+                        {t('channels.endpoints.modelProtocols.count', { count: modelProtocols.length })}
+                      </span>
+                    )}
+                  </div>
+                  <p className='text-muted-foreground text-xs'>{t('channels.endpoints.modelProtocols.description')}</p>
+
+                  <div className='endpoint-model-form'>
+                    <div className='min-w-0'>
+                      <AutoCompleteSelect
+                        selectedValue={newProtocolModel}
+                        onSelectedValueChange={setNewProtocolModel}
+                        items={availableModelOptions}
+                        placeholder={t('channels.endpoints.modelProtocols.modelPlaceholder')}
+                        emptyMessage={t(
+                          availableModelOptions.length === 0 && supportedModelOptions.length > 0
+                            ? 'channels.endpoints.modelProtocols.allModelsConfigured'
+                            : 'channels.endpoints.modelProtocols.noModelsAvailable'
+                        )}
+                        portalContainer={dialogContentElement}
+                      />
+                    </div>
+                    <div className='min-w-0'>
+                      <ProtocolFormatMultiSelect
+                        formats={availableProtocolFormats}
+                        selectedFormats={newProtocolFormats}
+                        onToggle={handleToggleProtocolFormat}
+                        placeholder={t('channels.endpoints.modelProtocols.formatsPlaceholder')}
+                        portalContainer={dialogContentElement}
+                      />
+                    </div>
+                    <div className='flex items-center gap-2 justify-self-end'>
+                      <Button
+                        type='button'
+                        variant='default'
+                        size='icon'
+                        onClick={handleSaveModelProtocol}
+                        disabled={!newProtocolModel || newProtocolFormats.length === 0 || availableModelOptions.length === 0}
+                        className='shrink-0'
+                        aria-label={t(
+                          editingProtocolModel ? 'channels.endpoints.modelProtocols.save' : 'channels.endpoints.modelProtocols.add'
+                        )}
+                      >
+                        {editingProtocolModel ? <Check className='h-4 w-4' /> : <Plus className='h-4 w-4' />}
+                      </Button>
+                      {(editingProtocolModel || newProtocolModel || newProtocolFormats.length > 0) && (
+                        <Button
+                          type='button'
+                          variant='ghost'
+                          size='icon'
+                          onClick={handleCancelEditModelProtocol}
+                          className='shrink-0'
+                          aria-label={t('channels.endpoints.modelProtocols.cancelEdit')}
+                        >
+                          <X className='h-4 w-4' />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+
+                  {modelProtocols.length === 0 ? (
+                    <div className='text-muted-foreground rounded-lg border border-dashed p-3 text-center text-xs'>
+                      {t('channels.endpoints.modelProtocols.empty')}
+                    </div>
+                  ) : (
+                    <div className='divide-y rounded-lg border'>
+                      {modelProtocols.map((mp) => (
+                        <div
+                          key={mp.model}
+                          className={`endpoint-model-row flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm ${mp.enabled !== false ? '' : 'bg-muted/30 opacity-70'}`}
+                        >
+                          <div className='flex min-w-0 items-center gap-2'>
+                            <Switch
+                              checked={mp.enabled !== false}
+                              onCheckedChange={(checked) => handleToggleModelProtocol(mp.model, checked)}
+                              aria-label={t('channels.endpoints.modelProtocols.toggle', { model: mp.model })}
+                            />
+                            <span className='font-mono text-xs break-all'>{mp.model}</span>
+                          </div>
+                          <div className='flex min-w-0 flex-1 basis-56 flex-wrap items-center justify-end gap-1.5'>
+                            {mp.apiFormats.map((format) => (
+                              <Badge key={format} variant='secondary' className='font-mono text-xs'>
+                                {format}
+                              </Badge>
+                            ))}
+                            <Button
+                              type='button'
+                              variant='ghost'
+                              size='sm'
+                              className='hover:bg-accent h-7 w-7 p-0'
+                              disabled={editing}
+                              onClick={() => handleStartEditModelProtocol(mp)}
+                              aria-label={t('channels.endpoints.modelProtocols.edit', { model: mp.model })}
+                            >
+                              <Pencil className='h-3.5 w-3.5' />
+                            </Button>
+                            <Button
+                              type='button'
+                              variant='ghost'
+                              size='sm'
+                              className='hover:text-destructive hover:bg-destructive/10 h-7 w-7 p-0'
+                              onClick={() => handleRemoveModelProtocol(mp.model)}
+                              aria-label={t('channels.endpoints.modelProtocols.remove', { model: mp.model })}
+                            >
+                              <X className='h-3.5 w-3.5' />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
-              </div>
-
-              {modelProtocols.length === 0 ? (
-                <div className='text-muted-foreground rounded-lg border border-dashed p-3 text-center text-xs'>
-                  {t('channels.endpoints.modelProtocols.empty')}
-                </div>
-              ) : (
-                <div className='divide-y rounded-lg border'>
-                  {modelProtocols.map((mp) => (
-                    <div
-                      key={mp.model}
-                      className={`flex items-center justify-between gap-2 px-3 py-2 text-sm ${mp.enabled !== false ? '' : 'bg-muted/30 opacity-70'}`}
-                    >
-                      <div className='flex min-w-0 items-center gap-2'>
-                        <Switch
-                          checked={mp.enabled !== false}
-                          onCheckedChange={(checked) => handleToggleModelProtocol(mp.model, checked)}
-                          aria-label={t('channels.endpoints.modelProtocols.toggle', { model: mp.model })}
-                        />
-                        <span className='truncate font-mono text-xs'>{mp.model}</span>
-                      </div>
-                      <div className='flex flex-1 flex-wrap items-center justify-end gap-1.5'>
-                        {mp.apiFormats.map((format) => (
-                          <Badge key={format} variant='secondary' className='font-mono text-xs'>
-                            {format}
-                          </Badge>
-                        ))}
-                        <Button
-                          type='button'
-                          variant='ghost'
-                          size='sm'
-                          className='hover:bg-accent h-7 w-7 p-0'
-                          onClick={() => handleStartEditModelProtocol(mp)}
-                          aria-label={t('channels.endpoints.modelProtocols.edit', { model: mp.model })}
-                        >
-                          <Pencil className='h-3.5 w-3.5' />
-                        </Button>
-                        <Button
-                          type='button'
-                          variant='ghost'
-                          size='sm'
-                          className='hover:text-destructive hover:bg-destructive/10 h-7 w-7 p-0'
-                          onClick={() => handleRemoveModelProtocol(mp.model)}
-                          aria-label={t('channels.endpoints.modelProtocols.remove', { model: mp.model })}
-                        >
-                          <X className='h-3.5 w-3.5' />
-                        </Button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+              </fieldset>
+            </TabsContent>
+          </Tabs>
+          {error && (
+            <div className='text-destructive bg-destructive/10 flex items-center gap-2 rounded-md px-3 py-2 text-sm' role='alert'>
+              <AlertCircle className='h-4 w-4 shrink-0' />
+              <span>{error}</span>
             </div>
-
-            {error && (
-              <div className='text-destructive bg-destructive/10 flex items-center gap-2 rounded-md px-3 py-2 text-sm'>
-                <AlertCircle className='h-4 w-4 shrink-0' />
-                <span>{error}</span>
-              </div>
-            )}
-          </div>
-
-          <DialogFooter pinned divided>
-            <Button variant='outline' onClick={() => onOpenChange(false)}>
-              {t('common.buttons.cancel')}
+          )}
+          <DialogFooter pinned divided layout='inline' className='items-center justify-end'>
+            {editing && <button type='button' className='mr-auto min-w-0 text-start text-xs underline' onClick={() => setTab(editor ? 'routes' : 'models')}>
+              {t('channels.endpoints.inventory.finish')}
+            </button>}
+            {!editing && dirty && <span className='text-muted-foreground mr-auto text-xs' role='status'>
+              {t('channels.endpoints.inventory.draft')}
+            </span>}
+            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
+              {t(dirty || editing ? 'common.buttons.cancel' : 'common.buttons.close')}
             </Button>
-            <Button onClick={handleSave} disabled={!canManage || probing || updateChannelSettings.isPending}>
+            <Button type='button' data-testid='save-endpoints' onClick={handleSave}
+              disabled={!writable || probing || !dirty || editing}>
               {updateChannelSettings.isPending ? t('common.buttons.saving') : t('common.buttons.save')}
             </Button>
           </DialogFooter>

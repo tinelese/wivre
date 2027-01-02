@@ -1,10 +1,11 @@
-import { useState, useCallback } from 'react';
-import { Terminal, Copy, Check, CopyX } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Copy, Terminal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { copyTextToClipboard } from '@/lib/clipboard';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { useRequestBodyActions } from '../utils/request-conversation-export';
+import { nonStreamingCurl } from '../utils/request-conversation-file';
+import './request-viewer.css';
 
 interface CurlPreviewDialogProps {
   open: boolean;
@@ -13,81 +14,46 @@ interface CurlPreviewDialogProps {
   title?: string;
 }
 
+const previewLimit = 16 * 1024;
+
 export function CurlPreviewDialog({ open, onOpenChange, curlCommand, title }: CurlPreviewDialogProps) {
-  const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
-  const [nonStreamCopied, setNonStreamCopied] = useState(false);
-
-  const handleCopy = useCallback(async () => {
-    if (curlCommand === null) return;
-    try {
-      await copyTextToClipboard(curlCommand);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy:', err);
-    }
-  }, [curlCommand]);
-
-  const handleCopyNonStream = useCallback(async () => {
-    if (curlCommand === null) return;
-    try {
-      // 移除 body 中的 stream 字段
-      // 1. 移除 "stream": true/false 及其前后的逗号和空格
-      let modified = curlCommand.replace(/"stream":\s*(true|false),?\s*/g, '');
-      // 2. 清理对象末尾多余的逗号: {"a": 1, } -> {"a": 1}
-      modified = modified.replace(/,\s*}/g, '}');
-      // 3. 清理对象开头多余的逗号: { , "a": 1} -> {"a": 1}
-      modified = modified.replace(/{\s*,/g, '{');
-      
-      await copyTextToClipboard(modified);
-      setNonStreamCopied(true);
-      setTimeout(() => setNonStreamCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy non-stream curl:', err);
-    }
-  }, [curlCommand]);
-
+  const { t, i18n } = useTranslation();
+  const { copyBody } = useRequestBodyActions();
+  const [expanded, setExpanded] = useState(false);
+  const nonStream = useMemo(() => open && curlCommand ? nonStreamingCurl(curlCommand) : null, [open, curlCommand]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='flex max-h-[80vh] flex-col sm:max-w-3xl'>
+      <DialogContent className='wivre-peek-curl'>
         <DialogHeader>
-          <DialogTitle className='flex items-center gap-2'>
-            <Terminal className='h-5 w-5' />
-            {title || t('requests.dialogs.curlPreview.title')}
-            {curlCommand !== null && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant='ghost' size='icon' className='h-8 w-8' onClick={handleCopy}>
-                      {copied ? <Check className='h-4 w-4 text-green-500' /> : <Copy className='h-4 w-4' />}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{t('requests.actions.copy')}</p>
-                  </TooltipContent>
-                </Tooltip>
-
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button variant='ghost' size='icon' className='h-8 w-8' onClick={handleCopyNonStream}>
-                      {nonStreamCopied ? <Check className='h-4 w-4 text-green-500' /> : <CopyX className='h-4 w-4' />}
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>{t('requests.dialogs.curlPreview.copyNonStream')}</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
+          <DialogTitle className='flex items-center gap-2 text-start leading-snug'>
+            <Terminal className='size-5 shrink-0' aria-hidden />{title || t('requests.dialogs.curlPreview.title')}
           </DialogTitle>
-          {curlCommand === null && <DialogDescription>{t('requests.dialogs.curlPreview.discardedMedia')}</DialogDescription>}
+          <DialogDescription className='text-start'>
+            {t(curlCommand === null ? 'requests.dialogs.curlPreview.discardedMedia' : 'requests.dialogs.curlPreview.credentials')}
+          </DialogDescription>
         </DialogHeader>
-
         {curlCommand !== null && (
-          <div className='bg-muted/30 flex-1 overflow-auto rounded-lg border p-4'>
-            <pre className='whitespace-pre-wrap break-all font-mono text-sm'>{curlCommand}</pre>
-          </div>
+          <>
+            <div className='bg-muted/40 min-h-0 overflow-auto rounded-xl p-3' tabIndex={0}>
+              <pre className='font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]'>
+                {!expanded && curlCommand.length > previewLimit ? curlCommand.slice(0, previewLimit) + '…' : curlCommand}
+              </pre>
+              {curlCommand.length > previewLimit && (
+                <button type='button' className='wivre-conversation-link' aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                  {expanded ? t('requests.conversation.collapse') :
+                    t('requests.conversation.expandAllChars', { count: curlCommand.length.toLocaleString(i18n.language) })}
+                </button>
+              )}
+            </div>
+            <div className='flex flex-wrap justify-end gap-2'>
+              {nonStream && (
+                <Button variant='outline' onClick={() => void copyBody(nonStream)}>
+                  {t('requests.dialogs.curlPreview.copyNonStream')}
+                </Button>
+              )}
+              <Button onClick={() => void copyBody(curlCommand)}><Copy aria-hidden />{t('requests.actions.copy')}</Button>
+            </div>
+          </>
         )}
       </DialogContent>
     </Dialog>

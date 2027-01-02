@@ -1,54 +1,27 @@
-import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
-import { getTokenFromStorage } from '@/stores/authStore';
-import { useSelectedProjectId } from '@/stores/projectStore';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams, useRouter, useRouterState } from '@tanstack/react-router';
 import { appPath } from '@/lib/app-path';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
 import { extractNumberID } from '@/lib/utils';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import { useStoragePolicy } from '@/features/system/data/system';
-import { type Request, useRequest } from '../data';
+import { useRequest } from '../data';
+import { RequestDetailView } from './request-detail-content';
 import { RequestPageFrame } from './request-page-frame';
-import { RequestDetailContent } from './request-detail-content';
 
-type PreviewFallbackResponse = {
-  mode?: string;
-  responseChunks?: any[];
-};
+type PreviewEvent = { event: string; data: string };
 
-type PreviewEvent = {
-  event: string;
-  data: string;
-};
-
-function parsePreviewEvent(rawEvent: string): PreviewEvent | null {
-  const normalizedEvent = rawEvent.replace(/\r\n/g, '\n').trim();
-  if (!normalizedEvent) return null;
-
+function parsePreviewEvent(raw: string): PreviewEvent {
   let event = 'message';
-  const dataLines: string[] = [];
-
-  normalizedEvent.split('\n').forEach((line) => {
-    if (!line || line.startsWith(':')) {
-      return;
-    }
-
-    if (line.startsWith('event:')) {
-      event = line.slice(6).trim();
-      return;
-    }
-
-    if (line.startsWith('data:')) {
-      dataLines.push(line.slice(5).trimStart());
-    }
-  });
-
-  return {
-    event,
-    data: dataLines.join('\n'),
-  };
+  const lines: string[] = [];
+  for (const line of raw.split('\n')) {
+    if (line.startsWith('event:')) event = line.slice(6).trim();
+    if (line.startsWith('data:')) lines.push(line.slice(5).replace(/^ /, ''));
+  }
+  return { event, data: lines.join('\n') };
 }
 
-function parsePreviewChunk(payload: string): any {
+function parsePreviewChunk(payload: string): unknown {
   try {
     return JSON.parse(payload);
   } catch {
@@ -56,327 +29,159 @@ function parsePreviewChunk(payload: string): any {
   }
 }
 
-async function readPreviewStream(
-  response: Response,
-  handlers: {
-    onEvent: (event: PreviewEvent) => Promise<void> | void;
-  }
-) {
+async function readPreviewStream(response: Response, onEvent: (event: PreviewEvent) => void) {
   const reader = response.body?.getReader();
-  if (!reader) {
-    throw new Error('Preview stream body is not readable');
-  }
-
+  if (!reader) throw new Error('Preview stream body is not readable');
   const decoder = new TextDecoder();
   let buffer = '';
-
-  const flushBuffer = async (final = false) => {
-    const normalizedBuffer = buffer.replace(/\r\n/g, '\n');
-    const separator = '\n\n';
-    const separatorIndex = normalizedBuffer.indexOf(separator);
-
-    while (separatorIndex !== -1) {
-      const rawEvent = normalizedBuffer.slice(0, separatorIndex);
-      buffer = normalizedBuffer.slice(separatorIndex + separator.length);
-
-      const event = parsePreviewEvent(rawEvent);
-      if (event) {
-        await handlers.onEvent(event);
-      }
-
-      return flushBuffer(final);
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const events = buffer.replace(/\r\n/g, '\n').split('\n\n');
+      buffer = done ? '' : events.pop() ?? '';
+      for (const raw of events) if (raw) onEvent(parsePreviewEvent(raw));
+      if (done) return;
     }
-
-    if (final && normalizedBuffer.trim()) {
-      const event = parsePreviewEvent(normalizedBuffer);
-      if (event) {
-        await handlers.onEvent(event);
-      }
-      buffer = '';
-    } else {
-      buffer = normalizedBuffer;
-    }
-  };
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) {
-      buffer += decoder.decode();
-      await flushBuffer(true);
-      return;
-    }
-
-    buffer += decoder.decode(value, { stream: true });
-    await flushBuffer();
+  } finally {
+    reader.releaseLock();
   }
 }
 
-/** Request detail page with live preview streaming. */
 export default function RequestDetailPage() {
-  const router = useRouter();
   const { requestId } = useParams({ from: '/_authenticated/project/requests/$requestId' });
+  const projectId = useSelectedProjectId();
+  // A fresh session isolates stream callbacks, page cursors and disclosures.
+  return <ProjectRequestDetail key={JSON.stringify([projectId, requestId])} requestId={requestId} projectId={projectId} />;
+}
+
+function ProjectRequestDetail({ requestId, projectId }: { requestId: string; projectId: string | null }) {
+  const router = useRouter();
   const navigate = useNavigate();
   const currentSearch = useRouterState({
     select: (state) => (state.location.search ?? {}) as Record<string, unknown>,
   });
-  const selectedProjectId = useSelectedProjectId();
-  const { data: storagePolicy } = useStoragePolicy();
-  const isLivePreviewEnabled = storagePolicy?.livePreview ?? false;
-  const [previewRequest, setPreviewRequest] = useState<Request | null>(null);
-  const [isPreviewStreaming, setIsPreviewStreaming] = useState(false);
-  const [previewFallbackActive, setPreviewFallbackActive] = useState(false);
-  const previewCompletedRef = useRef(false);
-  const previewChunkCountRef = useRef(0);
-  const previousRequestIdRef = useRef<string | null>(null);
-
-  const { data: requestData, refetch: refetchRequest } = useRequest(requestId, {
-    projectId: selectedProjectId,
-    disableAutoRefresh: isPreviewStreaming,
-  });
-
-  const request = previewRequest ?? requestData;
+  const { data: policy } = useStoragePolicy();
+  const [chunks, setChunks] = useState<unknown[]>([]);
+  const [streaming, setStreaming] = useState(false);
+  const query = useRequest(requestId, { projectId, disableAutoRefresh: streaming && !!policy?.livePreview });
+  const { data: record, refetch } = query;
+  const previewId = policy?.livePreview && record?.status === 'processing' && record.stream ? extractNumberID(record.id) : undefined;
 
   useEffect(() => {
-    if (!requestData) {
-      setPreviewRequest(null);
-      setPreviewFallbackActive(false);
-      previousRequestIdRef.current = null;
+    if (!previewId || !projectId) {
+      setStreaming(false);
       return;
     }
-
-    const isSameRequest = previousRequestIdRef.current === requestData.id;
-    previousRequestIdRef.current = requestData.id;
-
-    if (requestData.status !== 'processing' || !requestData.stream) {
-      if (isSameRequest && previewRequest?.responseChunks?.length) {
-        setIsPreviewStreaming(false);
-        setPreviewFallbackActive(false);
-        setPreviewRequest((current) => {
-          if (!current) return null;
-          return {
-            ...requestData,
-            responseChunks: current.responseChunks,
-          };
-        });
-      } else {
-        setPreviewRequest(null);
-        setIsPreviewStreaming(false);
-        setPreviewFallbackActive(false);
-      }
-      previewCompletedRef.current = false;
-      previewChunkCountRef.current = 0;
-    }
-  }, [requestData]);
-
-  useEffect(() => {
-    if (!isLivePreviewEnabled) {
-      setPreviewRequest(null);
-      setIsPreviewStreaming(false);
-      setPreviewFallbackActive(false);
-      previewCompletedRef.current = false;
-      previewChunkCountRef.current = 0;
-      return;
-    }
-
-    if (!requestData || requestData.status !== 'processing' || !requestData.stream) {
-      return;
-    }
-
-    if (previewFallbackActive) {
-      return;
-    }
-
-    if (!selectedProjectId) {
-      return;
-    }
-
-    const token = getTokenFromStorage();
-    if (!token) {
-      return;
-    }
-
-    const previewProjectID = selectedProjectId;
-    const requestIdNumber = extractNumberID(requestData.id);
-    if (!requestIdNumber) {
-      return;
-    }
-
+    const owner = projectId;
+    const url = appPath(`/admin/requests/${encodeURIComponent(previewId)}/preview`);
     const controller = new AbortController();
-    let isDisposed = false;
-    let reconnectTimer: ReturnType<typeof window.setTimeout> | null = null;
-    let reconnectAttempt = 0;
+    const { signal } = controller;
+    let completed = false;
+    let received = 0;
+    let attempts = 0;
+    let reconnect: number | undefined;
+    let renderTimer: number | undefined;
+    let pending: unknown[] = [];
 
-    previewCompletedRef.current = false;
-    setIsPreviewStreaming(true);
-    setPreviewFallbackActive(false);
-    setPreviewRequest({
-      ...requestData,
-      responseChunks: [],
-    });
-    previewChunkCountRef.current = 0;
+    // A replay can carry thousands of chunks in a single read. Commit in
+    // batches so we only copy the accumulated array and re-parse once per batch.
+    function flush() {
+      window.clearTimeout(renderTimer);
+      renderTimer = undefined;
+      if (signal.aborted || !pending.length) return;
+      const batch = pending;
+      pending = [];
+      setChunks((current) => current.concat(batch));
+    }
 
-    const clearReconnectTimer = () => {
-      if (reconnectTimer !== null) {
-        window.clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
-    };
+    function finish() {
+      if (signal.aborted || completed) return;
+      completed = true;
+      flush();
+      setStreaming(false);
+      void refetch();
+    }
 
-    const scheduleReconnect = () => {
-      if (isDisposed || controller.signal.aborted) {
-        return;
-      }
-      if (requestData.status !== 'processing' || !requestData.stream || previewCompletedRef.current) {
-        return;
-      }
-      if (reconnectTimer !== null) {
-        return;
-      }
-
-      reconnectAttempt += 1;
-      const delay = Math.min(5000, 500 * reconnectAttempt);
-      reconnectTimer = window.setTimeout(() => {
-        reconnectTimer = null;
-        if (!isDisposed && !controller.signal.aborted) {
-          setIsPreviewStreaming(true);
-          void connectPreview();
-        }
-      }, delay);
-    };
-
-    async function connectPreview() {
+    async function connect() {
       try {
-        const currentToken = await ensureFreshAccessToken();
-        if (!currentToken) {
-          setIsPreviewStreaming(false);
-          setPreviewRequest(null);
+        const token = await ensureFreshAccessToken();
+        if (signal.aborted) return;
+        if (!token) {
+          setStreaming(false);
           return;
         }
-        const response = await fetch(appPath(`/admin/requests/${encodeURIComponent(requestIdNumber)}/preview`), {
-          headers: {
-            Authorization: `Bearer ${currentToken}`,
-            'X-Project-ID': previewProjectID,
-          },
-          signal: controller.signal,
+        const response = await fetch(url, {
+          headers: { Authorization: `Bearer ${token}`, 'X-Project-ID': owner },
+          signal,
         });
-
+        if (signal.aborted) return;
         if (!response.ok) {
+          if ([400, 401, 403, 404].includes(response.status)) {
+            setStreaming(false);
+            return;
+          }
           throw new Error(`HTTP ${response.status}`);
         }
 
-        const contentType = response.headers.get('content-type') || '';
-        if (!contentType.includes('text/event-stream')) {
-          const fallbackResponse = (await response.json()) as PreviewFallbackResponse;
-          if (!isDisposed && fallbackResponse.mode === 'static-fetch') {
-            setPreviewRequest((currentRequest) =>
-              currentRequest
-                ? {
-                    ...currentRequest,
-                    responseChunks: fallbackResponse.responseChunks ?? currentRequest.responseChunks,
-                  }
-                : currentRequest
-            );
-            setIsPreviewStreaming(false);
-            setPreviewFallbackActive(true);
-          } else if (!isDisposed) {
-            setPreviewRequest(null);
-            setIsPreviewStreaming(false);
-            setPreviewFallbackActive(true);
+        if (!response.headers.get('content-type')?.includes('text/event-stream')) {
+          const fallback = await response.json();
+          if (signal.aborted) return;
+          if (fallback?.mode === 'static-fetch' && Array.isArray(fallback.responseChunks) && fallback.responseChunks.length) {
+            setChunks(fallback.responseChunks);
           }
+          finish();
           return;
         }
 
-        let replayChunksToSkip = previewChunkCountRef.current;
-
-        await readPreviewStream(response, {
-          onEvent: async ({ event, data }) => {
-            if (isDisposed) {
-              return;
-            }
-
-            if (event === 'preview.replay' || event === 'preview.chunk') {
-              if (event === 'preview.replay' && replayChunksToSkip > 0) {
-                replayChunksToSkip -= 1;
-                return;
-              }
-
-              const nextChunk = parsePreviewChunk(data);
-              previewChunkCountRef.current += 1;
-              setPreviewRequest((currentRequest) =>
-                currentRequest
-                  ? {
-                      ...currentRequest,
-                      responseChunks: [...(currentRequest.responseChunks ?? []), nextChunk],
-                    }
-                  : currentRequest
-              );
-              return;
-            }
-
-            if (event === 'preview.completed') {
-              setIsPreviewStreaming(false);
-              setPreviewFallbackActive(false);
-
-              if (!previewCompletedRef.current) {
-                previewCompletedRef.current = true;
-                await refetchRequest();
-              }
-            }
-          },
+        setStreaming(true);
+        let skip = received;
+        await readPreviewStream(response, ({ event, data }) => {
+          if (signal.aborted || completed) return;
+          if (event === 'preview.completed') {
+            finish();
+          } else if (event === 'preview.replay' && skip > 0) {
+            skip--;
+          } else if (event === 'preview.replay' || event === 'preview.chunk') {
+            pending.push(parsePreviewChunk(data));
+            received++;
+            if (renderTimer === undefined) renderTimer = window.setTimeout(flush, 65);
+          }
         });
-
-        if (!isDisposed && !controller.signal.aborted) {
-          if (previewCompletedRef.current) {
-            setIsPreviewStreaming(false);
-            clearReconnectTimer();
-            return;
-          }
-
-          scheduleReconnect();
-        }
-      } catch (error) {
-        if (controller.signal.aborted || isDisposed) {
-          return;
-        }
-
-        if (requestData?.status === 'processing' && requestData.stream) {
-          setIsPreviewStreaming(false);
-          scheduleReconnect();
-        } else {
-          setPreviewRequest(null);
-          setIsPreviewStreaming(false);
-          setPreviewFallbackActive(true);
-        }
+      } catch {
+        // An interrupted stream resumes with a replay. Normal detail polling
+        // remains available between connections to catch a terminal status.
       }
+      if (signal.aborted || completed) return;
+      flush();
+      setStreaming(false);
+      attempts++;
+      reconnect = window.setTimeout(() => void connect(), Math.min(5000, attempts * 500));
     }
 
-    void connectPreview();
-
+    setChunks([]);
+    void connect();
     return () => {
-      isDisposed = true;
-      setIsPreviewStreaming(false);
-      clearReconnectTimer();
       controller.abort();
+      window.clearTimeout(renderTimer);
+      window.clearTimeout(reconnect);
     };
-  }, [isLivePreviewEnabled, previewFallbackActive, requestData, refetchRequest, selectedProjectId]);
+  }, [previewId, projectId, refetch]);
 
-  const handleBack = () => {
+  const back = () => {
     if (router.history.canGoBack()) return router.history.back();
-    navigate({
-      to: '/project/requests',
-      search: currentSearch,
-    });
+    void navigate({ to: '/project/requests', search: currentSearch });
   };
 
+  // Prefer the final persisted response. Keep the in-memory preview for a
+  // completed request when stream storage was disabled.
+  const preview = record && policy?.livePreview && chunks.length && (previewId || !record.responseChunks?.length)
+    ? { ...record, responseChunks: chunks }
+    : null;
   return (
-    <RequestPageFrame request={request} id={requestId} onBack={handleBack}>
-      <RequestDetailContent
-        key={JSON.stringify([selectedProjectId, requestId])}
-        requestId={requestId}
-        projectId={selectedProjectId}
-        previewRequest={previewRequest}
-        isPreviewStreaming={isPreviewStreaming}
-      />
+    <RequestPageFrame request={record} id={requestId} onBack={back}>
+      <RequestDetailView query={query} requestId={requestId} projectId={projectId}
+        previewRequest={preview} isPreviewStreaming={streaming} />
     </RequestPageFrame>
   );
 }

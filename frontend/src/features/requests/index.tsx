@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useAuthStore } from '@/stores/authStore';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import {
   DEFAULT_END_TIME,
   DEFAULT_START_TIME,
@@ -11,7 +13,6 @@ import {
   type TimeValue,
 } from '@/utils/date-range';
 import { useAutoRefreshInterval } from '@/hooks/use-auto-refresh-interval';
-import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import useInterval from '@/hooks/useInterval';
 import { Main } from '@/components/layout/main';
@@ -187,14 +188,13 @@ function RequestsContent() {
     () => parseRequestSearchFilters(currentSearch),
     [currentSearch]
   );
-  const debouncedModelIDFilter = useDebounce(modelIDFilter, 300);
   const [autoRefreshInterval, setAutoRefreshInterval] = useAutoRefreshInterval('requests-auto-refresh-interval-ms');
 
   const { statuses: statusValues, hasRetries } = useMemo(() => splitRequestStatusFilter(statusFilter), [statusFilter]);
 
   // Build where clause with filters
-  const whereClause = (() => {
-    const where: { [key: string]: any } = {
+  const whereClause = useMemo(() => {
+    const where: Record<string, unknown> = {
       ...buildDateRangeWhereClause(dateRange),
     };
     if (statusValues.length > 0) {
@@ -210,13 +210,13 @@ function RequestsContent() {
     if (apiKeyFilter.length > 0) {
       where.apiKeyIDIn = apiKeyFilter;
     }
-    if (debouncedModelIDFilter) {
-      where.modelIDContainsFold = debouncedModelIDFilter;
+    if (modelIDFilter) {
+      where.modelIDContainsFold = modelIDFilter;
     }
     return Object.keys(where).length > 0 ? where : undefined;
-  })();
+  }, [apiKeyFilter, channelFilter, dateRange, modelIDFilter, sourceFilter, statusValues]);
 
-  const { data, isLoading, refetch } = useRequests({
+  const { data, isLoading, isError, refetch } = useRequests({
     ...paginationArgs,
     where: whereClause,
     hasRetries,
@@ -226,18 +226,13 @@ function RequestsContent() {
     },
   });
 
-  const requests = data?.edges?.map((edge) => edge.node) || [];
+  const requests = useMemo(() => data?.edges.map((edge) => edge.node) ?? [], [data]);
   const pageInfo = data?.pageInfo;
 
   const isFirstPage = !paginationArgs.after && cursorHistory.length === 0;
 
-  const autoRefreshResumeKey = useInterval(
-    () => {
-      refetch();
-    },
-    isFirstPage ? autoRefreshInterval : null,
-    { refreshOnResume: true }
-  );
+  const refresh = useCallback(() => refetch({ cancelRefetch: false }), [refetch]);
+  const autoRefreshResumeKey = useInterval(refresh, isFirstPage ? autoRefreshInterval : null, { refreshOnResume: true });
 
   const handleNextPage = () => {
     if (data?.pageInfo?.hasNextPage && data?.pageInfo?.endCursor) {
@@ -249,11 +244,6 @@ function RequestsContent() {
     if (data?.pageInfo?.hasPreviousPage) {
       setCursors(data.pageInfo.startCursor ?? undefined, data.pageInfo.endCursor ?? undefined, 'before');
     }
-  };
-
-  const handlePageSizeChange = (newPageSize: number) => {
-    setPageSize(newPageSize);
-    resetCursor();
   };
 
   const updateRequestSearch = useCallback(
@@ -342,47 +332,49 @@ function RequestsContent() {
   );
 
   return (
-    <div className='flex flex-1 flex-col overflow-hidden'>
-      <RequestsTable
-        data={requests}
-        loading={isLoading}
-        pageInfo={pageInfo}
-        pageSize={pageSize}
-        totalCount={data?.totalCount}
-        statusFilter={statusFilter}
-        sourceFilter={sourceFilter}
-        channelFilter={channelFilter}
-        apiKeyFilter={apiKeyFilter}
-        modelIDFilter={modelIDFilter}
-        dateRange={dateRange}
-        queryWhere={whereClause}
-        queryHasRetries={hasRetries}
-        onNextPage={handleNextPage}
-        onPreviousPage={handlePreviousPage}
-        onPageSizeChange={handlePageSizeChange}
-        onFiltersChange={handleFiltersChange}
-        onDateRangeChange={handleDateRangeChange}
-        onResetFilters={handleResetFilters}
-        onViewDetail={handleViewDetail}
-        onRefresh={refetch}
-        showRefresh={isFirstPage}
-        autoRefreshInterval={autoRefreshInterval}
-        autoRefreshResumeKey={autoRefreshResumeKey}
-        onAutoRefreshIntervalChange={setAutoRefreshInterval}
-      />
-    </div>
+    <RequestsTable
+      data={requests}
+      loading={isLoading}
+      error={isError}
+      pageInfo={pageInfo}
+      pageSize={pageSize}
+      pageNumber={cursorHistory.length + 1}
+      statusFilter={statusFilter}
+      sourceFilter={sourceFilter}
+      channelFilter={channelFilter}
+      apiKeyFilter={apiKeyFilter}
+      modelIDFilter={modelIDFilter}
+      dateRange={dateRange}
+      queryWhere={whereClause}
+      queryHasRetries={hasRetries}
+      onNextPage={handleNextPage}
+      onPreviousPage={handlePreviousPage}
+      onFirstPage={resetCursor}
+      onPageSizeChange={setPageSize}
+      onFiltersChange={handleFiltersChange}
+      onDateRangeChange={handleDateRangeChange}
+      onResetFilters={handleResetFilters}
+      onViewDetail={handleViewDetail}
+      onRefresh={refresh}
+      showRefresh={isFirstPage}
+      autoRefreshInterval={autoRefreshInterval}
+      autoRefreshResumeKey={autoRefreshResumeKey}
+      onAutoRefreshIntervalChange={setAutoRefreshInterval}
+    />
   );
 }
 
 export default function RequestsManagement() {
   const { t } = useTranslation();
+  const account = useAuthStore((state) => state.auth.user?.id);
+  const project = useSelectedProjectId();
 
   return (
     <RequestsProvider>
-      <PageHeader title={t('requests.title')} description={t('requests.description')} />
+      <PageHeader className='request-log-heading' title={t('requests.title')} description={t('requests.description')} />
 
-      <Main fixed className='wivre-requests py-2 sm:py-6 [--page-body-min-height:29rem]'>
-        <RequestsContent />
+      <Main fixed className='wivre-requests py-2 [--page-body-min-height:29rem]'>
+        <RequestsContent key={JSON.stringify([account, project])} />
       </Main>
     </RequestsProvider>
   );

@@ -2,8 +2,7 @@ import { ListOrder } from '@/components/layout/list-order';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { Copy, Check } from 'lucide-react';
 import { StatusChoices } from '@/components/layout/status-choices';
-import { Search } from 'lucide-react';
-import { SelectionBar } from '@/components/layout/record-list';
+import { ManagementSelection, ManagementToolbar } from '@/components/layout/management-toolbar';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
 import {
@@ -25,7 +24,6 @@ import {
 import {
   IconBan,
   IconCheck,
-  IconX,
   IconTrash,
   IconChevronDown,
   IconChevronRight,
@@ -36,7 +34,6 @@ import {
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { PermissionGuard } from '@/components/permission-guard';
 import { useModelSettings } from '@/features/system/data/system';
 import { useModels } from '../context/models-context';
@@ -229,9 +226,12 @@ export function ModelsTable({
   }, [data, rowSelection]);
 
   return (
-    <div className='wivre-models flex min-w-0 flex-1 flex-col overflow-hidden'>
-      <div className='wivre-list-bar'>
-        <div className='wivre-quick-row'>
+    <div className='wivre-models wivre-management-list'>
+      <ManagementToolbar
+        table={table}
+        searchLabel={t('models.filters.filterByName')}
+        actions={searchAction}
+        choices={
           <StatusChoices
             label={t('models.filters.coverage')} testId='model-coverage' current={view}
             choices={[
@@ -247,20 +247,8 @@ export function ModelsTable({
               setView(next);
             }}
           />
-          <div className='wivre-search-tools'>
-            <div className='wivre-list-search'>
-              <Search aria-hidden='true' />
-              <Input
-                type='search'
-                aria-label={t('models.filters.filterByName')}
-                placeholder={t('models.filters.filterByName')}
-                value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-                onChange={event => table.getColumn('name')?.setFilterValue(event.target.value)}
-              />
-            </div>
-            {searchAction}
-          </div>
-        </div>
+        }
+      >
         <div className='wivre-catalog-commands'>
           <div className='wivre-model-groups flex flex-wrap items-center gap-2'>
             {!loading && data.length > 0 && (
@@ -268,13 +256,13 @@ export function ModelsTable({
                 <span className='text-muted-foreground text-sm'>
                   {t('models.groupedView.summary', { groups: groupedRows.size, models: data.length })}
                 </span>
-                {canWrite && <label className='flex min-h-12 cursor-pointer items-center gap-2 text-sm'>
+                {canWrite && <label className='flex cursor-pointer items-center gap-2 text-sm'>
                   <input type='checkbox' data-testid='models-select-all' className='size-5 shrink-0 accent-primary'
                     ref={node => { if (node) node.indeterminate = table.getIsSomePageRowsSelected(); }}
                     checked={table.getIsAllPageRowsSelected()} onChange={table.getToggleAllPageRowsSelectedHandler()} />
                   {t('common.columns.selectAll')}
                 </label>}
-                <Button data-testid='model-groups-toggle' variant='outline' size='sm' onClick={toggleAllGroups}
+                <Button data-testid='model-groups-toggle' variant='outline' onClick={toggleAllGroups}
                   title={allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}
                   aria-label={allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}>
                   {allGroupsCollapsed ? <IconChevronsDown /> : <IconChevronsUp />}
@@ -286,7 +274,7 @@ export function ModelsTable({
           <ListOrder table={table} fields={['createdAt','name','status']}/>
           {tools}
         </div>
-      </div>
+      </ManagementToolbar>
       <div data-view='full' className='wivre-record-frame relative min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
         <div className='wivre-model-list' data-testid='models-cards'>
           {loading ? <p role='status'>{t('common.loading')}</p> : !groupedRows.size ? <p>{t('common.noData')}</p> :
@@ -339,52 +327,39 @@ export function ModelsTable({
       </div>
 
       {selectedCount > 0 && canWrite && (
-        <SelectionBar>
-          <div className='flex items-center gap-2 rounded-lg border bg-[var(--table-background)] px-4 py-2 shadow-lg'>
-            <div className='bg-border mx-2 h-6 w-px' />
-            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('home.clear')} onClick={() => setRowSelection({})}>
-              <IconX className='h-4 w-4' />
-            </Button>
-            <div className='flex items-center gap-1.5 px-2'>
-              <span className='bg-primary text-primary-foreground flex h-6 min-w-6 items-center justify-center rounded px-1.5 text-xs font-medium'>
-                {selectedCount}
-              </span>
-              <span className='text-muted-foreground text-sm'>{t('common.selected')}</span>
-            </div>
-            <div className='bg-border mx-2 h-6 w-px' />
-            <PermissionGuard requiredScope='write_channels'>
-              <>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  className='h-8 w-8 text-green-600 hover:bg-green-100 hover:text-green-700'
-                  onClick={() => setOpen('bulkEnable')}
-                  title={t('common.buttons.enable')}
-                >
-                  <IconCheck className='h-4 w-4' />
-                </Button>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  className='h-8 w-8 text-amber-600 hover:bg-amber-100 hover:text-amber-700'
-                  onClick={() => setOpen('bulkDisable')}
-                  title={t('common.buttons.disable')}
-                >
-                  <IconBan className='h-4 w-4' />
-                </Button>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  className='text-destructive h-8 w-8 hover:bg-red-100 hover:text-red-700'
-                  onClick={() => setOpen('delete')}
-                  title={t('common.buttons.delete')}
-                >
-                  <IconTrash className='h-4 w-4' />
-                </Button>
-              </>
-            </PermissionGuard>
-          </div>
-        </SelectionBar>
+        <ManagementSelection count={selectedCount} onClear={() => setRowSelection({})}>
+          <PermissionGuard requiredScope='write_channels'>
+            <>
+              <Button
+                variant='ghost'
+                size='icon'
+                className='text-green-600 hover:bg-green-100 hover:text-green-700'
+                onClick={() => setOpen('bulkEnable')}
+                title={t('common.buttons.enable')}
+              >
+                <IconCheck className='h-4 w-4' />
+              </Button>
+              <Button
+                variant='ghost'
+                size='icon'
+                className='text-amber-600 hover:bg-amber-100 hover:text-amber-700'
+                onClick={() => setOpen('bulkDisable')}
+                title={t('common.buttons.disable')}
+              >
+                <IconBan className='h-4 w-4' />
+              </Button>
+              <Button
+                variant='ghost'
+                size='icon'
+                className='text-destructive hover:bg-red-100 hover:text-red-700'
+                onClick={() => setOpen('delete')}
+                title={t('common.buttons.delete')}
+              >
+                <IconTrash className='h-4 w-4' />
+              </Button>
+            </>
+          </PermissionGuard>
+        </ManagementSelection>
       )}
     </div>
   );

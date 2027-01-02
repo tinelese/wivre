@@ -1,4 +1,5 @@
-import { RecordList, SelectionBar } from '@/components/layout/record-list';
+import { ManagementSelection } from '@/components/layout/management-toolbar';
+import { RecordList } from '@/components/layout/record-list';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   ColumnDef,
@@ -12,7 +13,7 @@ import {
   getFacetedUniqueValues,
   useReactTable,
 } from '@tanstack/react-table';
-import { IconX, IconUserOff, IconArchive, IconCheck } from '@tabler/icons-react';
+import { IconUserOff, IconArchive, IconCheck } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ServerSidePagination } from '@/components/server-side-pagination';
@@ -29,6 +30,7 @@ declare module '@tanstack/react-table' {
 }
 
 interface DataTableProps {
+  typeChoices: React.ReactNode;
   columns: ColumnDef<ApiKey>[];
   data: ApiKey[];
   loading: boolean;
@@ -54,6 +56,7 @@ interface DataTableProps {
 }
 
 export function ApiKeysTable({
+  typeChoices,
   columns,
   data,
   loading,
@@ -120,12 +123,12 @@ export function ApiKeysTable({
     }
 
     const newStatusFilter = Array.isArray(statusFilterValue) ? statusFilterValue : [];
-    if (JSON.stringify(newStatusFilter.sort()) !== JSON.stringify(statusFilter.sort())) {
+    if (JSON.stringify([...newStatusFilter].sort()) !== JSON.stringify([...statusFilter].sort())) {
       onStatusFilterChange(newStatusFilter);
     }
 
     const newUserFilter = Array.isArray(userFilterValue) ? userFilterValue : [];
-    if (JSON.stringify(newUserFilter.sort()) !== JSON.stringify(userFilter.sort())) {
+    if (JSON.stringify([...newUserFilter].sort()) !== JSON.stringify([...userFilter].sort())) {
       onUserFilterChange(newUserFilter);
     }
   };
@@ -183,8 +186,9 @@ export function ApiKeysTable({
   }, [data, rowSelection]);
 
   return (
-    <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
+    <div className='wivre-management-list'>
       <DataTableToolbar
+        typeChoices={typeChoices}
         table={table}
         dateRange={dateRange}
         onDateRangeChange={onDateRangeChange}
@@ -194,7 +198,7 @@ export function ApiKeysTable({
       <div data-testid='api-keys-table-scroll' className='wivre-record-frame relative min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
         <RecordList kind='apikeys' table={table} loading={loading} />
       </div>
-      <div data-testid='api-keys-pagination' className='mt-4 flex-shrink-0'>
+      <div data-testid='api-keys-pagination' className='wivre-management-pagination wivre-management-controls'>
         <ServerSidePagination
           pageInfo={pageInfo}
           pageSize={pageSize}
@@ -208,47 +212,35 @@ export function ApiKeysTable({
       </div>
       {/* Floating Bulk Actions Bar */}
       {selectedCount > 0 && canWrite && (
-        <SelectionBar>
-          <div className='bg-background flex items-center gap-2 rounded-lg border px-4 py-2 shadow-lg'>
-            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('home.clear')} onClick={() => setRowSelection({})}>
-              <IconX className='h-4 w-4' />
-            </Button>
-            <div className='flex items-center gap-1.5 px-2'>
-              <span className='bg-primary text-primary-foreground flex h-6 min-w-6 items-center justify-center rounded px-1.5 text-xs font-medium'>
-                {selectedCount}
-              </span>
-              <span className='text-muted-foreground text-sm'>{t('common.selected')}</span>
-            </div>
-            <div className='bg-border mx-2 h-6 w-px' />
-            <Button
-              variant='ghost'
-              size='icon'
-              className='text-destructive h-8 w-8 hover:bg-red-100 hover:text-red-700'
-              onClick={() => openDialog('bulkDisable')}
-              title={t('common.buttons.disable')}
-            >
-              <IconUserOff className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-green-600 hover:bg-green-100 hover:text-green-700'
-              onClick={() => openDialog('bulkEnable')}
-              title={t('common.buttons.enable')}
-            >
-              <IconCheck className='h-4 w-4' />
-            </Button>
-            <Button
-              variant='ghost'
-              size='icon'
-              className='h-8 w-8 text-orange-600 hover:bg-orange-100 hover:text-orange-700'
-              onClick={() => openDialog('bulkArchive')}
-              title={t('common.buttons.archive')}
-            >
-              <IconArchive className='h-4 w-4' />
-            </Button>
-          </div>
-        </SelectionBar>
+        <ManagementSelection count={selectedCount} onClear={() => setRowSelection({})}>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-destructive hover:bg-red-100 hover:text-red-700'
+            onClick={() => openDialog('bulkDisable')}
+            title={t('common.buttons.disable')}
+          >
+            <IconUserOff className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-green-600 hover:bg-green-100 hover:text-green-700'
+            onClick={() => openDialog('bulkEnable')}
+            title={t('common.buttons.enable')}
+          >
+            <IconCheck className='h-4 w-4' />
+          </Button>
+          <Button
+            variant='ghost'
+            size='icon'
+            className='text-orange-600 hover:bg-orange-100 hover:text-orange-700'
+            onClick={() => openDialog('bulkArchive')}
+            title={t('common.buttons.archive')}
+          >
+            <IconArchive className='h-4 w-4' />
+          </Button>
+        </ManagementSelection>
       )}
     </div>
   );

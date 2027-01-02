@@ -2,6 +2,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { IconDots, IconPlus, IconUpload, IconArrowsSort, IconSettings, IconScale, IconTemplate } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { ManagementActions } from '@/components/layout/management-toolbar';
 import { Button } from '@/components/ui/button';
 import { PermissionGuard } from '@/components/permission-guard';
 import { useState, type Ref } from 'react';
@@ -22,26 +23,14 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
 
   if (isMobile) {
     return (
-      <div className='flex w-full min-w-0 gap-2' data-testid='channel-actions'>
-        <PermissionGuard requiredSystemScope='write_channels'>
-          {setupVisible ? (
-            <Button className='h-auto min-h-11 min-w-0 flex-1 whitespace-normal' variant='outline'
-              onClick={() => setOpen('bulkImport')} data-testid='channel-setup-import'>
-              <IconUpload size={18} aria-hidden /> <span className='min-w-0 break-words'>{t('channels.importChannels')}</span>
-            </Button>
-          ) : (
-            <Button className='h-11 min-w-0 flex-1' onClick={() => setOpen('add')} data-testid='add-channel-button'>
-              <IconPlus size={18} aria-hidden /> {t('channels.addChannel')}
-            </Button>
-          )}
-        </PermissionGuard>
+      <ManagementActions testId='channel-actions'>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button ref={toolsRef} variant='outline' className='h-11 px-4' data-testid='channel-more'>
-              <IconDots size={18} /> {t('wivre.more')}
+            <Button ref={toolsRef} variant='outline' data-testid='channel-more'>
+              <IconDots aria-hidden /> {t('wivre.more')}
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align='end' className='max-w-[calc(100vw-2rem)] [&_[role=menuitem]]:min-h-11'>
+          <DropdownMenuContent align='start' className='max-w-[calc(100vw-2rem)] [&_[role=menuitem]]:min-h-11'>
             <PermissionGuard requiredSystemScope='write_channels'>
               <>
                 {!setupVisible && (
@@ -69,12 +58,23 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
             </PermissionGuard>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+        <PermissionGuard requiredSystemScope='write_channels'>
+          {setupVisible ? (
+            <Button variant='outline' onClick={() => setOpen('bulkImport')} data-testid='channel-setup-import'>
+              <IconUpload aria-hidden /> <span className='min-w-0 break-words'>{t('channels.importChannels')}</span>
+            </Button>
+          ) : (
+            <Button onClick={() => setOpen('add')} data-testid='add-channel-button'>
+              <IconPlus aria-hidden /> {t('channels.addChannel')}
+            </Button>
+          )}
+        </PermissionGuard>
+      </ManagementActions>
     );
   }
 
   return (
-    <div className='wivre-channel-actions' data-testid='channel-actions'>
+    <ManagementActions testId='channel-actions'>
       <Dialog open={tools} onOpenChange={setTools}>
         <DialogTrigger asChild>
           <Button ref={toolsRef} variant='outline' data-testid='channel-tools'>
@@ -118,6 +118,6 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
           </Button>
         </>
       </PermissionGuard>
-    </div>
+    </ManagementActions>
   );
 }

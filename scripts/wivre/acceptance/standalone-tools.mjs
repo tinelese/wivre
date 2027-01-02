@@ -29,6 +29,7 @@ export async function probeTools(page, button, model, tools = allTools) {
     const details = page.getByTestId('channel-tool-details');
     await details.getByTestId('tool-model').selectOption(model);
     await expect(details.getByTestId('verify-all-tools')).toHaveCount(1);
+    await expect(details.getByTestId('probe-scope')).toHaveValue('common');
     await expect(details.getByTestId('tool-detail-toggle')).toHaveAttribute('aria-expanded', 'false');
     await expect(details.locator('tbody button')).toHaveCount(tools.length);
     for (const tool of tools) await expect(details.getByTestId('verify-tool-' + tool)).toBeEnabled();
@@ -123,6 +124,55 @@ async function verifyInterruptions(page, base, details, button) {
   }
 }
 
+// The adapter fixture intentionally treats a 422 as route existence. It must
+// never become an HTTP success, nor does a protocol-only run call tools.
+async function verifyScopedProtocols(page, base, details, channelID) {
+  const calls = [];
+  const graphql = base + '/admin/graphql';
+  const operations = base + '/admin/channel-probes';
+  const guard = async route => {
+    const request = route.request();
+    if (request.url() === operations) {
+      calls.push('unexpected-tool');
+      return route.abort();
+    }
+    if (request.method() !== 'POST') return route.fallback();
+    const { query, variables } = request.postDataJSON();
+    if (!query?.includes('detectChannelEndpoints(')) return route.fallback();
+    calls.push(variables.input);
+    return route.fulfill({ json: { data: { detectChannelEndpoints: { endpoints: [
+      { apiFormat: 'openai/chat_completions', supported: true, reason: 'supported', statusCode: 200 },
+      { apiFormat: 'openai/responses', supported: true, reason: 'supported', statusCode: 422 },
+      { apiFormat: 'anthropic/messages', supported: true, reason: 'supported', statusCode: 201 },
+    ] } } } });
+  };
+  await page.route(graphql, guard);
+  await page.route(operations, guard);
+  try {
+    const picker = details.getByTestId('probe-scope');
+    await picker.selectOption('tools');
+    await expect(details.locator('tr[data-included="true"]')).toHaveCount(11);
+    await expect(details.locator('tr[data-tool="video"]')).toHaveAttribute('data-included', 'false');
+    await picker.selectOption('all');
+    await expect(details.getByTestId('tool-cost-notice')).toContainText('14');
+    await picker.selectOption('protocols');
+    await expect(details.getByTestId('tool-cost-notice')).toContainText('3');
+    assert.deepEqual(calls, []);
+    await details.getByTestId('verify-all-tools').click();
+    const report = details.getByTestId('protocol-report');
+    await expect(report.locator('[data-passed="true"]')).toHaveCount(2);
+    await expect(report.locator('[data-passed="false"]')).toContainText('HTTP 422');
+    await details.getByTestId('tool-model').selectOption('another-image-model');
+    await expect(report.locator('[data-passed="true"]')).toHaveCount(0);
+    await details.getByTestId('tool-model').selectOption('gpt-image-1');
+    await expect(report.locator('[data-passed="true"]')).toHaveCount(2);
+    assert.deepEqual(calls, [{ channelID, model: 'gpt-image-1' }]);
+  } finally {
+    await page.unroute(graphql, guard);
+    await page.unroute(operations, guard);
+  }
+}
+
 export async function verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls }) {
   assert.equal(new URL(localProvider).hostname, '127.0.0.1');
   const start = standaloneCalls.length;
@@ -170,6 +220,9 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   const toggle = details.getByTestId('tool-detail-toggle');
   await toggle.click();
   await expect(details.locator('time')).toHaveCount(4);
+  await expect(details.getByTestId('endpoint-inventory').locator('[data-format]')).toHaveCount(11);
+  await expect(details.getByTestId('tool-cost-notice')).toContainText('4');
+  await expect(details.locator('tr[data-tool="video"]')).toHaveAttribute('data-included', 'false');
   await toggle.click();
   await page.keyboard.press('Escape');
   await expect(details).toBeHidden();
@@ -201,6 +254,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','confirmed');
   await button(images).click();
   await verifyInterruptions(page, base, details, button(images));
+  await verifyScopedProtocols(page, base, details, ids[1]);
   await page.keyboard.press('Escape');
   await expect(details).toBeHidden();
   await gql('mutation($id:ID!){updateChannel(id:$id,input:{remark:"revised"}){id}}',{id:ids[1]});
