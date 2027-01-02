@@ -44,7 +44,7 @@ After you select the local gateway, the desktop and Android apps show startup st
 
 **LAN access is off at startup.** In the desktop or Android app, the owner can select **LAN access · Off** on the local workspace home page in either personal or team view. The shortcut is hidden in a browser or a remote workspace.
 
-On desktop, choose a private IPv4 network and turn on sharing in the panel. You can also open it from the tray. The switch requires authentication and a local HTTP gateway. On Android, confirm sharing and grant local network access if prompted. Tap the shortcut again to copy the address or stop sharing. The running gateway card offers the same controls.
+On desktop, Home opens a dialog over your workspace. Check the private IPv4 network, then choose **Start sharing**. Copy the address there or choose **Stop sharing**. You can still use the tray while the workspace is closed. A local HTTP gateway with authentication is required. On Android, confirm sharing and grant local network access if prompted. Tap the shortcut again to copy the address or stop sharing. The running gateway card offers the same controls.
 
 Copy the displayed `/v1` address to a client on the same subnet and use a dedicated project key. Share only on trusted networks because HTTP sends keys and content in clear text. Administration stays on the device.
 

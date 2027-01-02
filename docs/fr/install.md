@@ -44,7 +44,7 @@ Après la sélection de la passerelle locale, les applications de bureau et Andr
 
 **L’accès au réseau local est désactivé au démarrage.** Dans l’application de bureau ou Android, le propriétaire peut sélectionner **Accès LAN · Désactivé** sur la page d’accueil de l’espace de travail local, en vue personnelle ou d’équipe. Ce raccourci est absent du navigateur et des espaces distants.
 
-Sur ordinateur, vous pouvez aussi ouvrir le panneau depuis la zone de notification. Choisissez un réseau IPv4 privé et activez le partage. Cette option nécessite une passerelle HTTP locale avec authentification. Sur Android, confirmez le partage et accordez l’accès au réseau local si nécessaire. Appuyez de nouveau sur le raccourci pour copier l’adresse ou arrêter le partage. La carte de la passerelle active offre les mêmes commandes.
+Sur ordinateur, l’accueil ouvre une boîte de dialogue dans l’espace de travail. Vérifiez le réseau IPv4 privé, puis choisissez **Activer le partage**. Vous pouvez y copier l’adresse ou choisir **Arrêter le partage**. La zone de notification reste accessible. Cette option nécessite une passerelle HTTP locale avec authentification. Sur Android, confirmez le partage et accordez l’accès au réseau local si nécessaire. Appuyez de nouveau sur le raccourci pour copier l’adresse ou arrêter le partage. La carte de la passerelle active offre les mêmes commandes.
 
 Copiez l’adresse `/v1` affichée dans un client du même sous-réseau et utilisez une clé de projet dédiée. HTTP transmet les clés et le contenu en clair. Limitez le partage aux réseaux de confiance. La console reste sur l’appareil.
 

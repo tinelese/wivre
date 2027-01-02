@@ -1266,6 +1266,56 @@ func (msgs Messages) LanUrl() string {
 	return Catalog.Format(msgs.locale, "lan_url", nil)
 }
 
+// LanTitle says "LAN access"
+// in the language the app shows.
+func LanTitle() string { return In(i18n.Locale()).LanTitle() }
+
+// LanTitle says "LAN access"
+// in the language of msgs.
+func (msgs Messages) LanTitle() string {
+	return Catalog.Format(msgs.locale, "lan_title", nil)
+}
+
+// LanStart says "Start sharing"
+// in the language the app shows.
+func LanStart() string { return In(i18n.Locale()).LanStart() }
+
+// LanStart says "Start sharing"
+// in the language of msgs.
+func (msgs Messages) LanStart() string {
+	return Catalog.Format(msgs.locale, "lan_start", nil)
+}
+
+// LanStop says "Stop sharing"
+// in the language the app shows.
+func LanStop() string { return In(i18n.Locale()).LanStop() }
+
+// LanStop says "Stop sharing"
+// in the language of msgs.
+func (msgs Messages) LanStop() string {
+	return Catalog.Format(msgs.locale, "lan_stop", nil)
+}
+
+// LanDone says "Done"
+// in the language the app shows.
+func LanDone() string { return In(i18n.Locale()).LanDone() }
+
+// LanDone says "Done"
+// in the language of msgs.
+func (msgs Messages) LanDone() string {
+	return Catalog.Format(msgs.locale, "lan_done", nil)
+}
+
+// LanNoNetwork says "No private IPv4 network found. Connect to a trusted network and refresh."
+// in the language the app shows.
+func LanNoNetwork() string { return In(i18n.Locale()).LanNoNetwork() }
+
+// LanNoNetwork says "No private IPv4 network found. Connect to a trusted network and refresh."
+// in the language of msgs.
+func (msgs Messages) LanNoNetwork() string {
+	return Catalog.Format(msgs.locale, "lan_no_network", nil)
+}
+
 // Server says "Server"
 // in the language the app shows.
 func Server() string { return In(i18n.Locale()).Server() }

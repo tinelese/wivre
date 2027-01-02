@@ -139,6 +139,8 @@ added	-	cmd/wivre-desktop/lan_other.go
 added	-	cmd/wivre-desktop/lan_test.go
 added	-	cmd/wivre-desktop/lan_windows.go
 added	-	cmd/wivre-desktop/lan_windows_test.go
+added	-	cmd/wivre-desktop/lan_workspace.go
+added	-	cmd/wivre-desktop/lan_workspace_test.go
 added	-	cmd/wivre-desktop/launcher.go
 moved and edited	cmd/<upstream>-desktop/locales/catalog_gen.go	cmd/wivre-desktop/locales/catalog_gen.go
 moved and edited	cmd/<upstream>-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go

@@ -85,6 +85,7 @@ func (s *shell) watchSharing() {
 							s.stopSharing()
 							s.refreshLAN()
 							s.lanMessage = desktopText("shell_check_the_local_network_and_port")
+							s.invalidateSharingDialog()
 						}
 					})
 					return
@@ -95,7 +96,11 @@ func (s *shell) watchSharing() {
 }
 
 func (s *shell) refreshLAN() {
-	s.lanOptions = desktopNetworks()
+	s.setLANOptions(desktopNetworks())
+}
+
+func (s *shell) setLANOptions(networks []string) {
+	s.lanOptions = networks
 	if !slices.Contains(s.lanOptions, s.lanChoice) {
 		s.stopSharing()
 		s.lanChoice = ""
@@ -120,10 +125,9 @@ func (s *shell) canShare() bool {
 	return !s.offline && !s.quitting && s.lanServer != nil
 }
 
-// Both the tray overview and the local workspace open this same native
-// panel. Keep an unfinished settings form intact behind it.
+// Tray-only navigation. The workspace owns its confirmation separately.
 func (s *shell) openSharingPanel() {
-	if !s.canShare() {
+	if !s.canShare() || s.focusSharingDialog() {
 		return
 	}
 	s.stopRefresh()
@@ -183,6 +187,31 @@ func (s *shell) sharingPanel(c *ui.Context, p panelPalette) {
 	})
 }
 
+// Only native controls call this method. Recheck the address at the moment
+// of consent. A second adapter must not silently replace the one on screen.
+func (s *shell) setSharing(enable bool) {
+	if !s.canShare() {
+		return
+	}
+	s.lanMessage = ""
+	if !enable {
+		s.stopSharing()
+	} else if s.lanBaseURL() == "" {
+		selected := s.lanChoice
+		s.refreshLAN()
+		if selected == "" || selected != s.lanChoice || s.lanServer.StartLAN(selected) != nil {
+			s.lanMessage = desktopText("shell_check_the_local_network_and_port")
+		} else {
+			s.watchSharing()
+			s.publishLAN()
+		}
+	}
+	if s.win != nil {
+		s.win.Invalidate()
+	}
+	s.invalidateSharingDialog()
+}
+
 func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 	url := s.lanBaseURL()
 	on := url != ""
@@ -192,26 +221,18 @@ func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 			ui.Text(c, locales.LanNote()).FontSize(11).TextColor(p.muted)
 		})
 		if ui.Switch(c.Key("lan"), &on).Label(locales.LanAccess()).Changed() {
-			s.lanMessage = ""
-			if !on {
-				s.stopSharing()
-			} else {
-				previous := s.lanChoice
-				s.stopSharing()
-				s.refreshLAN()
-				if s.lanChoice == "" || (previous != "" && previous != s.lanChoice) || s.lanServer.StartLAN(s.lanChoice) != nil {
-					s.lanMessage = desktopText("shell_check_the_local_network_and_port")
-				} else {
-					s.watchSharing()
-					s.publishLAN()
-				}
-			}
+			s.setSharing(on)
 			url = s.lanBaseURL()
 			on = url != ""
 		}
 	})
+	s.sharingAddress(c, p, url)
+	s.sharingFirewall(c, p, on)
+}
+
+func (s *shell) sharingAddress(c *ui.Context, p panelPalette, url string) {
 	if url != "" {
-		ui.Row(c).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, url).Font("monospace").FontSize(11.5).Grow(1).MinWidth(0)
 			if s.copyButton(c, p, "lan-settings", false).Clicked() {
 				s.copyText(url, "lan-settings")
@@ -221,7 +242,12 @@ func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 		ui.Select(c.Key("lan-address"), &s.lanChoice, s.lanOptions).Label(locales.LanUrl()).Width(220)
 	} else if s.lanChoice != "" {
 		ui.Text(c, s.lanChoice).Font("monospace").FontSize(11.5).TextColor(p.muted)
+	} else {
+		ui.Text(c, locales.LanNoNetwork()).FontSize(12).TextColor(p.muted)
 	}
+}
+
+func (s *shell) sharingFirewall(c *ui.Context, p panelPalette, on bool) {
 	if runtime.GOOS == "windows" {
 		ui.Text(c, desktopText("shell_if_blocked_allow_this_app_and")).FontSize(11).TextColor(p.muted)
 		ui.Row(c).Gap(6).Children(func() {
@@ -254,6 +280,7 @@ func (s *shell) firewall(enable bool) {
 			} else {
 				s.lanMessage = desktopText("shell_the_app_rule_was_removed")
 			}
+			s.invalidateSharingDialog()
 		})
 	}()
 }

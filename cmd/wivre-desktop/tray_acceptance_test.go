@@ -137,6 +137,8 @@ func TestNativeChromeAndTray(t *testing.T) {
 		value, err := mygo.EvalAs[bool](view.Page(), "window.__WIVRE_LAN__ === false")
 		return err == nil && value
 	})
+	testWorkspaceSharing(t, local, waitFor)
+	t.Run("LAN dialog controls", exerciseWorkspaceSharingControls)
 	t.Run("LAN shortcut", exerciseSharingPanel)
 	t.Run("local launch animation", exerciseLocalLaunch)
 	t.Run("database inputs", exerciseDatabasePanel)

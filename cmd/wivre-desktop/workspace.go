@@ -284,13 +284,7 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 		}
 		if local != nil && e.URL == local.origin+"/device-lan" {
 			e.PreventDefault()
-			if local.workspace == w && local.win != nil && local.allowSharingPanel(w.Page().URL(), e.URL, e.UserInitiated) {
-				local.win.Update(func() {
-					if local.workspace == w && !w.IsDestroyed() && local.canShare() {
-						local.openSharingPanel()
-					}
-				})
-			}
+			local.requestWorkspaceSharing(w, e.URL, e.UserInitiated)
 			return
 		}
 		if insideWorkspace(base, e.URL) {

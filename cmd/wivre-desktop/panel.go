@@ -104,6 +104,7 @@ type shell struct {
 	watch          watchState
 	lanServer      *server.Server
 	lanOpen        bool
+	lanDialog      *mygo.Window
 	lanWatchCancel context.CancelFunc
 	lanOptions     []string
 	lanChoice      string
@@ -341,6 +342,7 @@ func (s *shell) flashCopied(what string) {
 		s.win.Update(func() {
 			if s.copySeq == seq {
 				s.copied = ""
+				s.invalidateSharingDialog()
 			}
 		})
 	})
@@ -461,6 +463,9 @@ func (s *shell) openRequest(request panelRequest) {
 }
 
 func (s *shell) toggle() {
+	if s.focusSharingDialog() {
+		return
+	}
 	if s.win != nil && s.win.IsVisible() {
 		s.hide()
 		return

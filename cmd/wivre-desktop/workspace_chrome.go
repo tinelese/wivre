@@ -13,11 +13,7 @@ import (
 // A link can only reveal the native panel. No URL, gesture or script can
 // flip the switch, select an adapter or request a firewall change.
 func (s *shell) allowSharingPanel(current, target string, gesture bool) bool {
-	if !gesture || !s.canShare() || target != s.origin+"/device-lan" || !workspaceDocument(s.origin, current) {
-		return false
-	}
-	u, err := url.Parse(s.origin)
-	return err == nil && u.Scheme == "http" && u.User == nil && loopbackHost(u.Hostname())
+	return gesture && s.canShare() && target == s.origin+"/device-lan" && localControlDocument(s.origin, current)
 }
 
 // Publish only the current on/off state. The LAN address stays native.
@@ -134,7 +130,11 @@ func (s *shell) publishLanguage() {
 // Only the local control plane can ask the host to open its own updater.
 // Download selection, verification and final consent all stay in native code.
 func allowUpdatePanel(origin, current, target string, gesture bool) bool {
-	if !gesture || (target != origin+"/device-update" && target != origin+"/device-update-beta") || !workspaceDocument(origin, current) {
+	return gesture && (target == origin+"/device-update" || target == origin+"/device-update-beta") && localControlDocument(origin, current)
+}
+
+func localControlDocument(origin, current string) bool {
+	if !workspaceDocument(origin, current) {
 		return false
 	}
 	u, err := url.Parse(origin)

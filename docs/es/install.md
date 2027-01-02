@@ -44,7 +44,7 @@ Tras elegir la pasarela local, las aplicaciones de escritorio y Android muestran
 
 **El acceso por LAN está desactivado al iniciar.** En la aplicación de escritorio o Android, el propietario puede pulsar **Acceso LAN · Desactivado** al inicio del espacio de trabajo local, en la vista personal o de equipo. El acceso directo no aparece en el navegador ni en espacios remotos.
 
-En el escritorio también puedes abrir el panel desde la bandeja. Elige una red IPv4 privada y activa el acceso. El interruptor requiere una pasarela HTTP local con autenticación. En Android, confirma el acceso y concede el permiso de red local si se solicita. Pulsa de nuevo el acceso directo para copiar la dirección o desactivar el acceso. También puedes hacerlo en la tarjeta de la pasarela en ejecución.
+En el escritorio, Inicio abre un diálogo sobre el área de trabajo. Comprueba la red IPv4 privada y pulsa **Compartir**. Ahí mismo puedes copiar la dirección o pulsar **Dejar de compartir**. La bandeja del sistema sigue disponible. Se requiere una pasarela HTTP local con autenticación. En Android, confirma el acceso y concede el permiso de red local si se solicita. Pulsa de nuevo el acceso directo para copiar la dirección o desactivar el acceso. También puedes hacerlo en la tarjeta de la pasarela en ejecución.
 
 Copia la dirección `/v1` que aparece en un cliente de la misma subred y usa una clave de proyecto exclusiva. HTTP transmite las claves y el contenido sin cifrar. Comparte solo en redes de confianza. La consola permanece en el dispositivo.
 
