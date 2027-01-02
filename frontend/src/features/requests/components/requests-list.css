@@ -635,7 +635,7 @@ main.wivre-requests {
 }
 
 @container request-results (max-width: 29rem) {
-  .request-log-table tbody tr { gap: .58rem .38rem; padding: .6rem .76rem .85rem; }
+  .request-log-table tbody tr { gap: .3rem .38rem; padding: .28rem .74rem .58rem; }
   .request-log-table tbody tr td[data-field=id] { grid-column: 1 / 4; }
   .request-log-table tbody tr td[data-field=createdAt] { grid-column: 4 / -2; grid-row: 1; }
   .request-log-table tbody tr td[data-field=modelID] { grid-column: 1 / -3; grid-row: 2; }
@@ -647,6 +647,10 @@ main.wivre-requests {
 
 @media (pointer:coarse), (max-width:767px) {
   main.wivre-requests { --log-control: max(48px, 3rem); }
+  .wivre-shell .responsive-page-header.request-log-heading { padding-block: .52rem .18rem; }
+  .request-log-toolbar.wivre-list-bar { margin-bottom: .55rem; }
+  .request-log-controls { gap: .38rem; }
+  .request-log-pager { margin-top: .42rem; }
   .request-log-controls input { font-size: 1rem; }
   .request-log-table :is(.request-log-preview, .request-log-detail, button[data-slot=button]),
   .request-log-options [role^=menuitem],

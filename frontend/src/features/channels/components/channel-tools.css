@@ -154,7 +154,7 @@
   .channel-protocol-items > div { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
   .channel-protocol-items > div > span { text-align: end; }
 }
-@container channel-tools (max-width: 14rem) {
+@container channel-tools (max-width: 24rem) {
   .channel-tool-controls { grid-template-columns: minmax(0, 1fr); }
 }
 

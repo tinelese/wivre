@@ -358,7 +358,7 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
             </label>
             <label>
               {t('probe.scope.label')}
-              <select data-testid='probe-scope' aria-label={t('probe.scope.label')} value={plan?.scope}
+              <select data-testid='probe-scope' aria-label={t('probe.scope.label')} title={plan && t(scopeLabels[plan.scope])} value={plan?.scope}
                 disabled={!!running}
                 onChange={event => { setScope(event.target.value as ProbeScope); setVideoConsent(''); setMore(false); }}>
                 {plans.map(candidate => (

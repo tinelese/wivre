@@ -33,7 +33,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta31
+  ghcr.io/tinelese/wivre:1.0.0-beta32
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 
@@ -44,7 +44,7 @@ If the status is `starting`, wait a few seconds and repeat the last command. Whe
 If the host cannot reach GHCR, download `compose.yaml`, `SHA256SUMS` and the matching container archive from the [same release](https://github.com/tinelese/wivre/releases). Verify the archive and Compose file before transferring them. Replace `ARCH` with `amd64` or `arm64` for the Docker host. For a fresh SQLite deployment, run these commands in the directory containing both files.
 
 ```sh
-docker load -i wivre-container-1.0.0-beta31-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta32-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -67,7 +67,7 @@ Set `WIVRE_SERVER_BASE_PATH=/studio` for a deployment under `/studio`. Keep the 
 ## Pin and upgrade
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta31
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta32
 ```
 
 In the Compose project’s `.env` file, set `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`. Replace `DIGEST` with the entire top-level `Digest`, including `sha256:` once. Back up the instance. In the same Compose project, pull and recreate the gateway, then check owner login, models and one historical request. Keep the previous digest with the pre-upgrade snapshot. See [Backup and recovery](operations.md).

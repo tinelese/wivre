@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { CHANNEL_CONFIGS } from '../data/config_channels';
-import { displayEndpointBase, displayEndpointPath, endpointInventory, type EndpointRow } from '../data/endpoint-inventory';
+import { displayEndpointBase, endpointPathHint, endpointInventory, type EndpointRow } from '../data/endpoint-inventory';
 import type { Channel } from '../data/schema';
 import './endpoint-inventory.css';
 
@@ -33,6 +33,7 @@ export function EndpointInventory({ channel, rows = endpointInventory(channel), 
         const primary = source === 'realtime' || !inactive && !dedicated && apiFormat === primaryFormat;
         const label = apiFormat === 'openai/search' ? t('channels.standaloneTools.search')
           : t('channels.dialogs.fields.apiFormat.formats.' + apiFormat, { defaultValue: apiFormat });
+        const path = endpointPathHint(channel, endpoint);
         const action = actions?.(row);
         return (
           <div key={apiFormat} className='endpoint-entry' data-source={source} data-format={apiFormat} data-inactive={inactive}>
@@ -47,7 +48,7 @@ export function EndpointInventory({ channel, rows = endpointInventory(channel), 
             </div>
             <div className='endpoint-route'>
               {endpoint.baseURL && <code>{displayEndpointBase(endpoint.baseURL)}</code>}
-              {endpoint.path ? <code>{displayEndpointPath(endpoint.path)}</code> : <span>{t('channels.endpoints.inventory.defaultPath')}</span>}
+              {path ? <code>{path}</code> : <span>{t('channels.endpoints.inventory.defaultPath')}</span>}
               {endpoint.handshakeTimeoutMs != null && <span>{endpoint.handshakeTimeoutMs} ms</span>}
             </div>
             {action && <div className='endpoint-actions'>{action}</div>}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { displayEndpointBase, displayEndpointPath, endpointInventory } from './endpoint-inventory.ts';
+import { displayEndpointBase, displayEndpointPath, endpointInventory, endpointPathHint } from './endpoint-inventory.ts';
 
 test('all built-in tools and protocols survive the merge, with each override occupying one row', () => {
   const formats = ['openai/chat_completions', 'openai/embeddings', 'openai/image_generation', 'openai/image_edit',
@@ -40,4 +40,14 @@ test('endpoint projections hide URL credentials and query values while preservin
   assert.equal(displayEndpointBase('invalid'), '…');
   assert.equal(displayEndpointPath('/v1/speech?key=example'), '/v1/speech…');
   assert.equal(displayEndpointPath('//user:secret@example.test'), '…');
+});
+
+test('path hints use the configured route first and leave custom and raw provider routes unresolved', () => {
+  const channel = { type: 'openai_responses', baseURL: 'https://gateway.example/v1' };
+  const search = { apiFormat: 'openai/search' };
+  assert.equal(endpointPathHint(channel, search), '/alpha/search');
+  assert.equal(endpointPathHint(channel, { apiFormat: 'openai/responses-ws' }), '/responses');
+  assert.equal(endpointPathHint(channel, { ...search, path: '/custom?key=example' }), '/custom…');
+  assert.equal(endpointPathHint(channel, { ...search, baseURL: 'https://gateway.example/special##' }), '');
+  assert.equal(endpointPathHint({ ...channel, type: 'codex' }, search), '');
 });

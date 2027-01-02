@@ -73,7 +73,7 @@ wivre version --check --json
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta31` | `.\deploy\install.ps1 v1.0.0-beta31` |
+| `bash ./deploy/install.sh v1.0.0-beta32` | `.\deploy\install.ps1 v1.0.0-beta32` |
 
 오프라인에서는 CLI 원본 압축 파일과 해당 릴리스의 `SHA256SUMS`가 있는 폴더로 `WIVRE_ARTIFACT_DIR`을 지정하고 버전을 명시하세요. 같은 디렉터리의 `start`, `stop`, `restart`를 사용하세요. `upgrade` 전에 인스턴스를 중지하고 [백업](operations.md)하세요. 모든 단계에서 같은 경로 변수를 유지하세요.
 

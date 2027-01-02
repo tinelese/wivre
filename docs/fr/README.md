@@ -3,7 +3,7 @@
 <p align="center"><strong>Une passerelle IA auto-hébergée pour les clients OpenAI, Anthropic et Gemini.</strong><br>Répartissez les requêtes entre fournisseurs, suivez chaque tentative et consultez les coûts par projet.</p>
 
 <p align="center" class="languages"><a href="../../README.md" lang="en">English</a> · <a href="../zh/README.md" lang="zh-CN">简体中文</a> · <a href="../ja/README.md" lang="ja">日本語</a> · <a href="../ko/README.md" lang="ko">한국어</a> · <a href="../es/README.md" lang="es">Español</a> · <a href="../zh-TW/README.md" lang="zh-TW">繁體中文</a> · <a href="README.md" lang="fr" aria-current="true"><strong>Français</strong></a> · <a href="../ru/README.md" lang="ru">Русский</a></p>
-<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31"><strong>Télécharger la Beta 31</strong></a> &nbsp;·&nbsp; <a href="index.md">Guide</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/fr/README.md">Extensions</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=07-fr-FR.yml">Signaler un problème</a></p>
+<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32"><strong>Télécharger la Beta 32</strong></a> &nbsp;·&nbsp; <a href="index.md">Guide</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/fr/README.md">Extensions</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=07-fr-FR.yml">Signaler un problème</a></p>
 
 <p align="center">
   <picture>
@@ -14,15 +14,15 @@
 
 ## Installer Wivre
 
-**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-setup-1.0.0-beta31-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-linux-amd64.tar.gz) · [APK Android](install.md) · [CLI](cli.md)**
+**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-desktop-setup-1.0.0-beta32-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-desktop-1.0.0-beta32-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-desktop-1.0.0-beta32-linux-amd64.tar.gz) · [APK Android](install.md) · [CLI](cli.md)**
 
-[Tous les fichiers](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [Installation](install.md) · [Manuel hors ligne](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
+[Tous les fichiers](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32) · [Installation](install.md) · [Manuel hors ligne](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-manual-1.0.0-beta32.zip)
 
 > Vérifiez les fichiers avec le `SHA256SUMS` de la même version. Les applications de bureau et la CLI ne sont pas signées. La version macOS n’est pas notariée et Android utilise une signature de distribution depuis la bêta 32. Exportez les données de l’ancienne application de débogage. [Sauvegardez vos données](operations.md) avant la mise à jour.
 
 ## Démarrer avec Docker Compose
 
-Enregistrez [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/compose.yaml) dans un dossier vide et exécutez ces commandes depuis ce dossier.
+Enregistrez [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/compose.yaml) dans un dossier vide et exécutez ces commandes depuis ce dossier.
 
 ```sh
 docker compose up -d --wait

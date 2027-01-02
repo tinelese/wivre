@@ -85,3 +85,43 @@ def exercise_backup(device):
         if device.matches(device.ui(), "个人网关"):
             return
     raise RuntimeError("Back did not return to the same local gateway")
+
+
+def exercise_request_export(device, model):
+    """Only read back the synthetic request body. Keep it out of reports."""
+    assert device.package == DEBUG_PACKAGE and device.device.startswith("emulator-") and device.sdk == "35"
+    folder = "/sdcard/Download"
+
+    def files():
+        return [entry for entry in device.shell("ls", "-1", folder).splitlines()
+                if re.fullmatch(r"wivre-request-[0-9]+\.json", entry)]
+
+    assert not files()
+    device.click(device.wait_for("请求"), "请求")
+    data = device.wait_for(model, attempts=12)
+    device.click(data, model)
+    device.wait_for("Test from an emulator")
+    device.screenshot("request-preview")
+    device.click(device.wait_for("下载"), "下载")
+    picker = device.wait_for_system_text("wivre-request-")
+    device.tap(next(n for n in picker if n.get("resource-id", "").endswith(":id/button1")
+                    or n.get("text", "").lower() in ("save", "保存")))
+    for _ in range(30):
+        time.sleep(.5)
+        names = files()
+        if len(names) == 1:
+            raw = device.shell("cat", folder + "/" + names[0])
+            if raw.strip().endswith("}"):
+                break
+    else:
+        raise RuntimeError("No complete request log was written")
+    record = json.loads(raw)
+    assert record["model"] == model and record["messages"] == [{"role": "user", "content": "Test from an emulator"}]
+    assert "headers" not in record and "Bearer " not in raw
+    device.pass_check("Saved the synthetic request body via DocumentsUI and read it back")
+    for _ in range(4):
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+        if device.matches(device.ui(), "个人网关"):
+            return
+    raise RuntimeError("Could not return from the request viewer to the local workspace")

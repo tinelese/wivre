@@ -8,7 +8,7 @@
 
 ## 选哪个包
 
-**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta31-amd64.exe` 为当前用户安装。便携版只需解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，运行其中唯一的 `Wivre.exe`。图标已内嵌。
+**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta32-amd64.exe` 为当前用户安装。便携版只需解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，运行其中唯一的 `Wivre.exe`。图标已内嵌。
 
 点击**浏览**打开 Windows 原生目录选择器。选择父目录后，安装器会补上一个 `Wivre` 子目录。若已选中同名目录，则沿用原路径。取消选择会保留输入框中的内容。
 
@@ -18,7 +18,7 @@
 
 **Linux x64** · 用系统包管理器安装桌面版 `.deb` 或 `.rpm`，也可以解压 `wivre-desktop` 压缩包。通过应用菜单或 `wivre-desktop` 命令启动。
 
-**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `release.apk`。 从 Beta 32 起，正式包名固定为 `io.github.tinelese.wivre`。先在旧调试版导出备份，停止旧网关，再到 Wivre 恢复。确认数据完整后再卸载旧版。 [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
+**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `release.apk`。从 Beta 32 起，正式包名固定为 `io.github.tinelese.wivre`。先在旧调试版导出备份，停止旧网关，再到 Wivre 恢复。确认数据完整后再卸载旧版。[Android APK](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32)
 
 ## 核对下载文件
 
@@ -30,7 +30,7 @@
 | macOS | `shasum -a 256 'FILE'` |
 | Linux | `sha256sum 'FILE'` |
 
-**Beta 签名状态** · 桌面安装包与 CLI 压缩包未使用正式发行证书签名，macOS 版本未经过 Apple 公证。 Android 发行包使用固定签名证书。校验不符时请停止安装。
+**Beta 签名状态** · 桌面安装包与 CLI 压缩包未使用正式发行证书签名，macOS 版本未经过 Apple 公证。Android 发行包使用固定签名证书。校验不符时请停止安装。
 
 ## 本机和远程网关
 

@@ -8,7 +8,7 @@
 
 ## パッケージを選ぶ
 
-**Windows x64** · `wivre-desktop-setup-1.0.0-beta31-amd64.exe` を実行すると現在のユーザー用にインストールされます。ポータブル版は末尾が `windows-amd64-portable.zip` のファイルから唯一の `Wivre.exe` を展開して起動します。アイコンは組み込み済みです。
+**Windows x64** · `wivre-desktop-setup-1.0.0-beta32-amd64.exe` を実行すると現在のユーザー用にインストールされます。ポータブル版は末尾が `windows-amd64-portable.zip` のファイルから唯一の `Wivre.exe` を展開して起動します。アイコンは組み込み済みです。
 
 **Browse** で Windows 標準のフォルダー選択画面が開きます。親フォルダーを選ぶと末尾に `Wivre` が追加されます。同名のフォルダーを選んだ場合はそのまま使います。キャンセルすると元の入力が残ります。
 
@@ -18,7 +18,7 @@
 
 **Linux x64** · パッケージマネージャーでデスクトップ版の `.deb` または `.rpm` をインストールするか、`wivre-desktop` のアーカイブを展開します。アプリケーションメニューまたは `wivre-desktop` コマンドから起動します。
 
-**Android 7.0 以降** · 端末の ABI に合った `release.apk` を選びます。最近のスマートフォンの多くは `arm64-v8a` です。ほかに `armeabi-v7a`、`x86_64`、`x86` があります。 Beta 32 以降の署名済みパッケージ名は `io.github.tinelese.wivre` です。旧アプリでバックアップを作成し、ゲートウェイを停止して Wivre で復元します。確認するまで旧版を残してください。 [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
+**Android 7.0 以降** · 端末の ABI に合った `release.apk` を選びます。最近のスマートフォンの多くは `arm64-v8a` です。ほかに `armeabi-v7a`、`x86_64`、`x86` があります。 Beta 32 以降の署名済みパッケージ名は `io.github.tinelese.wivre` です。旧アプリでバックアップを作成し、ゲートウェイを停止して Wivre で復元します。確認するまで旧版を残してください。 [Android APK](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32)
 
 ## ダウンロードしたファイルを確認する
 

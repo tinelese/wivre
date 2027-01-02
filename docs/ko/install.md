@@ -8,7 +8,7 @@
 
 ## 패키지 선택
 
-**Windows x64** · `wivre-desktop-setup-1.0.0-beta31-amd64.exe`를 실행하여 현재 사용자에게 설치하세요. 휴대용 버전은 이름이 `windows-amd64-portable.zip`으로 끝나는 파일에서 `Wivre.exe` 하나만 압축 해제해 실행합니다. 아이콘은 내장되어 있습니다.
+**Windows x64** · `wivre-desktop-setup-1.0.0-beta32-amd64.exe`를 실행하여 현재 사용자에게 설치하세요. 휴대용 버전은 이름이 `windows-amd64-portable.zip`으로 끝나는 파일에서 `Wivre.exe` 하나만 압축 해제해 실행합니다. 아이콘은 내장되어 있습니다.
 
 **Browse**를 누르면 Windows 기본 폴더 선택 창이 열립니다. 상위 폴더를 선택하면 끝에 `Wivre`가 한 번 추가됩니다. 이미 같은 이름의 폴더를 선택했다면 그대로 사용합니다. 취소하면 원래 경로가 유지됩니다.
 
@@ -18,7 +18,7 @@
 
 **Linux x64** · 시스템 패키지 관리자로 데스크톱용 `.deb` 또는 `.rpm`을 설치하거나 `wivre-desktop` 압축 파일을 푸세요. 앱 메뉴 또는 `wivre-desktop` 명령으로 시작합니다.
 
-**Android 7.0 이상** · 기기 ABI에 맞는 `release.apk`를 설치하세요. 최근 휴대전화는 주로 `arm64-v8a`를 사용하며 `armeabi-v7a`, `x86_64`, `x86`도 제공됩니다. Beta 32부터 서명된 패키지는 `io.github.tinelese.wivre`입니다. 이전 버전에서 백업을 내보내고 게이트웨이를 중지한 후 Wivre에서 복원하세요. 확인할 때까지 이전 앱을 유지하세요. [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
+**Android 7.0 이상** · 기기 ABI에 맞는 `release.apk`를 설치하세요. 최근 휴대전화는 주로 `arm64-v8a`를 사용하며 `armeabi-v7a`, `x86_64`, `x86`도 제공됩니다. Beta 32부터 서명된 패키지는 `io.github.tinelese.wivre`입니다. 이전 버전에서 백업을 내보내고 게이트웨이를 중지한 후 Wivre에서 복원하세요. 확인할 때까지 이전 앱을 유지하세요. [Android APK](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32)
 
 ## 다운로드 확인
 

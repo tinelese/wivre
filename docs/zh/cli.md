@@ -73,7 +73,7 @@ wivre version --check --json
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta31` | `.\deploy\install.ps1 v1.0.0-beta31` |
+| `bash ./deploy/install.sh v1.0.0-beta32` | `.\deploy\install.ps1 v1.0.0-beta32` |
 
 离线时，将 `WIVRE_ARTIFACT_DIR` 指向存放 CLI 原始压缩包与同版 `SHA256SUMS` 的目录，并指定版本。同目录的 `start`、`stop`、`restart` 脚本负责管理进程。运行 `upgrade` 之前，先停止该实例并[备份](operations.md)。各步使用相同的目录变量。
 

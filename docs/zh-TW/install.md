@@ -8,7 +8,7 @@
 
 ## 選擇安裝檔
 
-**Windows x64** · 執行 `wivre-desktop-setup-1.0.0-beta31-amd64.exe` 為目前的使用者安裝。可攜版只需解壓縮檔名以 `windows-amd64-portable.zip` 結尾的壓縮檔，執行唯一的 `Wivre.exe`。圖示已內嵌。
+**Windows x64** · 執行 `wivre-desktop-setup-1.0.0-beta32-amd64.exe` 為目前的使用者安裝。可攜版只需解壓縮檔名以 `windows-amd64-portable.zip` 結尾的壓縮檔，執行唯一的 `Wivre.exe`。圖示已內嵌。
 
 按一下「**浏览**」即可開啟 Windows 內建的資料夾選擇視窗。選取上層資料夾後，安裝程式會加上 `Wivre` 子資料夾。若選取的資料夾已是同名，便直接沿用。取消選取會保留原本的路徑。
 
@@ -18,7 +18,7 @@
 
 **Linux x64** · 透過系統套件管理工具安裝桌面版 `.deb` 或 `.rpm`，或解壓縮 `wivre-desktop` 套件。從應用程式選單或以 `wivre-desktop` 指令啟動。
 
-**Android 7.0 以上** · 請安裝符合裝置 ABI 的 `release.apk`。多數新手機使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 與 `x86`。 從 Beta 32 起，正式套件名稱固定為 `io.github.tinelese.wivre`。先在舊偵錯版匯出備份並停止閘道，再於 Wivre 還原。確認後再移除舊版。 [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
+**Android 7.0 以上** · 請安裝符合裝置 ABI 的 `release.apk`。多數新手機使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 與 `x86`。 從 Beta 32 起，正式套件名稱固定為 `io.github.tinelese.wivre`。先在舊偵錯版匯出備份並停止閘道，再於 Wivre 還原。確認後再移除舊版。 [Android APK](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32)
 
 ## 驗證下載檔案
 

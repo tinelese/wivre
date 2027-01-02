@@ -33,7 +33,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta31
+  ghcr.io/tinelese/wivre:1.0.0-beta32
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 
@@ -44,7 +44,7 @@ docker inspect -f '{{.State.Health.Status}}' wivre
 如果主机无法访问 GHCR，请从[同一版发布页](https://github.com/tinelese/wivre/releases)下载 `compose.yaml`、`SHA256SUMS` 和对应的镜像压缩包。先核对压缩包和 Compose 文件的校验值，再传到目标主机。按 Docker 主机的架构把 `ARCH` 换成 `amd64` 或 `arm64`。首次部署 SQLite 时，在这两个文件所在的目录执行以下命令。
 
 ```sh
-docker load -i wivre-container-1.0.0-beta31-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta32-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -67,7 +67,7 @@ docker compose -f docker-compose.yml exec wivre wivre doctor --json
 ## 固定版本与升级
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta31
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta32
 ```
 
 在 Compose 项目的 `.env` 中设置 `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`。把 `DIGEST` 换成顶层 `Digest` 的完整值，保留一个 `sha256:` 前缀。先备份实例，在同一 Compose 项目中拉取镜像并重建网关。核对登录、模型和一条历史请求。保留旧摘要及升级前的快照，详见[备份与恢复](operations.md)。

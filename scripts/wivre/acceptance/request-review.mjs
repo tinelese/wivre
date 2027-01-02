@@ -152,6 +152,12 @@ export async function reviewCompletedRequest({ page, shot, gql, privateValues })
     await expect(messages.first()).toContainText('Hello');
     await checkLayout(drawer, 'preview ' + width, drawerRegions, drawerControls);
     await expect(drawer.getByTestId('download-request-body')).toBeInViewport({ ratio: 0.95 });
+    await expect.poll(() => drawer.locator('.wivre-peek-actions [role=tab]').evaluateAll(tabs =>
+      tabs.every(tab => {
+        const text = document.createRange();
+        text.selectNodeContents(tab);
+        return text.getClientRects().length === 1;
+      })), { message: 'Do not split request or response labels' }).toBe(true);
     await shot('request-review-preview-' + width);
     if (width === 1280) await reviewCaptionInset(page, drawer, shot);
   }
@@ -191,6 +197,14 @@ export async function reviewCompletedRequest({ page, shot, gql, privateValues })
       return title.top >= top && title.right <= innerWidth;
     }), { message: 'Request heading must clear the toolbar' }).toBe(true);
     await checkLayout(detail, 'request detail ' + width, detailRegions, detailControls);
+    if (width < 768) {
+      const toggle = detail.getByTestId('usage-breakdown');
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await toggle.click();
+      await expect(detail.locator('.wivre-detail-usage dl')).toBeVisible();
+      await toggle.click();
+      await expect(detail.locator('.wivre-detail-usage dl')).toHaveCount(0);
+    }
     await shot('request-review-detail-' + width);
     await reveal.click();
     await expect(headers).toBeVisible();

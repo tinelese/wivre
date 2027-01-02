@@ -37,7 +37,8 @@ if sdk in {"35", "37"} and not tablet:
     expected.update({"debug/lan-running.png", "debug/lan-notice.png"})
     required_steps.add("LAN default off, cancel, enable, local API with project key, local-only management, explicit disconnect")
 if sdk == "35" and not tablet:
-    expected.add("debug/device-reopened.png")
+    expected.update({"debug/device-reopened.png", "debug/request-preview.png"})
+    required_steps.add("Saved the synthetic request body via DocumentsUI and read it back")
     required_steps.add("restarted phone exposes both the workspace heading and disabled LAN action")
     expected.update(f"debug/launcher-{lang}.png" for lang in ("ko", "ja", "es", "ru", "fr"))
     required_steps.add("localized native launcher in Japanese, Korean, Spanish, Russian and French")

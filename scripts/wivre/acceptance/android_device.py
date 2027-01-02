@@ -28,7 +28,7 @@ class Device:
             )
         if variant == "release" and (
             os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
-            or os.environ.get("WIVRE_RELEASE_UPDATE") != "true"
+            or not (os.environ.get("WIVRE_RELEASE_UPDATE") == "true" or os.environ.get("WIVRE_SIGNED_RELEASE") == "true")
             or args.serial != "emulator-5554" or args.port != "5037"
         ):
             raise RuntimeError("Release rehearsals require an isolated hosted emulator")

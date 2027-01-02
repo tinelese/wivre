@@ -2,6 +2,14 @@
 
 [Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](../../.github/workflows/) · [Reproduce a check](../development/BUILDING.md) · [简体中文指南](../zh/index.md)
 
+## Beta 32
+
+[Gateway and replay tests](https://github.com/tinelese/wivre/actions/runs/53278304959) · [Windows controls](https://github.com/tinelese/wivre/actions/runs/53277694278) · [Android variants](https://github.com/tinelese/wivre/actions/runs/53277698838)
+
+Replay tests use synthetic histories, including a blank relay message before a tool call and a native checkpoint. The original provider can reject other inputs with the same generic 400 response. The LAN checks cover browser guidance, subnet restrictions and project keys. Firewall prompts and actual reachability depend on the local network.
+
+Android uses the same release identity across versions. Check the certificate fingerprint in the published build record. Older debug betas have separate storage. Keep the original until the imported backup has been checked.
+
 ## Beta 31
 
 [Editor and relay checks](https://github.com/tinelese/wivre/actions/runs/53222855487) · [Keyboard and touch controls](https://github.com/tinelese/wivre/actions/runs/53221126881) · [Windows updater processes](https://github.com/tinelese/wivre/actions/runs/53206409539) · [Plugin catalog](https://github.com/tinelese/wivre-plugins/actions/runs/53201846110)

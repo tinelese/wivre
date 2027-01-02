@@ -1,6 +1,6 @@
-"""Rehearse an Android release upgrade on one empty GitHub emulator.
+"""Exercise a distribution APK or rehearse a release upgrade on a fresh hosted emulator.
 
-Only approved unsigned packages are input. The disposable signing identity,
+For upgrade rehearsals, only verified unsigned packages are input. The disposable signing identity,
 signed APKs and app data are never distribution artifacts. The release app is
 observed through its UI and its public local metadata, without private files.
 """
@@ -226,7 +226,50 @@ def exercise(device, signed, builds):
         device.pass_check("Force-stop, manual restart and explicit stop preserved the same instance")
 
 
+def check_distribution():
+    from android_signing import verify_apk
+    from wivre_version import VERSION, VERSION_CODE
+    device = Device("release")
+    require(device.sdk == "35" and os.environ.get("GITHUB_ACTIONS") == "true", "Hosted API 35 device required")
+    verify_apk(device.apk, "x86_64")
+    device.install()
+    check_installed(device, {"versionCode": VERSION_CODE})
+    device.wait_for("Start local gateway")
+    device.screenshot("installed")
+    device.pass_check("Signed release installed without a test flag")
+    device.shell("am", "force-stop", device.package)
+    device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "zh-CN")
+    device.start()
+    with ExitStack() as stack:
+        local = LocalGateway(device, stack)
+        device.click(device.wait_for("启动本机网关"), "启动本机网关")
+        local.identity(VERSION)
+        device.click(device.wait_for("选择适合你的 Wivre 模式", attempts=20), "个人版")
+        device.click(device.wait_for("用本机身份继续"), "用本机身份继续")
+        off = "局域网访问 · 已关闭"
+        device.wait_for("个人网关", attempts=20)
+        device.wait_for(off)
+        device.screenshot("workspace")
+        device.pass_check("Release gateway version and Chinese personal workspace")
+        device.click(device.wait_for(off), off)
+        device.click(device.wait_for("开启局域网访问"), "开启局域网访问")
+        device.wait_for("复制 · http://", attempts=15)
+        device.screenshot("sharing")
+        device.click(device.wait_for("关闭局域网访问"), "关闭局域网访问")
+        device.wait_for("开启局域网访问")
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        device.wait_for(off)
+        device.pass_check("Native sharing enabled and stopped from the installed release")
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        device.click(device.wait_for("停止网关"), "停止网关")
+        local.stopped()
+        device.pass_check("Release service stopped explicitly")
+
+
 def main():
+    if os.environ.get("WIVRE_SIGNED_RELEASE") == "true":
+        check_distribution()
+        return
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("WIVRE_RELEASE_UPDATE") == "true",
             "Disposable CI emulator required")
     device = Device("release")

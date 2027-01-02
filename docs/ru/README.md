@@ -3,7 +3,7 @@
 <p align="center"><strong>Собственный шлюз для клиентов OpenAI, Anthropic и Gemini.</strong><br>Распределяйте запросы между провайдерами, отслеживайте каждую попытку и проверяйте расходы по проектам.</p>
 
 <p align="center" class="languages"><a href="../../README.md" lang="en">English</a> · <a href="../zh/README.md" lang="zh-CN">简体中文</a> · <a href="../ja/README.md" lang="ja">日本語</a> · <a href="../ko/README.md" lang="ko">한국어</a> · <a href="../es/README.md" lang="es">Español</a> · <a href="../zh-TW/README.md" lang="zh-TW">繁體中文</a> · <a href="../fr/README.md" lang="fr">Français</a> · <a href="README.md" lang="ru" aria-current="true"><strong>Русский</strong></a></p>
-<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31"><strong>Скачать Beta 31</strong></a> &nbsp;·&nbsp; <a href="index.md">Руководство</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/ru/README.md">Плагины</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=05-ru-RU.yml">Сообщить о проблеме</a></p>
+<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32"><strong>Скачать Beta 32</strong></a> &nbsp;·&nbsp; <a href="index.md">Руководство</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/ru/README.md">Плагины</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=05-ru-RU.yml">Сообщить о проблеме</a></p>
 
 <p align="center">
   <picture>
@@ -14,15 +14,15 @@
 
 ## Установка Wivre
 
-**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-setup-1.0.0-beta31-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-linux-amd64.tar.gz) · [APK для Android](install.md) · [CLI](cli.md)**
+**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-desktop-setup-1.0.0-beta32-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-desktop-1.0.0-beta32-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-desktop-1.0.0-beta32-linux-amd64.tar.gz) · [APK для Android](install.md) · [CLI](cli.md)**
 
-[Все загрузки](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [Инструкция](install.md) · [Офлайн-руководство](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
+[Все загрузки](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32) · [Инструкция](install.md) · [Офлайн-руководство](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/wivre-manual-1.0.0-beta32.zip)
 
 > Сверьте файлы с `SHA256SUMS` этой версии. Приложения для компьютера и CLI не подписаны. Версия для macOS не прошла нотарификацию, а начиная с Beta 32 Android использует подпись выпуска. Сохраните данные перед тем, как удалить отладочную версию. Перед обновлением [сделайте резервную копию](operations.md).
 
 ## Запуск через Docker Compose
 
-Сохраните [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/compose.yaml) в пустой папке и выполните в ней команды ниже.
+Сохраните [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta32/compose.yaml) в пустой папке и выполните в ней команды ниже.
 
 ```sh
 docker compose up -d --wait

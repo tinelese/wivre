@@ -8,7 +8,7 @@ Download the file for your system from [GitHub Releases](https://github.com/tine
 
 ## Choose a package
 
-**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta31-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
+**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta32-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
 
 **Browse** opens the Windows folder picker. Select a parent directory and Wivre adds a single `Wivre` subfolder. Selecting an existing folder of that name keeps the path. Cancel leaves the field unchanged.
 
@@ -18,7 +18,7 @@ Both editions use `data` beside `Wivre.exe` for the local database, logs and bro
 
 **Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
 
-**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `release.apk`. From Beta 32 the signed package is `io.github.tinelese.wivre`. Export a backup in the old debug app, stop its gateway, then restore in Wivre. Keep the original until you verify the restore. [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
+**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `release.apk`. From Beta 32 the signed package is `io.github.tinelese.wivre`. Export a backup in the old debug app, stop its gateway, then restore in Wivre. Keep the original until you verify the restore. [Android APK](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta32)
 
 ## Verify the download
 

@@ -244,3 +244,24 @@
 @container attempt (max-width: 15rem) {
   .wivre-attempt-detail .wivre-attempt-fields { grid-template-columns: minmax(0, 1fr); }
 }
+
+.wivre-usage-toggle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  width: 100%;
+  min-height: 3rem;
+  gap: .55rem;
+  font-size: .88rem;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+  border-radius: .6rem;
+}
+.wivre-usage-toggle span:nth-of-type(2) { margin-inline-start: auto; color: var(--muted-foreground); }
+.wivre-usage-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+@media (max-width: 767px) {
+  .wivre-record-overview .wivre-detail-usage { margin-top: .45rem; padding-top: .25rem; }
+  .wivre-request-report .wivre-record-overview { padding-block: .9rem .4rem; }
+  .wivre-record-overview .wivre-detail-usage:has([aria-expanded=true]) { padding-bottom: .65rem; }
+  .wivre-record-overview .wivre-detail-usage dl > div:nth-child(-n+2) dd { min-height: 0; }
+}

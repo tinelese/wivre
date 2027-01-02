@@ -4390,6 +4390,7 @@ added	-	scripts/wivre/acceptance/pack-catalog.py
 added	-	scripts/wivre/acceptance/plugin-delivery.sh
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/preview.mjs
+added	-	scripts/wivre/acceptance/provision-android.sh
 added	-	scripts/wivre/acceptance/public-files.py
 added	-	scripts/wivre/acceptance/public-install.sh
 added	-	scripts/wivre/acceptance/readability.mjs

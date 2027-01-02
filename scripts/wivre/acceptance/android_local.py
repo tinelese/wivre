@@ -221,6 +221,9 @@ def exercise(device):
         infer(key, True)
         assert calls == [False, True]
         device.pass_check("on-device channel, key, model discovery, normal and streaming inference")
+        if not tablet and device.sdk == "35":
+            from android_backup import exercise_request_export
+            exercise_request_export(device, model)
         stop(check_lan=True)
         device.click(device.wait_for(start_label), start_label)
         expect_running(True)

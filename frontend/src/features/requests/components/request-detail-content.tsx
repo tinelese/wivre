@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowDown, CircleDollarSign, Database, FileText } from 'lucide-react';
+import { AlertCircle, ArrowDown, ChevronDown, CircleDollarSign, Database, FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useGeneralSettings } from '@/features/system/data/system';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { extractNumberID } from '@/lib/utils';
 import { type Request, type RequestExecution, type UsageLog, useRequest, useRequestExecutions, useUsageLogs } from '../data';
 import { getRealtimeAuditRecordKind } from '../utils/realtime-record';
@@ -54,6 +55,9 @@ export function RequestDetailView({
 function UsageSummary({ usage }: { usage: UsageLog }) {
   const { t, i18n } = useTranslation();
   const { data: settings } = useGeneralSettings();
+  const mobile = useIsMobile();
+  const [showBreakdown, setShowBreakdown] = useState(false);
+  const expanded = !mobile || showBreakdown;
   const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
   const amount = (val: number | null | undefined) => val == null ? '—' : t('currencies.format', {
     val, currency: settings?.currencyCode ?? 'USD', locale, minimumFractionDigits: 6,
@@ -69,53 +73,64 @@ function UsageSummary({ usage }: { usage: UsageLog }) {
 
   return (
     <section className='wivre-detail-usage' aria-label={t('requests.detail.tabs.usage')}>
-      <div className='flex min-w-0 flex-wrap items-center gap-2'>
-        <Database className='text-muted-foreground size-4 shrink-0' aria-hidden />
-        <h3 className='text-sm font-medium'>{t('requests.detail.tabs.usage')}</h3>
-        <Badge variant='outline'>{t(`usageLogs.source.${usage.source}`)}</Badge>
-        {libraryPrice && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className='text-amber-700 dark:text-amber-400' tabIndex={0} role='img' aria-label={t('usageLogs.modelLibraryPriceHint')}>
-                <CircleDollarSign className='size-4' />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>{t('usageLogs.modelLibraryPriceHint')}</TooltipContent>
-          </Tooltip>
-        )}
-      </div>
-      <dl>
-        <div>
-          <dt>{t('usageLogs.columns.inputLabel')}</dt>
-          <dd>{usage.promptTokens.toLocaleString(locale)}</dd>
-          <dd>{amount(subtotal('prompt_tokens', 'decisions_input_tokens'))}</dd>
-        </div>
-        <div>
-          <dt>{t('usageLogs.columns.outputLabel')}</dt>
-          <dd>{usage.completionTokens.toLocaleString(locale)}</dd>
-          <dd>{amount(subtotal('completion_tokens'))}</dd>
-          {!!usage.completionReasoningTokens && <dd>{t('requests.columns.reasoning')} {usage.completionReasoningTokens.toLocaleString(locale)}</dd>}
-        </div>
-        <div>
-          <dt>{t('usageLogs.columns.promptCachedTokens')}</dt>
-          <dd>
-            {cached.toLocaleString(locale)}
-            {cached > 0 && usage.promptTokens > 0 && <small>{t('requests.columns.cacheHitRate', { rate: rate(cached) })}</small>}
-          </dd>
-          <dd>{amount(subtotal('prompt_cached_tokens', 'prompt_write_cached_tokens'))}</dd>
-          {written > 0 && (
-            <dd>
-              {t('requests.columns.writeCache')} {written.toLocaleString(locale)}
-              {usage.promptTokens > 0 && <span>{t('requests.columns.writeCacheRate', { rate: rate(written) })}</span>}
-            </dd>
+      {mobile && (
+        <button type='button' className='wivre-usage-toggle' data-testid='usage-breakdown'
+          aria-expanded={showBreakdown} onClick={() => setShowBreakdown(!showBreakdown)}>
+          <Database className='size-4 shrink-0' aria-hidden />
+          <span>{t('requests.columns.tokens')} {usage.totalTokens.toLocaleString(locale)}</span>
+          <span>{usage.totalCost == null ? t('usageCost.noPrice') : amount(usage.totalCost)}</span>
+          <ChevronDown className='size-4 shrink-0' aria-hidden />
+        </button>
+      )}
+      {expanded && <>
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+          <Database className='text-muted-foreground size-4 shrink-0' aria-hidden />
+          <h3 className='text-sm font-medium'>{t('requests.detail.tabs.usage')}</h3>
+          <Badge variant='outline'>{t(`usageLogs.source.${usage.source}`)}</Badge>
+          {libraryPrice && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className='text-amber-700 dark:text-amber-400' tabIndex={0} role='img' aria-label={t('usageLogs.modelLibraryPriceHint')}>
+                  <CircleDollarSign className='size-4' />
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>{t('usageLogs.modelLibraryPriceHint')}</TooltipContent>
+            </Tooltip>
           )}
         </div>
-        <div>
-          <dt>{t('usageLogs.columns.totalTokens')}</dt>
-          <dd>{usage.totalTokens.toLocaleString(locale)}</dd>
-          <dd>{usage.totalCost == null ? t('usageCost.noPrice') : amount(usage.totalCost)}</dd>
-        </div>
-      </dl>
+        <dl>
+          <div>
+            <dt>{t('usageLogs.columns.inputLabel')}</dt>
+            <dd>{usage.promptTokens.toLocaleString(locale)}</dd>
+            <dd>{amount(subtotal('prompt_tokens', 'decisions_input_tokens'))}</dd>
+          </div>
+          <div>
+            <dt>{t('usageLogs.columns.outputLabel')}</dt>
+            <dd>{usage.completionTokens.toLocaleString(locale)}</dd>
+            <dd>{amount(subtotal('completion_tokens'))}</dd>
+            {!!usage.completionReasoningTokens && <dd>{t('requests.columns.reasoning')} {usage.completionReasoningTokens.toLocaleString(locale)}</dd>}
+          </div>
+          <div>
+            <dt>{t('usageLogs.columns.promptCachedTokens')}</dt>
+            <dd>
+              {cached.toLocaleString(locale)}
+              {cached > 0 && usage.promptTokens > 0 && <small>{t('requests.columns.cacheHitRate', { rate: rate(cached) })}</small>}
+            </dd>
+            <dd>{amount(subtotal('prompt_cached_tokens', 'prompt_write_cached_tokens'))}</dd>
+            {written > 0 && (
+              <dd>
+                {t('requests.columns.writeCache')} {written.toLocaleString(locale)}
+                {usage.promptTokens > 0 && <span>{t('requests.columns.writeCacheRate', { rate: rate(written) })}</span>}
+              </dd>
+            )}
+          </div>
+          <div>
+            <dt>{t('usageLogs.columns.totalTokens')}</dt>
+            <dd>{usage.totalTokens.toLocaleString(locale)}</dd>
+            <dd>{usage.totalCost == null ? t('usageCost.noPrice') : amount(usage.totalCost)}</dd>
+          </div>
+        </dl>
+      </>}
     </section>
   );
 }

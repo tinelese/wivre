@@ -1977,6 +1977,9 @@ try {
       await firstChoice.click();
       await expect(firstChoice).toBeChecked();
       await shot('navigation-preferences');
+      // Leave subsequent captures on the default sidebar after testing a saved override.
+      await page.locator('.nav-chosen > div > button').click();
+      await expect(page.locator('.wivre-shortcuts nav [data-destination]').first()).toHaveAttribute('data-destination', '/');
       let sends = 0;
       const recordChat = (request) => { if (request.url().endsWith('/admin/playground/chat')) sends++; };
       page.on('request', recordChat);
