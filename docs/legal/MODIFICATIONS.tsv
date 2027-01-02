@@ -1229,6 +1229,7 @@ edited	frontend/src/features/auth/sign-up/components/sign-up-form.tsx	frontend/s
 edited	frontend/src/features/auth/sign-up/index.tsx	frontend/src/features/auth/sign-up/index.tsx
 added	-	frontend/src/features/channels/components/automatic-price-list.tsx
 edited	frontend/src/features/channels/components/channel-api-key-strategy.tsx	frontend/src/features/channels/components/channel-api-key-strategy.tsx
+added	-	frontend/src/features/channels/components/channel-backup-review.tsx
 added	-	frontend/src/features/channels/components/channel-editor-extras.css
 added	-	frontend/src/features/channels/components/channel-editor-extras.tsx
 added	-	frontend/src/features/channels/components/channel-editor-limits.css
@@ -1296,6 +1297,8 @@ added	-	frontend/src/features/channels/data/channel-import.ts
 added	-	frontend/src/features/channels/data/channel-key-edits.test.mjs
 added	-	frontend/src/features/channels/data/channel-key-edits.ts
 added	-	frontend/src/features/channels/data/channel-price-quote.ts
+added	-	frontend/src/features/channels/data/channel-snapshot.test.mjs
+added	-	frontend/src/features/channels/data/channel-snapshot.ts
 added	-	frontend/src/features/channels/data/channel-tools.test.mjs
 added	-	frontend/src/features/channels/data/channel-tools.ts
 edited	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs
@@ -2407,6 +2410,7 @@ edited	internal/server/backup/restore.go	internal/server/backup/restore.go
 edited	internal/server/backup/restore_realtime_test.go	internal/server/backup/restore_realtime_test.go
 edited	internal/server/backup/restore_test.go	internal/server/backup/restore_test.go
 edited	internal/server/backup/restore_vertex_test.go	internal/server/backup/restore_vertex_test.go
+added	-	internal/server/backup/restore_whole_channel_test.go
 edited	internal/server/backup/service.go	internal/server/backup/service.go
 edited	internal/server/backup/service_test.go	internal/server/backup/service_test.go
 edited	internal/server/backup/types.go	internal/server/backup/types.go

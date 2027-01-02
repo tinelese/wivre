@@ -29,6 +29,8 @@ import {
   type ImportRow,
 } from '../data/channel-import';
 import { useAllChannelNames } from '../data/channels';
+import { channelSnapshot, backupMaxBytes } from '../data/channel-snapshot';
+import { ChannelBackupReview } from './channel-backup-review';
 import { ChannelTransfer, readEnvelope } from './channel-transfer';
 
 interface ChannelsBulkImportDialogProps {
@@ -68,6 +70,8 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
   const [format, setFormat] = useState<ChannelImportFormat>('wivchannels');
   const [source, setSource] = useState<string | File>('');
   const [reveal, setReveal] = useState(false);
+  const { isOwner } = usePermissions();
+  const [snapshot, setSnapshot] = useState<ReturnType<typeof channelSnapshot>>();
   const [transfer, setTransfer] = useState<ReturnType<typeof readEnvelope>>();
   const [preview, setPreview] = useState<ChannelPreview>();
   const [busy, setBusy] = useState<'reading' | 'checking' | 'writing'>();
@@ -97,7 +101,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
     }
   };
 
-  const freshIssues = async (rows: ImportRow[]): Promise<ImportIssue[]> => {
+  const freshIssues = async (rows: Pick<ImportRow, 'line' | 'name'>[]): Promise<ImportIssue[]> => {
     // Include archived channels and bypass the normal five-minute names cache.
     try {
       const result = await refetch();
@@ -113,6 +117,30 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
     setReveal(false);
     setBusy('reading');
     try {
+      if (format === 'wivchannels' && typeof source !== 'string' && source.name.toLowerCase().endsWith('.json')) {
+        if (!isOwner || !window.isSecureContext) {
+          toast.error(t(!isOwner ? 'channels.transfer.owner' : 'channels.transfer.secure'));
+          return;
+        }
+        if (source.size > backupMaxBytes) {
+          toast.error(t('channels.backup.invalid'));
+          return;
+        }
+        try {
+          const parsed = channelSnapshot(new TextDecoder('utf-8', { fatal: true }).decode(await source.arrayBuffer()));
+          if (session.current?.signal.aborted) return;
+          const issues = await freshIssues(parsed.rows);
+          if (session.current?.signal.aborted) return;
+          if (issues.length) setPreview({ rows: [], issues });
+          else {
+            setSource('');
+            setSnapshot(parsed);
+          }
+        } catch {
+          toast.error(t('channels.backup.invalid'));
+        }
+        return;
+      }
       const raw = typeof source === 'string' ? source : await readChannelFile(source, format);
       if (typeof raw !== 'string') {
         setPreview({ rows: [], issues: [raw] });
@@ -191,6 +219,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
     }
   };
 
+  if (snapshot) return <ChannelBackupReview snapshot={snapshot} onBack={() => setSnapshot(undefined)} onClose={onClose} />;
   if (transfer) return <ChannelTransfer file={transfer} onClose={onClose} onBack={() => setTransfer(undefined)} />;
 
   const writing = busy === 'writing';
@@ -213,6 +242,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
           </Alert>
         ) : preview ? (
           <Review
+            configOnly={format === 'wivchannels'}
             preview={preview}
             writing={!!busy}
             invalidKey={invalidKey}
@@ -241,7 +271,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
                       }
                     }}
                   >
-                    {option === 'wivchannels' ? 'Wivre · .wivchannels' : 'CSV'}
+                    {option === 'wivchannels' ? (isOwner && !pasteOnly ? 'Wivre · .wivchannels / .json' : 'Wivre · .wivchannels') : 'CSV'}
                   </Button>
                 ))}
               </div>
@@ -259,7 +289,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
               </Button>
             </div>
             <div className='space-y-1'>
-              <p>{format === 'wivchannels' ? t('channels.import.wivreHint') : t('channels.import.csvHint')}</p>
+              <p>{format === 'wivchannels' ? (isOwner && !pasteOnly ? t('channels.backup.hint') : t('channels.import.wivreHint')) : t('channels.import.csvHint')}</p>
               <details className='text-muted-foreground'>
                 <summary className='cursor-pointer py-1'>{t('channels.dialogs.bulkImport.formatTitle')}</summary>
                 <pre className='bg-muted mt-1 rounded-md p-3 text-xs leading-relaxed whitespace-pre-wrap'>
@@ -271,7 +301,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
               <input
                 ref={fileInput}
                 type='file'
-                accept={'.' + format}
+                accept={format === 'wivchannels' && isOwner ? '.wivchannels,.json' : '.' + format}
                 hidden
                 data-testid='channel-import-file'
                 aria-label={t('channels.import.choose')}
@@ -297,7 +327,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
                   <Upload aria-hidden='true' /> {t('channels.import.choose')}
                 </Button>
               )}
-              <span className='text-muted-foreground text-xs'>{t('channels.import.limits')}</span>
+              <span className='text-muted-foreground text-xs'>{format === 'wivchannels' && isOwner && !pasteOnly && 'JSON ≤ 32 MiB · '}{t('channels.import.limits')}</span>
             </div>
             {typeof source === 'string' ? (
               <div className='space-y-2'>
@@ -379,7 +409,8 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
 
 const pageSize = 20;
 
-function Review({ preview, invalidKey, writing, onChange }: {
+function Review({ preview, invalidKey, writing, onChange, configOnly }: {
+  configOnly: boolean;
   preview: ChannelPreview;
   invalidKey?: ImportRow;
   writing: boolean;
@@ -431,7 +462,7 @@ function Review({ preview, invalidKey, writing, onChange }: {
             </AlertDescription>
           </Alert>
         ) : (
-          <p className='text-muted-foreground'>{t('channels.import.checkDestination')}</p>
+          <p className='text-muted-foreground'>{configOnly ? t('channels.backup.noCredentials') : t('channels.import.checkDestination')}</p>
         )}
         {rows.slice(offset, last).map(row => (
           <article key={row.line} className='min-w-0 space-y-2 rounded-lg border p-3' data-testid={'channel-import-row-' + row.line}>

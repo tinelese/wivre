@@ -728,7 +728,7 @@ func (svc *BackupService) restoreChannels(ctx context.Context, db *ent.Client, c
 		if existing != nil {
 			kind = existing.Type // Overwrite preserves the existing channel's provider.
 		}
-		settings, endpoints, migrated, err := biz.ConvertLegacyChannelRealtime(kind, chData.Settings, chData.Endpoints)
+		settings, endpoints, _, err := biz.ConvertLegacyChannelRealtime(kind, chData.Settings, chData.Endpoints)
 		if err != nil {
 			return fmt.Errorf("invalid restored legacy Realtime configuration: %w", err)
 		}
@@ -737,16 +737,27 @@ func (svc *BackupService) restoreChannels(ctx context.Context, db *ent.Client, c
 				return fmt.Errorf("invalid restored channel Realtime configuration: %w", err)
 			}
 		}
-		if migrated {
-			if err := biz.ValidateEndpoints(endpoints, chData.BaseURL); err != nil {
-				return fmt.Errorf("invalid restored channel endpoints: %w", err)
-			}
+		if err := biz.ValidateEndpoints(endpoints, chData.BaseURL); err != nil {
+			return fmt.Errorf("invalid restored channel endpoints: %w", err)
+		}
+		if err := biz.ValidateModelProtocols(settings, kind, endpoints); err != nil {
+			return fmt.Errorf("invalid restored channel model protocols: %w", err)
 		}
 
 		credentials := chData.Credentials
-		if credentials.APIKey == "" && len(credentials.APIKeys) == 0 && credentials.OAuth == nil &&
-			len(credentials.VertexAPIKeys) == 0 && len(credentials.VertexServiceAccounts) == 0 {
-			continue
+		status := chData.Status
+		if len(credentials.GetAllCredentialRefs()) == 0 && credentials.GCP == nil {
+			// Keep drafts and archives, but never replace working credentials
+			// with an empty record or activate an incomplete import.
+			if existing != nil && opts.ChannelConflictStrategy == ConflictStrategyOverwrite && (len(existing.Credentials.GetAllCredentialRefs()) > 0 || existing.Credentials.GCP != nil) {
+				return fmt.Errorf("cannot replace channel credentials with an empty backup")
+			}
+			if status == channel.StatusEnabled {
+				status = channel.StatusDisabled
+			}
+		}
+		if endpoints == nil {
+			endpoints = []objects.ChannelEndpoint{}
 		}
 
 		var baseURL *string
@@ -767,7 +778,7 @@ func (svc *BackupService) restoreChannels(ctx context.Context, db *ent.Client, c
 			case ConflictStrategyOverwrite:
 				update := db.Channel.UpdateOneID(existing.ID).
 					SetNillableBaseURL(baseURL).
-					SetStatus(chData.Status).
+					SetStatus(status).
 					SetCredentials(credentials).
 					SetSupportedModels(chData.SupportedModels).
 					SetNillableAutoSyncSupportedModels(lo.ToPtr(chData.AutoSyncSupportedModels)).
@@ -778,8 +789,27 @@ func (svc *BackupService) restoreChannels(ctx context.Context, db *ent.Client, c
 					SetSettings(settings).
 					SetOrderingWeight(chData.OrderingWeight)
 
-				if migrated {
-					update.SetEndpoints(endpoints)
+				update.SetEndpoints(endpoints).SetPolicies(chData.Policies)
+				if chData.DisabledAPIKeys != nil {
+					update.SetDisabledAPIKeys(chData.DisabledAPIKeys)
+				}
+				if baseURL == nil {
+					update.ClearBaseURL()
+				}
+				if chData.AutoDisabledAt == nil {
+					update.ClearAutoDisabledAt()
+				} else {
+					update.SetAutoDisabledAt(*chData.AutoDisabledAt)
+				}
+				if chData.AutoDisableExpiresAt == nil {
+					update.ClearAutoDisableExpiresAt()
+				} else {
+					update.SetAutoDisableExpiresAt(*chData.AutoDisableExpiresAt)
+				}
+				if chData.ErrorMessage == nil {
+					update.ClearErrorMessage()
+				} else {
+					update.SetErrorMessage(*chData.ErrorMessage)
 				}
 
 				if chData.Remark != nil {
@@ -801,7 +831,7 @@ func (svc *BackupService) restoreChannels(ctx context.Context, db *ent.Client, c
 				SetName(chData.Name).
 				SetType(chData.Type).
 				SetNillableBaseURL(baseURL).
-				SetStatus(chData.Status).
+				SetStatus(status).
 				SetCredentials(credentials).
 				SetSupportedModels(chData.SupportedModels).
 				SetNillableAutoSyncSupportedModels(lo.ToPtr(chData.AutoSyncSupportedModels)).
@@ -812,8 +842,12 @@ func (svc *BackupService) restoreChannels(ctx context.Context, db *ent.Client, c
 				SetSettings(settings).
 				SetOrderingWeight(chData.OrderingWeight)
 
-			if migrated {
-				create.SetEndpoints(endpoints)
+			create.SetEndpoints(endpoints).SetPolicies(chData.Policies).
+				SetNillableAutoDisabledAt(chData.AutoDisabledAt).
+				SetNillableAutoDisableExpiresAt(chData.AutoDisableExpiresAt).
+				SetNillableErrorMessage(chData.ErrorMessage)
+			if chData.DisabledAPIKeys != nil {
+				create.SetDisabledAPIKeys(chData.DisabledAPIKeys)
 			}
 
 			if chData.Remark != nil {

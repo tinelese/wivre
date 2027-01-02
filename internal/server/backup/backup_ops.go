@@ -18,6 +18,7 @@ import (
 	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/ent/system"
 	"github.com/tinelese/wivre/internal/ent/usagelog"
+	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/internal/server/biz"
 )
 
@@ -191,8 +192,9 @@ func (svc *BackupService) streamChannels(ctx context.Context, o *objWriter, opts
 		},
 		func(ch *ent.Channel) ([]byte, bool, error) {
 			b, err := json.Marshal(&BackupChannel{
-				Channel:     *ch,
-				Credentials: ch.Credentials,
+				Channel:         *ch,
+				Credentials:     ch.Credentials,
+				DisabledAPIKeys: append([]objects.DisabledAPIKey{}, ch.DisabledAPIKeys...),
 			})
 			return b, true, err
 		},

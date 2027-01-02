@@ -1443,37 +1443,39 @@ export function useBackup() {
   });
 }
 
+export async function restoreBackupFile({ file, input }: { file: File; input: RestoreOptionsInput }) {
+  const formData = new FormData();
+  formData.append(
+    'operations',
+    JSON.stringify({
+      query: RESTORE_MUTATION,
+      variables: { file: null, input },
+    })
+  );
+  formData.append('map', JSON.stringify({ '0': ['variables.file'] }));
+  formData.append('0', file);
+
+  const token = getTokenFromStorage();
+  const response = await fetch(GRAPHQL_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: token ? `Bearer ${token}` : '',
+    },
+    body: formData,
+  });
+
+  const result = await response.json();
+  if (result.errors) {
+    throw new Error(result.errors[0].message);
+  }
+  return result.data.restore as RestorePayload;
+}
+
 export function useRestore() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ file, input }: { file: File; input: RestoreOptionsInput }) => {
-      const formData = new FormData();
-      formData.append(
-        'operations',
-        JSON.stringify({
-          query: RESTORE_MUTATION,
-          variables: { file: null, input },
-        })
-      );
-      formData.append('map', JSON.stringify({ '0': ['variables.file'] }));
-      formData.append('0', file);
-
-      const token = getTokenFromStorage();
-      const response = await fetch(GRAPHQL_ENDPOINT, {
-        method: 'POST',
-        headers: {
-          Authorization: token ? `Bearer ${token}` : '',
-        },
-        body: formData,
-      });
-
-      const result = await response.json();
-      if (result.errors) {
-        throw new Error(result.errors[0].message);
-      }
-      return result.data.restore as RestorePayload;
-    },
+    mutationFn: restoreBackupFile,
     onSuccess: (data) => {
       if (data.success) {
         queryClient.invalidateQueries();

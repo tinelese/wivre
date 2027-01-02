@@ -253,7 +253,7 @@ function normalizedName(value: string) {
   return value.trim().normalize('NFKC').toLowerCase();
 }
 
-export function existingNameIssues(rows: readonly ImportRow[], existingNames: readonly string[]): ImportIssue[] {
+export function existingNameIssues(rows: readonly Pick<ImportRow, 'line' | 'name'>[], existingNames: readonly string[]): ImportIssue[] {
   const names = new Set(existingNames.map(normalizedName));
   return rows.filter(row => names.has(normalizedName(row.name))).map(({ line }) => ({ line, reason: 'existing' }));
 }

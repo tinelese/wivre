@@ -8,6 +8,7 @@ const names = ['CI import draft', 'CI import keyed', 'CI import, CSV'];
 const transfer = JSON.parse(readFileSync(new URL('../../../internal/server/api/testdata/channel-transfer.json', import.meta.url), 'utf8'));
 const groups = ['enabled', 'disabled', 'archived'];
 const transferred = groups.map(status => 'Portable ' + status);
+const nativeNames = groups.map(status => 'Full backup ' + status);
 const key = 'import-synthetic-value';
 const csvKey = 'import-synthetic-csv';
 const read = 'query ImportedChannels($names: [String!]!) { queryChannels(input: {first: 4, where: {nameIn: $names}}) {' +
@@ -38,6 +39,7 @@ export async function exerciseChannelImport(page, base, output, gql) {
   let syntheticBatch = 0;
   let appearedAfterPreview = false;
   const capture = async route => {
+    if (route.request().headers()['content-type']?.includes('multipart/form-data')) return route.fallback();
     const { operationName, variables } = route.request().postDataJSON();
     if (appearedAfterPreview && operationName === 'QueryChannelNames') {
       appearedAfterPreview = false;
@@ -181,6 +183,31 @@ export async function exerciseChannelImport(page, base, output, gql) {
       if (status !== 'disabled') assert.equal(channel.credentials.apiKeys.length, 2);
     }
     await open();
+    const native = {
+      version: '1.4', timestamp: '2027-01-01T00:00:00Z', channels: groups.map((status, i) => ({
+        type: 'openai', name: nativeNames[i], base_url: 'https://example.invalid/v1', status,
+        default_test_model: 'fixture', supported_models: ['fixture'], credentials: { apiKeys: [key, csvKey] },
+        policies: { stream: 'forbid' }, remark: 'whole', endpoints: [{ api_format: 'openai/chat_completions', path: '/chat' }],
+      })),
+    };
+    await get('file').setInputFiles({ name: 'channels.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(native)) });
+    await get('preview').click();
+    await expect(page.getByTestId('channel-backup')).toBeVisible();
+    await expect(page.getByTestId('channel-backup').locator('input[type=password]')).toHaveCount(0);
+    await expect(page.getByTestId('backup-submit')).toBeDisabled();
+    for (const group of groups) await expect(page.getByTestId('backup-group-' + group)).toContainText('× 2');
+    await checkPrivacy();
+    await page.getByTestId('backup-confirm').check();
+    await page.getByTestId('backup-submit').click();
+    await expect(page.getByTestId('channel-backup')).toHaveCount(0, { timeout: 16000 });
+    const complete = await imported(nativeNames);
+    assert.equal(complete.length, 3);
+    for (const status of groups) {
+      const saved = complete.find(item => item.name === 'Full backup ' + status);
+      assert.equal(saved.status, status);
+      assert.equal(saved.credentials.apiKeys.length, 2);
+    }
+    await open();
     syntheticBatch = 1;
     const many = Array.from({ length: 21 }, (_, i) => ({ ...row, name: 'CI mock ' + i }));
     await get('input').fill(JSON.stringify({ ...sample, channels: many }));
@@ -195,7 +222,7 @@ export async function exerciseChannelImport(page, base, output, gql) {
     console.log('PASS channel templates, preview, duplicate protection, archived drafts, sealed transfer, status preservation, credential handling and interrupted batches');
   } finally {
     await page.unroute(base + '/admin/graphql', capture);
-    const ids = [...await imported(), ...await imported(transferred)].map(row => row.id);
+    const ids = [...await imported(), ...await imported(transferred), ...await imported(nativeNames)].map(row => row.id);
     if (ids.length) await gql('mutation($ids: [ID!]!) { bulkDeleteChannels(ids: $ids) }', { ids });
     await page.setViewportSize(original);
   }

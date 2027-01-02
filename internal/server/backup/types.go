@@ -39,6 +39,8 @@ type BackupChannel struct {
 	ent.Channel
 
 	Credentials objects.ChannelCredentials `json:"credentials"`
+	// A nil list identifies older exports which never saved individual key state.
+	DisabledAPIKeys []objects.DisabledAPIKey `json:"disabled_api_keys"`
 }
 
 type BackupModel struct {
