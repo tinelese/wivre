@@ -255,10 +255,17 @@ def check_distribution():
         device.click(device.wait_for("开启局域网访问"), "开启局域网访问")
         device.wait_for("复制 · http://", attempts=15)
         device.screenshot("sharing")
-        device.click(device.wait_for("关闭局域网访问"), "关闭局域网访问")
-        device.wait_for("开启局域网访问")
+        # Dismissing an active panel keeps the listener running. Stopping
+        # sharing instead closes it automatically and returns to Home.
         device.shell("input", "keyevent", "KEYCODE_BACK")
-        device.wait_for(off)
+        on = "局域网访问 · 已开启"
+        device.wait_for(on)
+        device.screenshot("sharing-home")
+        device.click(device.wait_for(on), on)
+        device.click(device.wait_for("关闭局域网访问"), "关闭局域网访问")
+        home = device.wait_for(off)
+        require(device.matches(home, "个人网关") and not device.matches(home, "复制 · http://"),
+                "Sharing did not return to the local workspace")
         device.pass_check("Native sharing enabled and stopped from the installed release")
         device.shell("input", "keyevent", "KEYCODE_BACK")
         device.click(device.wait_for("停止网关"), "停止网关")
