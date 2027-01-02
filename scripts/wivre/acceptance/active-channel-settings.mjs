@@ -33,9 +33,11 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
     const size = page.viewportSize();
     try {
       await page.setViewportSize({ width: 320, height: 776 });
+      await page.evaluate(() => document.fonts.ready);
       await expect(control).toBeVisible();
       await expect.poll(() => dialog.evaluate(element => {
-        const footer = element.querySelector('[data-slot=dialog-footer]');
+        const footer = [...element.querySelectorAll('[data-slot=dialog-footer]')].find(node => node.getClientRects().length);
+        if (!footer) return false;
         const box = footer.getBoundingClientRect();
         return box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 &&
           element.scrollWidth <= element.clientWidth + 1 && footer.scrollWidth <= footer.clientWidth + 1;
@@ -43,8 +45,11 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
       await expect.poll(() => control.evaluate(section => {
         const result = section.querySelector('.channel-measurement-result');
         const time = section.querySelector('time');
-        const footer = section.closest('[role=dialog]').querySelector('[data-slot=dialog-footer]');
+        const footer = [...section.closest('[role=dialog]').querySelectorAll('[data-slot=dialog-footer]')]
+          .find(node => node.getClientRects().length);
+        if (!footer) return false;
         return section.scrollWidth <= section.clientWidth + 1 && time.getBoundingClientRect().height < 30 &&
+          [...section.querySelectorAll('select')].every(select => getComputedStyle(select).whiteSpace === 'nowrap') &&
           result.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1;
       })).toBe(true);
       await page.screenshot({ path:join(dest,label + '-320.png'), animations:'disabled' });

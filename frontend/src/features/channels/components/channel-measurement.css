@@ -13,7 +13,7 @@
 }
 .channel-measurement-controls select {
   color: var(--foreground); border: 1px solid var(--input); border-radius: .625rem; background: var(--background);
-  max-width: 100%; cursor: pointer; text-overflow: ellipsis; padding-inline: .6rem;
+  max-width: 100%; white-space: nowrap; cursor: pointer; text-overflow: ellipsis; padding-inline: .6rem;
 }
 .channel-measurement-controls .channel-check-model { flex: 4 1 8rem; }
 .channel-measurement p { line-height: 1.5; font-size: .805rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
