@@ -1115,14 +1115,10 @@ public final class MainActivity extends ComponentActivity {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             WebViewCompat.setProfile(webView, profileName(instance));
         }
-        // WebView 124.0.6367.219 can duplicate large tiles in a tablet
-        // surface, even though the accessibility nodes remain correct.
-        // Keep normal GPU composition on phones and other WebView builds.
-        if (getResources().getConfiguration().smallestScreenWidthDp >= 600) {
-            android.content.pm.PackageInfo provider = WebViewCompat.getCurrentWebViewPackage(this);
-            if (provider != null && "124.0.6367.219".equals(provider.versionName)) {
-                webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
-            }
+        android.content.pm.PackageInfo provider = WebViewCompat.getCurrentWebViewPackage(this);
+        if (provider != null && MaterialPolicy.needsSoftwareWorkspace(provider.versionName,
+                Build.VERSION.SDK_INT, getResources().getConfiguration().smallestScreenWidthDp, usingDevice())) {
+            webView.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
         configureWebView(webView, instance, progress);
         column.addView(webView, new LinearLayout.LayoutParams(

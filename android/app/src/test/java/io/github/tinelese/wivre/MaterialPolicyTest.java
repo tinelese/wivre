@@ -5,6 +5,19 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public final class MaterialPolicyTest {
+    @Test public void softwareDrawingOnlyForTheAffectedWebView() {
+        String affected = "124.0.6367.219";
+        assertTrue(MaterialPolicy.needsSoftwareWorkspace(affected, 35, 411, true));
+        assertTrue(MaterialPolicy.needsSoftwareWorkspace(affected, 35, 600, false));
+        assertTrue(MaterialPolicy.needsSoftwareWorkspace(affected, 34, 800, true));
+        assertFalse(MaterialPolicy.needsSoftwareWorkspace(affected, 35, 411, false));
+        assertFalse(MaterialPolicy.needsSoftwareWorkspace(affected, 34, 411, true));
+        assertFalse(MaterialPolicy.needsSoftwareWorkspace(affected, 36, 411, true));
+        assertFalse(MaterialPolicy.needsSoftwareWorkspace(null, 35, 600, true));
+        assertFalse(MaterialPolicy.needsSoftwareWorkspace("124.0.6367.220", 35, 411, true));
+        assertFalse(MaterialPolicy.needsSoftwareWorkspace("125.0.6422.0", 35, 800, true));
+    }
+
     @Test public void largeTextUsesAnOpaqueSurface() {
         assertFalse(MaterialPolicy.prefersOpaqueText(1f));
         assertFalse(MaterialPolicy.prefersOpaqueText(1.4f));
