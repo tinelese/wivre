@@ -65,7 +65,8 @@ func (c commandLine) startServer(ctx context.Context, explicitConfig bool) error
 		}
 	}
 
-	server.Run(
+	var gateway *fx.App
+	gateway = server.NewApplication(
 		fx.StartTimeout(60*time.Second),
 		fx.StopTimeout(30*time.Second),
 		fx.WithLogger(func() fxevent.Logger {
@@ -126,6 +127,11 @@ func (c commandLine) startServer(ctx context.Context, explicitConfig bool) error
 					}); err != nil {
 						return err
 					}
+					// Fx normally activates its signal receiver only after all start
+					// hooks finish. A user can stop the process as soon as the URL
+					// appears. Arm the receiver now, after any terminal prompts, so
+					// Run also receives a signal sent during the remaining hooks.
+					_ = gateway.Wait()
 					c.showServerAddress(server.Config, prompt != nil && server.Config.Port != defaultHTTPPort)
 
 					// Run cleanup asynchronously with timeout to avoid blocking startup
@@ -168,6 +174,7 @@ func (c commandLine) startServer(ctx context.Context, explicitConfig bool) error
 			registerManagedShutdown(lc, shutdown, cfg.PidFile != "")
 		}),
 	)
+	gateway.Run()
 	return nil
 }
 

@@ -86,6 +86,7 @@ def occupied_default(folder, config):
     """Drive the unpacked CLI through a real terminal with a busy listener."""
     import pty
     import select
+    import signal
 
     terminal_env = {k: v for k, v in env.items() if k != "WIVRE_SERVER_PORT"}
     terminal_env.update(HOME=str(folder), USERPROFILE=str(folder))
@@ -99,7 +100,7 @@ def occupied_default(folder, config):
         other.bind(("127.0.0.1", 0))
         other.listen()
         taken = other.getsockname()[1]
-        for args in ([], ["serve"]):
+        for case, args in (("cancel", []), ("interrupt", []), ("serve", ["serve"])):
             master, slave = pty.openpty()
             try:
                 child = subprocess.Popen([BINARY, *args], cwd=folder, env=terminal_env,
@@ -119,7 +120,7 @@ def occupied_default(folder, config):
                         return received
 
                     assert b"8090 is already in use" in expect_line(prompt)
-                    if not args:
+                    if case == "cancel":
                         os.write(master, b"q\n")
                         expect_line(b"startup canceled")
                         assert child.wait(timeout=15) == 1
@@ -136,24 +137,36 @@ def occupied_default(folder, config):
                         os.write(master, f"{chosen}\n".encode())
                         message = expect_line(f'wivre status --url "{url}"'.encode())
                         assert b"Configuration unchanged" in message
-                        state = call("status", "--url", url, "--json")
-                        assert state["status"] == "healthy" and state["url"] == url
+                        if case == "serve":
+                            state = call("status", "--url", url, "--json")
+                            assert state["status"] == "healthy" and state["url"] == url
+                        # In the other case stop immediately when the banner is
+                        # printed, before any additional request or delay.
                 finally:
+                    start = time.monotonic()
+                    drained = 0
                     if child.poll() is None:
-                        child.terminate()
-                        try:
-                            child.wait(timeout=40)
-                        except subprocess.TimeoutExpired:
-                            child.kill()
-                            child.wait()
-                            raise
+                        if case == "interrupt":
+                            child.send_signal(signal.SIGINT)
+                        else:
+                            child.terminate()
+                        # A real terminal keeps consuming output. An unread
+                        # pseudo-terminal can block the gateway's shutdown hooks.
+                        while child.poll() is None:
+                            if time.monotonic() - start > 40:
+                                child.kill()
+                                child.wait()
+                                raise TimeoutError(f"CLI stop timed out for {case}")
+                            if select.select([master], [], [], .05)[0]:
+                                drained += len(os.read(master, 8192))
             finally:
                 os.close(master)
                 os.close(slave)
-            if args:
-                assert child.returncode == 0
+            if case != "cancel":
+                elapsed = time.monotonic() - start
+                assert child.returncode == 0, f"CLI {case} exited {child.returncode} after {elapsed:.2f}s, drained {drained} bytes"
             assert starter.read_bytes() == config
-    print("PASS interactive 8090 collision, cancel, invalid input, busy retry, temporary URL and unchanged config")
+    print("PASS interactive 8090 collision, cancel, invalid input, busy retry, immediate interrupt, temporary URL and unchanged config")
 
 
 with tempfile.TemporaryDirectory(prefix="wivre-cli-") as folder:
