@@ -185,6 +185,33 @@ def run_app(app, home, profile, *, capture=False, data_dir=None):
         stop(process)
 
 
+def verify_windows_update_resource(app, version):
+    """Check the exact Unicode resource table used by the Windows helper."""
+    import ctypes as ct
+    from ctypes import wintypes as win
+
+    info = ct.WinDLL("version.dll")
+    size = info.GetFileVersionInfoSizeW
+    size.argtypes = (win.LPCWSTR, ct.POINTER(win.DWORD))
+    size.restype = win.DWORD
+    read = info.GetFileVersionInfoW
+    read.argtypes = (win.LPCWSTR, win.DWORD, win.DWORD, win.LPVOID)
+    read.restype = win.BOOL
+    query = info.VerQueryValueW
+    query.argtypes = (win.LPVOID, win.LPCWSTR, ct.POINTER(win.LPVOID), ct.POINTER(win.UINT))
+    query.restype = win.BOOL
+    n = size(str(app), None)
+    require(0 < n <= 1 << 20, "Unexpected Windows version resource size")
+    block = ct.create_string_buffer(n)
+    require(read(str(app), 0, n, block), "Missing Windows update resource")
+    for key, expected in (("FileVersion", version), ("OriginalFilename", "Wivre.exe"),
+                          ("MyGoIdentifier", "io.github.tinelese.wivre.desktop")):
+        text, length = win.LPVOID(), win.UINT()
+        ok = query(block, r"\StringFileInfo\040904b0" + "\\" + key, ct.byref(text), ct.byref(length))
+        require(ok and text.value and length.value == len(expected) + 1
+                and ct.wstring_at(text, length.value - 1) == expected, "Wrong updater identity for " + key)
+
+
 def extract_windows_portable(kit, directory):
     directory.mkdir()
     app = directory / "Wivre.exe"
@@ -192,6 +219,9 @@ def extract_windows_portable(kit, directory):
         require(archive.namelist() == ["Wivre.exe"], "Unexpected portable files")
         with archive.open("Wivre.exe") as src, app.open("xb") as dest:
             shutil.copyfileobj(src, dest)
+    if windows_portable_data(kit):
+        verify_windows_update_resource(app, json.loads((kit / "candidate.json").read_text())["version"])
+        print("PASS Windows helper compatibility, stable filename, product identifier and file version", flush=True)
     return app
 
 

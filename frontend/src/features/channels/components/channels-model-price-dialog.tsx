@@ -1296,7 +1296,7 @@ export function ChannelsModelPriceDialog() {
           <DialogDescription className='line-clamp-2 [overflow-wrap:anywhere]'>{t('price.description', { name: currentRow?.name })}</DialogDescription>
         </DialogHeader>
 
-        <div className='flex shrink-0 flex-wrap gap-x-1 border-b' role='group' aria-label={t('price.title')}>
+        <div className='flex shrink-0 flex-wrap gap-x-1 border-b max-sm:grid max-sm:auto-cols-fr max-sm:grid-flow-col max-sm:[&_button]:min-w-0 max-sm:[&_button]:px-1 max-sm:[&_button]:py-1 max-sm:[&_button]:text-xs max-sm:[&_button]:[overflow-wrap:anywhere]' role='group' aria-label={t('price.title')}>
           {([false, true] as const).map(edit => <button type='button' key={String(edit)} aria-pressed={!billingView && custom === edit}
             data-testid={edit ? 'price-custom' : 'price-automatic'} disabled={!currentPrices} onClick={() => { setBillingView(false); setCustom(edit); }}
             className='min-h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground'>

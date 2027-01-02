@@ -6,7 +6,7 @@
 .channel-measurement header { display: flex; align-items: center; gap: .5rem; }
 .channel-measurement header svg { color: var(--primary); }
 .channel-measurement h4 { font-weight: 600; }
-.channel-measurement time { margin-inline-start: auto; font-size: .8rem; color: var(--muted-foreground); }
+.channel-measurement time { margin-inline-start: auto; flex: none; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .8rem; color: var(--muted-foreground); }
 .channel-measurement-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
 .channel-measurement-controls :is(button,select) {
   flex: 1 1 auto; min-width: 0; min-height: 2.55rem; height: auto; white-space: normal; font-size: .83rem;
@@ -28,6 +28,18 @@
   .channel-measurement-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .channel-measurement-controls :is(button, select) { width: 100%; min-height: 2.75rem; }
 }
-@container measure (max-width: 15rem) {
+@container measure (max-width: 22rem) {
+  .channel-measurement header { gap: .35rem; }
+  .channel-measurement header h4 { font-size: .82rem; overflow-wrap: anywhere; }
+  .channel-measurement-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  .channel-measurement-controls :is(button,select) { padding-inline: .4rem; font-size: .8rem; overflow-wrap: anywhere; }
+  .channel-measurement-result dl { display: grid; gap: .2rem; }
+  .channel-measurement-result dl > div {
+    display: flex; justify-content: space-between; align-items: center; min-width: 0; gap: .6rem;
+  }
+  .channel-measurement-result dt { overflow-wrap: anywhere; }
+  .channel-measurement-result dd { flex: none; font-size: .96rem; }
+}
+@container measure (max-width: 13rem) {
   .channel-measurement-controls { grid-template-columns: minmax(0, 1fr); }
 }

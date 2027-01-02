@@ -40,6 +40,13 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
         return box.left >= 0 && box.right <= innerWidth + 1 && box.bottom <= innerHeight + 1 &&
           element.scrollWidth <= element.clientWidth + 1 && footer.scrollWidth <= footer.clientWidth + 1;
       })).toBe(true);
+      await expect.poll(() => control.evaluate(section => {
+        const result = section.querySelector('.channel-measurement-result');
+        const time = section.querySelector('time');
+        const footer = section.closest('[role=dialog]').querySelector('[data-slot=dialog-footer]');
+        return section.scrollWidth <= section.clientWidth + 1 && time.getBoundingClientRect().height < 30 &&
+          result.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1;
+      })).toBe(true);
       await page.screenshot({ path:join(dest,label + '-320.png'), animations:'disabled' });
     } finally {
       await page.setViewportSize(size);
