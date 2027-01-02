@@ -37,6 +37,26 @@ env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 ```
 
+## デスクトップ版で Codex を HTTPS 接続する
+
+デスクトップ版のローカルゲートウェイを起動します。Codex 互換設定でモデルカタログの取得先を選択し、互換機能を有効にして保存します。画面のアドレスと CA パスをコピーします。既定のマウント先を使う WSL でクライアントを実行する場合は WSL パスを選んでください。
+
+次の設定を `~/.codex/config.toml` の最初のテーブルより前に追加または更新します。ポートやパスが異なる場合は、すべてのアドレスに画面の値を使います。以前の会話で `[model_providers.OpenAI]` を使用している場合は、その `base_url` も更新します。
+
+```toml
+model_provider = "openai"
+openai_base_url = "https://127.0.0.1:18443/codex"
+chatgpt_base_url = "https://127.0.0.1:18443/codex"
+cli_auth_credentials_store = "file"
+```
+
+クライアント専用の Wivre プロジェクトキーを設定します。Codex または拡張機能ホストの起動環境で次の変数を設定し、対象のプロセスを再起動します。例のパスをコピーした `wivre-ca.pem` のパスに置き換えてください。秘密鍵を含む `server.pem` はゲートウェイで保管します。デスクトップ版が起動時に証明書を管理し、システムの信頼設定は維持されます。
+
+```sh
+export CODEX_AUTHAPI_BASE_URL='https://127.0.0.1:18443/codex'
+export CODEX_CA_CERTIFICATE='/path/to/wivre-ca.pem'
+```
+
 ## Claude Code · Messages
 
 ゲートウェイのルート URL を使います。クライアントが `/v1/messages` を追加します。専用のシェルで環境変数を設定し、そこで起動します。ほかの認証方法も使う場合は [Claude Code のゲートウェイ設定](https://code.claude.com/docs/en/llm-gateway-connect)を確認してください。

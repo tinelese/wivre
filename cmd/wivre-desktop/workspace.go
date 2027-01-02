@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/transfer"
 	"github.com/egoist/mygo/ui"
 	"github.com/google/uuid"
 	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
@@ -217,6 +219,10 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 			// A capability hint only. Web content cannot pass a URL or an executable.
 			page.PreloadScript += fmt.Sprintf("if(window.top===window && location.href.startsWith(%q))window.__WIVRE_UPDATE__=true;", base)
 		}
+		if local.httpsPort > 0 {
+			hasWSLPath := wslCAPath(filepath.ToSlash(local.publicCAPath())) != ""
+			page.PreloadScript += fmt.Sprintf("if(window.top===window && location.href.startsWith(%q))window.__WIVRE_CODEX_TLS__={port:%d,wsl:%t};", base, local.httpsPort, hasWSLPath)
+		}
 		if local.canShare() {
 			page.PreloadScript += fmt.Sprintf("if(location.href.startsWith(%q))window.__WIVRE_LAN__=%t;", base, local.lanBaseURL() != "")
 		}
@@ -279,6 +285,23 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 						local.openDesktopUpdates(target == local.origin+"/device-update-beta")
 					}
 				})
+			}
+			return
+		}
+		if local != nil && (e.URL == local.origin+"/device-codex-ca" || e.URL == local.origin+"/device-codex-ca-wsl") {
+			e.PreventDefault()
+			if local.workspace == w && !local.quitting && !local.offline {
+				if value := local.caClipboardText(w.Page().URL(), e.URL, e.UserInitiated); value != "" {
+					event := "wivre:ca-copied"
+					if err := mygo.Clipboard.Write(transfer.TextData(value)); err != nil {
+						event = "wivre:ca-copy-failed"
+					}
+					page := w.Page()
+					go func() {
+						defer recoverLog("confirm CA clipboard action")
+						_, _ = page.Eval(fmt.Sprintf("window.dispatchEvent(new Event(%q))", event))
+					}()
+				}
 			}
 			return
 		}

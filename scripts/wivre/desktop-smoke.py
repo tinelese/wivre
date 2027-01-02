@@ -401,9 +401,14 @@ else:
                     cols = row.split()
                     if cols[3] == "0A" and "socket:[" + cols[9] + "]" in sockets:
                         endpoints.append(cols[1])
-            assert endpoints == ["0100007F:" + format(18090, "04X")], endpoints
-            print("PASS desktop listener restricted to 127.0.0.1:18090 and metadata v1", flush=True)
-            for f in ("config.yml", "owner.secret"):
+            assert sorted(endpoints) == ["0100007F:" + format(port, "04X") for port in (18090, 18443)], endpoints
+            ca = data / "tls" / "wivre-ca.pem"
+            assert b"PRIVATE KEY" not in ca.read_bytes()
+            context = ssl.create_default_context(cafile=str(ca))
+            with urllib.request.urlopen("https://127.0.0.1:18443/meta/wivre.json", context=context, timeout=5) as res:
+                assert json.load(res)["instanceId"] == meta["instanceId"]
+            print("PASS loopback HTTP and verified HTTPS serve the same gateway", flush=True)
+            for f in ("config.yml", "owner.secret", "tls/server.pem", "tls/wivre-ca.pem"):
                 wait_for(lambda: (data / f).is_file(), 15)
                 assert (data / f).stat().st_mode & 0o077 == 0
             print("PASS temporary profile, local HTTP and file permissions", flush=True)

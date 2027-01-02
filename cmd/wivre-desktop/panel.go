@@ -103,6 +103,7 @@ type shell struct {
 	models         modelsState
 	watch          watchState
 	lanServer      *server.Server
+	httpsPort      int
 	lanOpen        bool
 	lanDialog      *mygo.Window
 	lanWatchCancel context.CancelFunc

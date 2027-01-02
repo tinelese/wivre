@@ -120,6 +120,8 @@ moved and edited	cmd/<upstream>-desktop/account_test.go	cmd/wivre-desktop/accoun
 added	-	cmd/wivre-desktop/browser.go
 added	-	cmd/wivre-desktop/browser_acceptance_test.go
 added	-	cmd/wivre-desktop/browser_test.go
+added	-	cmd/wivre-desktop/codex_https.go
+added	-	cmd/wivre-desktop/codex_https_test.go
 moved and edited	cmd/<upstream>-desktop/data.go	cmd/wivre-desktop/data.go
 added	-	cmd/wivre-desktop/data_other.go
 added	-	cmd/wivre-desktop/data_portable.go
@@ -1512,6 +1514,8 @@ edited	frontend/src/features/system/components/tabs.tsx	frontend/src/features/sy
 added	-	frontend/src/features/system/components/use-setting-draft.ts
 edited	frontend/src/features/system/components/video-storage-settings.tsx	frontend/src/features/system/components/video-storage-settings.tsx
 edited	frontend/src/features/system/components/webhook-settings.tsx	frontend/src/features/system/components/webhook-settings.tsx
+edited	frontend/src/features/system/data/codex-compatibility.test.mjs	frontend/src/features/system/data/codex-compatibility.test.mjs
+edited	frontend/src/features/system/data/codex-compatibility.ts	frontend/src/features/system/data/codex-compatibility.ts
 edited	frontend/src/features/system/data/quotas.ts	frontend/src/features/system/data/quotas.ts
 edited	frontend/src/features/system/data/system.ts	frontend/src/features/system/data/system.ts
 edited	frontend/src/features/system/index.tsx	frontend/src/features/system/index.tsx
@@ -2196,6 +2200,8 @@ added	-	internal/objects/plugin_quota.go
 added	-	internal/objects/plugin_quota_test.go
 edited	internal/pkg/chunkbuffer/chunkbuffer.go	internal/pkg/chunkbuffer/chunkbuffer.go
 edited	internal/pkg/chunkbuffer/chunkbuffer_test.go	internal/pkg/chunkbuffer/chunkbuffer_test.go
+added	-	internal/pkg/loopbacktls/loopback.go
+added	-	internal/pkg/loopbacktls/loopback_test.go
 edited	internal/pkg/watcher/config.go	internal/pkg/watcher/config.go
 edited	internal/pkg/watcher/watcher_redis.go	internal/pkg/watcher/watcher_redis.go
 edited	internal/pkg/xcache/cache.go	internal/pkg/xcache/cache.go
@@ -2864,6 +2870,7 @@ added	-	internal/server/db/wivre_storage.go
 added	-	internal/server/db/wivre_storage_test.go
 edited	internal/server/dependencies/executors.go	internal/server/dependencies/executors.go
 edited	internal/server/dependencies/fx_module.go	internal/server/dependencies/fx_module.go
+added	-	internal/server/desktop_https_test.go
 edited	internal/server/desktop_login.go	internal/server/desktop_login.go
 edited	internal/server/desktop_login_test.go	internal/server/desktop_login_test.go
 added	-	internal/server/device_lan.go

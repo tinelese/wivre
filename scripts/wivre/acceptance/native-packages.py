@@ -7,6 +7,7 @@ import platform
 import re
 import shutil
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -137,6 +138,24 @@ def run_launcher(app, home, profile, *, data_dir=None):
         stop(process)
 
 
+def check_desktop_https(profile, instance):
+    ca = profile / "tls" / "wivre-ca.pem"
+    public = ca.read_bytes()
+    require(public.count(b"BEGIN CERTIFICATE") == 1 and b"PRIVATE KEY" not in public, "Wrong public CA file")
+    context = ssl.create_default_context(cafile=str(ca))
+    secure = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=context))
+    base = "https://127.0.0.1:18443/"
+    with secure.open(base + "meta/wivre.json", timeout=6) as response:
+        require(uuid.UUID(json.load(response)["instanceId"]) == instance, "HTTP and HTTPS gateway identity mismatch")
+    try:
+        with secure.open(base + "codex/v1/user-auth-credential/whoami", timeout=6):
+            raise AssertionError("Codex identity was available anonymously")
+    except urllib.error.HTTPError as error:
+        with error:
+            require(error.code in {401, 404}, "Unexpected Codex authentication status")
+    print("PASS managed desktop HTTPS verified with the public CA, gateway identity and Codex access rules", flush=True)
+
+
 def run_app(app, home, profile, *, capture=False, data_dir=None):
     with socket.socket() as probe:
         # The gateway can restart while its previous connections are in
@@ -179,6 +198,8 @@ def run_app(app, home, profile, *, capture=False, data_dir=None):
             wait_until(lambda: any(view.rglob("Local State")) or any(view.rglob("Preferences")),
                        35, "WebView2 did not write a profile beneath data/cache")
         if capture:
+            # Only the new executable has managed TLS during an upgrade rehearsal.
+            check_desktop_https(profile, instance)
             capture_windows(process, "workspace")
         return instance
     finally:
@@ -270,7 +291,7 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
         guard.parent.mkdir(parents=True, exist_ok=True)
         with guard.open("x", encoding="utf-8") as f:
             f.write("keep " + guard.name)
-    protected = fingerprint([*guards, data / "owner.secret"])
+    protected = fingerprint([*guards, data / "owner.secret", data / "tls" / "wivre-ca.pem"])
     state = [*protected, data / "config.yml", data / "wivre.db", data / ".wivre-location"]
     fixture(data, None, "Retained installation")
     before = fingerprint(state)
@@ -296,6 +317,8 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
     try:
         require(run_app(portable, home, carried) == identity, "Moving data to portable lost the gateway")
         require(digest(carried / "owner.secret") == protected[data / "owner.secret"], "Portable replaced the owner")
+        require(digest(carried / "tls" / "wivre-ca.pem") == protected[data / "tls" / "wivre-ca.pem"],
+                "Moving a portable workspace changed its CA")
         fixture(carried, "Retained installation", "Moved to portable")
         config_paths(carried)
     finally:
@@ -323,6 +346,8 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
     other = run_app(portable, fresh, carried)
     require(other != identity and digest(carried / "owner.secret") != protected[data / "owner.secret"],
             "A clean portable launch reused the installed workspace")
+    require(digest(carried / "tls" / "wivre-ca.pem") != protected[data / "tls" / "wivre-ca.pem"],
+            "Independent workspaces shared a CA")
     fixture(carried, None, "Independent portable")
     require(run_app(portable, fresh, carried) == other, "Portable failed to retain its own gateway identity")
     fixture(carried, "Independent portable")

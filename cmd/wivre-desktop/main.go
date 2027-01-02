@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -122,6 +123,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 	shell.origin = strings.TrimRight(started.baseURL, "/")
 	shell.basePath = started.basePath
 	shell.lanServer = started.lanServer
+	shell.httpsPort = started.httpsPort
 	shell.session = session
 	if !shell.interactive {
 		started.systemHandlers.EnableDesktopBrowser()
@@ -132,6 +134,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 // desktopServer is the running server: where it listens, and the services
 // that make the desktop account ready in its database.
 type desktopServer struct {
+	httpsPort      int
 	lanServer      *server.Server
 	systemHandlers *api.SystemHandlers
 	baseURL        string
@@ -195,7 +198,7 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 						if !auth.AllowNoAuth && !srv.Config.HTTPS.Enabled {
 							shareable = srv
 						}
-						addr, err := bindDesktopServer(ctx, srv, func(err error) {
+						addr, httpsPort, err := bindDesktopServer(ctx, srv, filepath.Dir(secretPath), func(err error) {
 							log.Error(context.Background(), "desktop HTTP server stopped unexpectedly", log.Cause(err))
 							go stop.stop()
 						})
@@ -210,6 +213,7 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 						started <- desktopStart{
 							server: desktopServer{
 								lanServer:      shareable,
+								httpsPort:      httpsPort,
 								systemHandlers: handlers,
 								baseURL:        "http://" + addr + srv.Config.BasePath,
 								basePath:       srv.Config.BasePath,
@@ -314,16 +318,17 @@ func clearWivreEnv() {
 // bindDesktopServer returns only after this gateway owns the configured
 // listener. The embedded Gin engine also exposes Run, which uses an unrelated
 // address and bypasses the configured HTTP server and its base path.
-func bindDesktopServer(ctx context.Context, srv *server.Server, onFailure func(error)) (string, error) {
+func bindDesktopServer(ctx context.Context, srv *server.Server, dir string, onFailure func(error)) (string, int, error) {
 	srv.Config.Host = panelHost(srv.Config.Host)
 	if !loopbackHost(srv.Config.Host) {
-		return "", fmt.Errorf("desktop server needs a loopback address, got %q", srv.Config.Host)
+		return "", 0, fmt.Errorf("desktop server needs a loopback address, got %q", srv.Config.Host)
 	}
 	addr := net.JoinHostPort(srv.Config.Host, strconv.Itoa(srv.Config.Port))
-	if err := srv.Start(ctx, onFailure); err != nil {
-		return "", fmt.Errorf("start desktop gateway on %s: %w", addr, err)
+	httpsPort, err := srv.StartDesktop(ctx, onFailure, dir)
+	if err != nil {
+		return "", 0, fmt.Errorf("start desktop gateway on %s: %w", addr, err)
 	}
-	return addr, nil
+	return addr, httpsPort, nil
 }
 
 // Old versions used 0.0.0.0 to share the entire server. Accept that file

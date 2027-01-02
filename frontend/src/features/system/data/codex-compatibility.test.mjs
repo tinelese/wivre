@@ -294,3 +294,21 @@ test('Codex settings strings exist in both locales with identical keys and inter
     assert.deepEqual(placeholders(zh[key]), placeholders(en[key]), `${key} placeholders differ between locales`);
   }
 });
+
+test('the desktop advertises only its live local HTTPS address, including deployment prefix', () => {
+  const host = {
+    location: new URL('http://127.0.0.1:18090/studio/'),
+    __WIVRE_VIEW__: true,
+    __WIVRE_LOCALE__: 'zh',
+    __WIVRE_CODEX_TLS__: { port: 18443, wsl: true },
+  };
+  const route = '/studio/codex';
+  assert.deepEqual(codex.desktopCodexHTTPS(host, route), { url: 'https://127.0.0.1:18443/studio/codex', wsl: true });
+  assert.deepEqual(codex.desktopCodexHTTPS({ ...host, __WIVRE_CODEX_TLS__: { port: 53001 } }, '/codex'),
+    { url: 'https://127.0.0.1:53001/codex', wsl: false });
+  for (const different of [
+    { __WIVRE_VIEW__: false }, { __WIVRE_LOCALE__: undefined }, { __WIVRE_CODEX_TLS__: undefined },
+    { location: new URL('https://gateway.example/') }, { location: new URL('http://127.0.0.1.example/') },
+    ...[0, -1, 65536, 18443.5, '18443'].map((port) => ({ __WIVRE_CODEX_TLS__: { port } })),
+  ]) assert.equal(codex.desktopCodexHTTPS({ ...host, ...different }, route), undefined);
+});

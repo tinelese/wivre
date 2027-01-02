@@ -179,3 +179,20 @@ export function codexFormControls({ access, form, saved, saving, test }: CodexCo
     canTest: access.canEdit && form.channelID !== null && test.phase !== 'running',
   };
 }
+
+type DesktopHost = Pick<Window, 'location'> & {
+  __WIVRE_VIEW__?: boolean;
+  __WIVRE_LOCALE__?: string;
+  __WIVRE_CODEX_TLS__?: { port: number; wsl: boolean };
+};
+
+// Only the local native window advertises a managed listener. Never accept
+// a hostname, certificate location or shell command from a remote gateway.
+export function desktopCodexHTTPS(host: DesktopHost, route: string) {
+  const { hostname, protocol } = host.location;
+  const hint = host.__WIVRE_CODEX_TLS__;
+  if (!host.__WIVRE_VIEW__ || !host.__WIVRE_LOCALE__ || !hint || protocol !== 'http:') return;
+  if (!(hostname === 'localhost' || hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(hostname))) return;
+  if (!Number.isInteger(hint.port) || hint.port < 1 || hint.port > 65535) return;
+  return { url: `https://127.0.0.1:${hint.port}${route}`, wsl: hint.wsl === true };
+}

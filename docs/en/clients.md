@@ -37,6 +37,26 @@ env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 ```
 
+## Codex in the desktop app over HTTPS
+
+Start the local desktop gateway. In Codex compatibility settings, choose the catalog channel, enable compatibility and save. Copy the displayed address and the CA path. Use the WSL path if the client runs inside WSL with default drive mounts.
+
+Merge these top-level values into `~/.codex/config.toml` before the first table. Use the displayed address in every field if the port or deployment path differs. For existing conversations using `[model_providers.OpenAI]`, update its `base_url` too.
+
+```toml
+model_provider = "openai"
+openai_base_url = "https://127.0.0.1:18443/codex"
+chatgpt_base_url = "https://127.0.0.1:18443/codex"
+cli_auth_credentials_store = "file"
+```
+
+Give this client a dedicated Wivre project key. In the environment that starts Codex or its extension host, set both variables and restart the host. Replace the sample path with the copied path to `wivre-ca.pem`. Keep `server.pem` private. Wivre manages the certificate when the local desktop gateway starts and leaves system trust settings unchanged.
+
+```sh
+export CODEX_AUTHAPI_BASE_URL='https://127.0.0.1:18443/codex'
+export CODEX_CA_CERTIFICATE='/path/to/wivre-ca.pem'
+```
+
 ## Claude Code · Messages
 
 Use the gateway root. The client appends `/v1/messages`. Set these variables in a dedicated shell and launch the client there. Check the [Claude Code gateway guide](https://code.claude.com/docs/en/llm-gateway-connect) before combining authentication methods.

@@ -1,9 +1,12 @@
 'use client';
 
 import { DraftGuard } from './draft-guard';
-import { useState } from 'react';
-import { AlertCircle, Info, Loader2, Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, Info, Loader2, LockKeyhole, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
+import { appPath } from '@/lib/app-path';
+import { CopyButton } from '@/components/ui/copy-button';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -18,6 +21,7 @@ import {
   codexAccess,
   codexFormControls,
   codexSettingsViewState,
+  desktopCodexHTTPS,
   parseChannelSelectValue,
   resolveSelection,
   toUpdateInput,
@@ -37,6 +41,50 @@ const STATUS_BADGE_CLASS: Record<CodexChannelStatus, string> = {
   disabled: 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-gray-900 dark:text-gray-400 dark:border-gray-700',
   archived: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-800',
 };
+
+function DesktopCodexHTTPS() {
+  const { t } = useTranslation();
+  const connection = window.top === window ? desktopCodexHTTPS(window, appPath('/codex')) : undefined;
+  const available = Boolean(connection);
+  useEffect(() => {
+    if (!available) return;
+    const copied = () => toast.success(t('common.success.copiedToClipboard'));
+    const failed = () => toast.error(t('common.errors.copyFailed'));
+    window.addEventListener('wivre:ca-copied', copied);
+    window.addEventListener('wivre:ca-copy-failed', failed);
+    return () => {
+      window.removeEventListener('wivre:ca-copied', copied);
+      window.removeEventListener('wivre:ca-copy-failed', failed);
+    };
+  }, [available, t]);
+  if (!connection) return null;
+
+  return (
+    <section className='bg-muted/40 min-w-0 space-y-2 rounded-lg border p-3' data-testid='codex-desktop-https'>
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1'>
+        <span className='inline-flex items-center gap-1.5 text-sm font-medium'>
+          <LockKeyhole className='size-4' aria-hidden />
+          {t('system.codex.desktop.title')}
+        </span>
+        <div className='flex min-w-0 items-center gap-1'>
+          <code className='min-w-0 text-sm break-all select-all'>{connection.url}</code>
+          <CopyButton content={connection.url} />
+        </div>
+      </div>
+      <p className='text-muted-foreground text-sm break-words'>{t('system.codex.desktop.help')}</p>
+      <div className='flex flex-wrap gap-2'>
+        <Button asChild size='sm' variant='outline'>
+          <a href={appPath('/device-codex-ca')}>{t('system.codex.desktop.copyCA')}</a>
+        </Button>
+        {connection.wsl && (
+          <Button asChild size='sm' variant='outline'>
+            <a href={appPath('/device-codex-ca-wsl')}>{t('system.codex.desktop.copyWSL')}</a>
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function CodexCompatibilitySettings() {
   const { t } = useTranslation();
@@ -132,6 +180,8 @@ export function CodexCompatibilitySettings() {
             onCheckedChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
           />
         </div>
+
+        <DesktopCodexHTTPS />
 
         <div className='space-y-2'>
           <Label htmlFor='codex-compat-channel'>{t('system.codex.channel.label')}</Label>

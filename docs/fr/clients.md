@@ -37,6 +37,26 @@ env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 ```
 
+## Codex en HTTPS sur ordinateur
+
+Démarrez la passerelle locale. Dans les paramètres de compatibilité Codex, choisissez le canal du catalogue, activez la compatibilité et enregistrez. Copiez l’adresse affichée et le chemin de la CA. Choisissez le chemin WSL si le client fonctionne sous WSL avec les points de montage par défaut.
+
+Intégrez ces valeurs au début de `~/.codex/config.toml`, avant la première table. Si le port ou le chemin diffère, utilisez partout l’adresse affichée. Pour les conversations qui utilisent `[model_providers.OpenAI]`, mettez aussi à jour le champ `base_url`.
+
+```toml
+model_provider = "openai"
+openai_base_url = "https://127.0.0.1:18443/codex"
+chatgpt_base_url = "https://127.0.0.1:18443/codex"
+cli_auth_credentials_store = "file"
+```
+
+Attribuez au client une clé de projet Wivre dédiée. Définissez les deux variables dans l’environnement de démarrage de Codex ou de l’hôte des extensions, puis redémarrez le processus concerné. Remplacez le chemin de l’exemple par celui de `wivre-ca.pem` que vous avez copié. Conservez `server.pem` sur la passerelle en lieu sûr. L’application gère le certificat au démarrage et préserve les paramètres de confiance du système.
+
+```sh
+export CODEX_AUTHAPI_BASE_URL='https://127.0.0.1:18443/codex'
+export CODEX_CA_CERTIFICATE='/path/to/wivre-ca.pem'
+```
+
 ## Claude Code · Messages
 
 Utilisez l’adresse racine de la passerelle. Le client ajoute `/v1/messages`. Définissez ces variables dans un terminal dédié, puis lancez le client depuis ce terminal. Avant de combiner plusieurs modes d’authentification, consultez le [guide de Claude Code](https://code.claude.com/docs/en/llm-gateway-connect).

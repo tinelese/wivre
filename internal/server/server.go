@@ -14,6 +14,7 @@ import (
 	"go.uber.org/fx"
 
 	"github.com/tinelese/wivre/internal/log"
+	"github.com/tinelese/wivre/internal/pkg/loopbacktls"
 	"github.com/tinelese/wivre/internal/server/api"
 	"github.com/tinelese/wivre/internal/server/backup"
 	"github.com/tinelese/wivre/internal/server/biz"
@@ -78,9 +79,21 @@ type Server struct {
 }
 
 func (srv *Server) Start(ctx context.Context, onFailure func(error)) error {
+	_, err := srv.start(ctx, onFailure, "")
+	return err
+}
+
+// StartDesktop adds a managed loopback listener for the local workspace.
+// The returned port is zero when the listener was skipped or unavailable.
+// Both protocols share the same routes, authentication and shutdown.
+func (srv *Server) StartDesktop(ctx context.Context, onFailure func(error), dataDir string) (int, error) {
+	return srv.start(ctx, onFailure, dataDir)
+}
+
+func (srv *Server) start(ctx context.Context, onFailure func(error), desktopDir string) (int, error) {
 	cfg := srv.Config.HTTPS
 	if err := cfg.Validate(srv.Config.Port); err != nil {
-		return err
+		return 0, err
 	}
 	addr := listenAddr(srv.Config.Host, srv.Config.Port)
 	srv.server = &http.Server{
@@ -91,20 +104,16 @@ func (srv *Server) Start(ctx context.Context, onFailure func(error)) error {
 	}
 	var lc net.ListenConfig
 	var secure net.Listener
+	var cert tls.Certificate
+	var err error
 	if cfg.Enabled {
-		cert, err := tls.LoadX509KeyPair(cfg.CertFile, cfg.KeyFile)
+		cert, err = tls.LoadX509KeyPair(cfg.CertFile, cfg.KeyFile)
 		if err != nil {
-			return fmt.Errorf("load server.https certificate: %w", err)
-		}
-		// Serve and ServeTLS share net/http's one-time HTTP/2 setup. Advertise
-		// h2 explicitly so Serve also installs it when the HTTP listener wins.
-		srv.server.TLSConfig = &tls.Config{
-			MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert},
-			NextProtos: []string{"h2", "http/1.1"},
+			return 0, fmt.Errorf("load server.https certificate: %w", err)
 		}
 		secure, err = lc.Listen(ctx, "tcp", listenAddr(srv.Config.Host, cfg.Port))
 		if err != nil {
-			return fmt.Errorf("listen HTTPS: %w", err)
+			return 0, fmt.Errorf("listen HTTPS: %w", err)
 		}
 	}
 	plain, err := lc.Listen(ctx, "tcp", addr)
@@ -112,7 +121,26 @@ func (srv *Server) Start(ctx context.Context, onFailure func(error)) error {
 		if secure != nil {
 			_ = secure.Close()
 		}
-		return fmt.Errorf("listen HTTP: %w", err)
+		return 0, fmt.Errorf("listen HTTP: %w", err)
+	}
+	// A desktop identity is independent of operator-provided HTTPS. Keep
+	// the existing workspace usable if its optional identity is damaged.
+	var localPort int
+	if desktopDir != "" && !cfg.Enabled {
+		secure, cert, err = loopbacktls.Listen(ctx, desktopDir)
+		if err != nil {
+			log.Warn(ctx, "Desktop loopback HTTPS unavailable", log.Cause(err))
+		} else {
+			localPort = secure.Addr().(*net.TCPAddr).Port
+		}
+	}
+	if secure != nil {
+		// Serve and ServeTLS share net/http's one-time HTTP/2 setup. Advertise
+		// h2 explicitly so Serve also installs it when the HTTP listener wins.
+		srv.server.TLSConfig = &tls.Config{
+			MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert},
+			NextProtos: []string{"h2", "http/1.1"},
+		}
 	}
 	serve := func(ln net.Listener, https bool) {
 		defer func() {
@@ -137,7 +165,7 @@ func (srv *Server) Start(ctx context.Context, onFailure func(error)) error {
 		log.Info(ctx, "HTTPS listening", log.String("addr", secure.Addr().String()))
 		go serve(secure, true)
 	}
-	return nil
+	return localPort, nil
 }
 
 // listenAddr is the address passed to net.Listen. JoinHostPort brackets an

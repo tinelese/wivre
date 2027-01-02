@@ -64,6 +64,8 @@ func TestNativeChromeAndTray(t *testing.T) {
 	defer server.Close()
 	local := newShell(server.URL, desktopSession{})
 	local.lanServer = &gateway.Server{}
+	local.httpsPort = 19443
+	local.secretPath = ownerSecretPath(t.TempDir())
 	local.prefsPath = panelPrefsPath(t.TempDir())
 	local.prefs.Language = "en"
 	var trayErr error
@@ -137,6 +139,15 @@ func TestNativeChromeAndTray(t *testing.T) {
 		value, err := mygo.EvalAs[bool](view.Page(), "window.__WIVRE_LAN__ === false")
 		return err == nil && value
 	})
+	waitFor("desktop advertises its assigned Codex HTTPS port without native paths", func() bool {
+		value, err := mygo.EvalAs[bool](view.Page(), `(() => {
+			const hint = window.__WIVRE_CODEX_TLS__;
+			return !!hint && hint.port === 19443 && typeof hint.wsl === 'boolean' &&
+				Object.keys(hint).sort().join(',') === 'port,wsl';
+		})()`)
+		return err == nil && value
+	})
+	t.Log("PASS desktop advertises the assigned loopback HTTPS port")
 	testWorkspaceSharing(t, local, waitFor)
 	t.Run("LAN dialog controls", exerciseWorkspaceSharingControls)
 	t.Run("LAN shortcut", exerciseSharingPanel)

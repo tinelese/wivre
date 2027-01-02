@@ -37,6 +37,26 @@ env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 ```
 
+## 桌面版 Codex 相容性與 HTTPS
+
+啟動桌面版的本機閘道。在 Codex 相容性設定中選擇模型目錄來源、啟用相容性並儲存。複製畫面上的位址與 CA 路徑。若用戶端執行於使用預設掛載路徑的 WSL，請複製 WSL 路徑。
+
+將以下頂層設定合併到 `~/.codex/config.toml` 的第一個表格之前。連接埠或路徑前綴不同時，所有位址都應使用畫面顯示的值。若舊對話使用 `[model_providers.OpenAI]`，也請更新其中的 `base_url`。
+
+```toml
+model_provider = "openai"
+openai_base_url = "https://127.0.0.1:18443/codex"
+chatgpt_base_url = "https://127.0.0.1:18443/codex"
+cli_auth_credentials_store = "file"
+```
+
+為用戶端設定專屬的 Wivre 專案金鑰。在啟動 Codex 或擴充功能主機的環境中設定這兩個變數，然後重新啟動對應的程序。將範例路徑換成剛複製的 `wivre-ca.pem` 路徑。`server.pem` 含私密金鑰，請留在閘道。桌面版啟動本機閘道時會自動管理憑證，系統信任設定保持不變。
+
+```sh
+export CODEX_AUTHAPI_BASE_URL='https://127.0.0.1:18443/codex'
+export CODEX_CA_CERTIFICATE='/path/to/wivre-ca.pem'
+```
+
 ## Claude Code · Messages
 
 請使用閘道根網址，用戶端會加上 `/v1/messages`。在獨立終端機設定下列變數，再於同一視窗啟動用戶端。混用驗證方式前，請參閱 [Claude Code 閘道指南](https://code.claude.com/docs/en/llm-gateway-connect)。

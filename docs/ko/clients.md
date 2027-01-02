@@ -37,6 +37,26 @@ env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 ```
 
+## 데스크톱에서 HTTPS로 Codex 연결
+
+데스크톱에서 로컬 게이트웨이를 시작하세요. Codex 호환 설정에서 모델 카탈로그 채널을 선택하고 호환 기능을 켠 뒤 저장하세요. 화면의 주소와 CA 경로를 복사하세요. 기본 마운트 경로를 사용하는 WSL에서 클라이언트를 실행하면 WSL 경로를 복사하세요.
+
+다음 최상위 설정을 `~/.codex/config.toml`의 첫 번째 테이블 앞에 병합하세요. 포트나 경로가 다르면 모든 주소에 화면에 표시된 값을 사용하세요. 기존 대화에서 `[model_providers.OpenAI]`를 사용한다면 해당 `base_url`도 변경하세요.
+
+```toml
+model_provider = "openai"
+openai_base_url = "https://127.0.0.1:18443/codex"
+chatgpt_base_url = "https://127.0.0.1:18443/codex"
+cli_auth_credentials_store = "file"
+```
+
+클라이언트 전용 Wivre 프로젝트 키를 설정하세요. Codex 또는 확장 호스트를 시작하는 환경에 다음 두 변수를 설정한 뒤 해당 프로세스를 다시 시작하세요. 예시 경로를 복사한 `wivre-ca.pem` 경로로 바꾸세요. 개인 키가 담긴 `server.pem`은 게이트웨이에 보관하세요. 데스크톱은 시작할 때 인증서를 자동으로 관리하며 시스템 신뢰 설정을 그대로 유지합니다.
+
+```sh
+export CODEX_AUTHAPI_BASE_URL='https://127.0.0.1:18443/codex'
+export CODEX_CA_CERTIFICATE='/path/to/wivre-ca.pem'
+```
+
 ## Claude Code · Messages
 
 게이트웨이 루트 주소를 사용하세요. 클라이언트가 `/v1/messages`를 덧붙입니다. 별도 셸에서 아래 변수를 설정한 후 그 셸에서 클라이언트를 실행하세요. 여러 인증 방식을 함께 쓰기 전에 [Claude Code 게이트웨이 가이드](https://code.claude.com/docs/en/llm-gateway-connect)를 확인하세요.

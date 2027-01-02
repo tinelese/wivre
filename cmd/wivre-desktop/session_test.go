@@ -276,7 +276,7 @@ func TestDesktopOwnsConfiguredListener(t *testing.T) {
 	unexpected := make(chan error, 1)
 	fail := func(err error) { unexpected <- err }
 	occupied := server.New(cfg)
-	if _, err := bindDesktopServer(t.Context(), occupied, fail); err == nil {
+	if _, _, err := bindDesktopServer(t.Context(), occupied, t.TempDir(), fail); err == nil {
 		t.Fatal("an occupied port must fail")
 	}
 	want := reserved.Addr().String()
@@ -286,11 +286,14 @@ func TestDesktopOwnsConfiguredListener(t *testing.T) {
 	cfg.Host = desktopLANHost // simulate a pre-upgrade file
 	srv := server.New(cfg)
 	srv.GET("/ready", func(c *gin.Context) { c.String(http.StatusOK, "Wivre") })
-	addr, err := bindDesktopServer(t.Context(), srv, fail)
+	addr, httpsPort, err := bindDesktopServer(t.Context(), srv, t.TempDir(), fail)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer srv.Shutdown(context.Background())
+	if httpsPort == 0 || srv.Config.HTTPS.Enabled || httpsPort == cfg.Port {
+		t.Fatalf("missing or conflicting desktop HTTPS listener on port %d", httpsPort)
+	}
 	if addr != want || srv.Config.Host != desktopHost {
 		t.Fatalf("address %q, host %q, want %q", addr, srv.Config.Host, want)
 	}
