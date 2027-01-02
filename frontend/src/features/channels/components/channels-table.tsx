@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, PackageOpen, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, PackageOpen, ArrowUpRight } from 'lucide-react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -163,7 +163,7 @@ export function ChannelsTable({
   canWrite: allowEdits,
 }: DataTableProps) {
   const { t } = useTranslation();
-  const { user, channelPermissions } = usePermissions();
+  const { user, channelPermissions, isOwner } = usePermissions();
   const canWrite = channelPermissions.canWrite && allowEdits !== false;
   const focused = useLocation({ select: (location) => 'channel' in location.search && !!location.search.channel });
 
@@ -479,7 +479,6 @@ export function ChannelsTable({
               ) : rows.length ? rows.map((row) => {
                 const channel = row.original;
                 const cells = new Map(row.getVisibleCells().map((cell) => [cell.column.id, cell]));
-                const Details = row.getIsExpanded() ? ChevronUp : ChevronDown;
                 const detailsId = 'channel-details-' + row.id;
 
                 function value(id: string) {
@@ -502,18 +501,21 @@ export function ChannelsTable({
                       return value('health');
                     case 'action':
                       return (
-                        <div className='channel-controls'>
+                        <div
+                          role='group'
+                          className='channel-controls'
+                          aria-label={t('common.columns.actions') + ' · ' + channel.name}
+                        >
                           <button
                             type='button'
                             data-testid='channel-details-toggle'
                             aria-expanded={row.getIsExpanded()}
                             aria-controls={row.getIsExpanded() ? detailsId : undefined}
-                            aria-label={t('wivre.details') + ' · ' + channel.name}
+                            aria-label={t('channels.row.details') + ' · ' + channel.name}
                             title={t('wivre.details')}
                             onClick={row.getToggleExpandedHandler()}
                           >
-                            <Details aria-hidden size={16} />
-                            <span>{t('wivre.details')}</span>
+                            <span>{t('channels.row.details')}</span>
                           </button>
                           {value('action')}
                         </div>
@@ -575,6 +577,8 @@ export function ChannelsTable({
       {/* Floating Bulk Actions Bar */}
       {selectedCount > 0 && canWrite && (
         <ManagementSelection count={selectedCount} onClear={() => setRowSelection({})}>
+          {isOwner && <Button type='button' variant='outline' data-testid='channel-export-selected'
+            onClick={() => setOpen('exportSelection')}>{t('channels.transfer.export')}</Button>}
           <Button
             variant='ghost'
             size='icon'

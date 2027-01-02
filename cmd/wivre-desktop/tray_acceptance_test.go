@@ -12,6 +12,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -57,7 +59,14 @@ func TestNativeChromeAndTray(t *testing.T) {
 		};
 		window.change('zh');
 		</script></body></html>`
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	var importPage atomic.Bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.Contains(r.RequestURI, "wivre-import") || strings.Contains(r.RequestURI, encodeImportFixture(importFixture)) {
+			t.Error("import payload reached the HTTP server")
+		}
+		if r.RequestURI == "/channels" {
+			importPage.Store(true)
+		}
 		w.Header().Set("Content-Type", "text/html;charset=utf-8")
 		_, _ = fmt.Fprint(w, html)
 	}))
@@ -149,6 +158,8 @@ func TestNativeChromeAndTray(t *testing.T) {
 	})
 	t.Log("PASS desktop advertises the assigned loopback HTTPS port")
 	testWorkspaceSharing(t, local, waitFor)
+	testWorkspaceUpdate(t, local, waitFor)
+	t.Run("workspace update controls", exerciseUpdateControls)
 	t.Run("LAN dialog controls", exerciseWorkspaceSharingControls)
 	t.Run("LAN shortcut", exerciseSharingPanel)
 	t.Run("local launch animation", exerciseLocalLaunch)
@@ -167,6 +178,21 @@ func TestNativeChromeAndTray(t *testing.T) {
 	}
 	waitFor("follow-system menu", func() bool { return menuMatches("", want) })
 	t.Log("PASS two-way locale and follow-system preference")
+	links := desktopImports{local: local}
+	for _, doc := range []string{importFixture, importFixture + " "} {
+		payload := encodeImportFixture(doc)
+		mygo.RunOnMain(func() { links.receive(importURLPrefix + payload) })
+		waitFor("local encrypted import preview", func() bool {
+			path, err := mygo.EvalAs[string](view.Page(), "location.pathname+location.hash")
+			return err == nil && path == importPagePrefix+payload && importPage.Load()
+		})
+	}
+	mygo.RunOnMain(func() {
+		if local.importPayload != "" || local.workspace != view || local.win != nil {
+			t.Error("import replayed, replaced the workspace or opened the tray")
+		}
+	})
+	t.Log("PASS encrypted links open the existing local window and keep the payload out of HTTP")
 }
 
 func exerciseSharingPanel(t *testing.T) {
@@ -174,10 +200,10 @@ func exerciseSharingPanel(t *testing.T) {
 	s.lanServer = &gateway.Server{}
 	s.hasSnapshot = true
 	tray := ui.NewTester(s.view, panelWidth, panelHeight)
-	if !tray.HasText(locales.LanOff()) {
-		t.Fatal("the tray does not show that sharing is off")
+	if !tray.HasText(locales.LanTitle()) || tray.HasText(locales.LanOff()) {
+		t.Fatal("the tray should show the title without a separate off label")
 	}
-	if err := tray.Click(locales.LanAccess()); err != nil {
+	if err := tray.Click(locales.LanTitle()); err != nil {
 		t.Fatal(err)
 	}
 	tray.Advance(300 * time.Millisecond)
@@ -185,7 +211,7 @@ func exerciseSharingPanel(t *testing.T) {
 		t.Fatal("the overview link should reveal the native warning and leave sharing off")
 	}
 	tray.Key(0, ui.KeyEscape)
-	if s.lanOpen || !tray.HasText(locales.LanAccess()) {
+	if s.lanOpen || !tray.HasText(locales.LanTitle()) {
 		t.Fatal("Escape did not return to the tray overview")
 	}
 	s.lanErr = lanPortDenied

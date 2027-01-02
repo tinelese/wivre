@@ -99,7 +99,13 @@ func TestOpenDesktopSessionInitializesOnce(t *testing.T) {
 	}
 
 	ctx := t.Context()
-	first, err := openDesktopSession(ctx, server.URL, secretPath, server.Client(), ensure)
+	if _, err := openDesktopSession(ctx, server.URL, secretPath, server.Client(), ensure, true); !errors.Is(err, errImportSetup) {
+		t.Fatalf("import could initialize a new workspace: %v", err)
+	}
+	if _, err := os.Stat(secretPath); !errors.Is(err, os.ErrNotExist) || initialized || len(ensured) != 0 {
+		t.Fatal("import touched a workspace without an owner")
+	}
+	first, err := openDesktopSession(ctx, server.URL, secretPath, server.Client(), ensure, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +113,7 @@ func TestOpenDesktopSessionInitializesOnce(t *testing.T) {
 		t.Fatalf("session = %+v", first)
 	}
 
-	second, err := openDesktopSession(ctx, server.URL, secretPath, server.Client(), ensure)
+	second, err := openDesktopSession(ctx, server.URL, secretPath, server.Client(), ensure, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +144,7 @@ func TestOpenDesktopSessionRequiresOriginalSecret(t *testing.T) {
 	_, err := openDesktopSession(t.Context(), remote.URL, path, remote.Client(), func(context.Context, string, bool) error {
 		t.Error("cannot change a profile without its credential")
 		return nil
-	})
+	}, true)
 	if !errors.Is(err, errInteractiveSignIn) {
 		t.Fatalf("expected interactive login: %v", err)
 	}

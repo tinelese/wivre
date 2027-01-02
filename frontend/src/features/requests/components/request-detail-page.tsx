@@ -51,7 +51,7 @@ async function readPreviewStream(response: Response, onEvent: (event: PreviewEve
 export default function RequestDetailPage() {
   const { requestId } = useParams({ from: '/_authenticated/project/requests/$requestId' });
   const projectId = useSelectedProjectId();
-  // A fresh session isolates stream callbacks, page cursors and disclosures.
+  // A fresh session isolates stream callbacks, page cursors and selected tabs.
   return <ProjectRequestDetail key={JSON.stringify([projectId, requestId])} requestId={requestId} projectId={projectId} />;
 }
 

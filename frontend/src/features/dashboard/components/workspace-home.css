@@ -2,20 +2,16 @@
   --home-gap:clamp(.8rem,1.35vw,1.4rem);
   --home-pad:clamp(1rem,1.5vw,1.6rem);
   min-width:0;
+}
+.wivre-home-content {
   container:inline-home / inline-size;
+  padding:.7rem clamp(1rem,2vw,2rem) 0;
 }
-.wivre-home-title {
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:space-between;
-  align-items:center;
-  gap:1rem;
-  margin:.42rem 0 1.45rem;
+@media (max-width:767px) {
+  .wivre-home-content {padding-inline:.95rem}
+  .wivre-home-title .wivre-channel-actions {width:100%;flex-wrap:nowrap}
+  .wivre-home-title .wivre-channel-actions > :is(a,button) {flex:1 1 auto;min-width:48px;min-height:48px}
 }
-.wivre-home-title > div {min-width:0;flex:1 1 18rem}
-.wivre-home-title h1 {font-weight:680;font-size:clamp(1.55rem,2.1vw,1.95rem);letter-spacing:-.035em;line-height:1.3}
-.wivre-home-title p {margin-top:.25rem;line-height:1.6;font-size:.9rem;color:var(--muted-foreground)}
-.wivre-home-title :is(button,a) {min-height:2.75rem;font-size:.925rem;padding-inline:1.1rem}
 .wivre-home :is(.wivre-summary,.wivre-project-usage,.wivre-recent,.wivre-team-endpoint) {
   min-width:0;
   background:var(--card);
@@ -112,14 +108,6 @@
   .wivre-home-links {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container inline-home (max-width:35rem) {
-  .wivre-home-title {gap:.72rem;margin-top:0;margin-bottom:1rem}
-  .wivre-home-title > div {flex-basis:100%}
-  .wivre-home-title > :is(button,a) {width:100%;min-height:48px}
-  .wivre-home[data-active=true] .wivre-home-title {align-items:center;gap:.5rem;margin-bottom:.5rem}
-  .wivre-home[data-active=true] .wivre-home-title > div {flex:1 1 auto}
-  .wivre-home[data-active=true] .wivre-home-title h1 {font-size:1.17rem}
-  .wivre-home[data-active=true] .wivre-home-title p {display:none}
-  .wivre-home[data-active=true] .wivre-home-title > :is(button,a) {width:auto;max-width:100%;padding-inline:.72rem;height:auto;white-space:normal}
   .wivre-home .wivre-summary {grid-template-columns:minmax(0,1fr)}
   .wivre-volume .wivre-flow {height:120%;width:88%}
   .wivre-tallies {padding-block:.8rem;border-top:1px solid var(--border)}

@@ -32,7 +32,8 @@ for attempt in install reinstall; do
   cmp "$build_dir/wivre-desktop" "$app/wivre-desktop"
   test -x "$app/wivre-desktop"
   test -s "$app/wivre-desktop.png"
-  grep -Fq "Exec=\"$app/wivre-desktop\"" "$shortcut"
+  grep -Fxq "Exec=\"$app/wivre-desktop\" %U" "$shortcut"
+  grep -Fxq 'MimeType=x-scheme-handler/wivre;' "$shortcut"
   grep -Fq "Icon=$app/wivre-desktop.png" "$shortcut"
   test "$(cat "$profile")" = fixture
   echo "PASS $attempt executable, desktop entry, icon and retained preferences"

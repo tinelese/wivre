@@ -111,6 +111,11 @@ func TestDesktopDoesNotAdoptForeignDatabase(t *testing.T) {
 func TestDesktopBootstrapKeepsMatchingOwner(t *testing.T) {
 	h := newAccountHarness(t)
 	path := filepath.Join(t.TempDir(), "owner.secret")
+	h.account.existingOnly = true
+	if err := h.account.initialize(t.Context(), h.system, path); !errors.Is(err, errImportSetup) {
+		t.Fatalf("import could initialize a new owner: %v", err)
+	}
+	h.account.existingOnly = false
 	h.account.preferredLanguage = "zh"
 	if err := h.account.initialize(t.Context(), h.system, path); err != nil {
 		t.Fatal(err)
@@ -125,6 +130,7 @@ func TestDesktopBootstrapKeepsMatchingOwner(t *testing.T) {
 	if h.owner(t).Password != u.Password {
 		t.Fatal("password changed")
 	}
+	h.account.existingOnly = true
 	if err := h.account.initialize(t.Context(), h.system, path); err != nil {
 		t.Fatal(err)
 	}

@@ -1,6 +1,7 @@
 import { useIsMobile } from '@/hooks/use-mobile';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { IconDots, IconPlus, IconUpload, IconArrowsSort, IconSettings, IconScale, IconTemplate } from '@tabler/icons-react';
+import { usePermissions } from '@/hooks/usePermissions';
+import { IconDownload, IconDots, IconPlus, IconUpload, IconArrowsSort, IconSettings, IconScale, IconTemplate } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { ManagementActions } from '@/components/layout/management-toolbar';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,7 @@ interface ChannelsPrimaryButtonsProps {
 
 export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrimaryButtonsProps) {
   const { t } = useTranslation();
+  const { isOwner } = usePermissions();
   const { setOpen, setupVisible } = useChannels();
   const [tools, setTools] = useState(false);
 
@@ -43,6 +45,9 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
                 </DropdownMenuItem>
               </>
             </PermissionGuard>
+            {isOwner && <DropdownMenuItem data-testid='channel-export-open' onSelect={() => setOpen('exportChannels')}>
+              <IconDownload aria-hidden /> {t('channels.transfer.export')}
+            </DropdownMenuItem>}
             <DropdownMenuItem onSelect={() => setOpen('templates')} data-testid='manage-templates-button'>
               <IconTemplate /> {t('channels.templates.manager.button')}
             </DropdownMenuItem>
@@ -87,6 +92,9 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
             <DialogDescription>{t('channels.tools.description')}</DialogDescription>
           </DialogHeader>
           <div className='wivre-tool-grid'>
+            {isOwner && <Button variant='outline' data-testid='channel-export-open' onClick={() => { setTools(false); setOpen('exportChannels'); }}>
+              <IconDownload aria-hidden /> {t('channels.transfer.export')}
+            </Button>}
             <Button variant='outline' onClick={() => { setTools(false); setOpen('templates'); }} data-testid='manage-templates-button'>
               <IconTemplate /> {t('channels.templates.manager.button')}
             </Button>

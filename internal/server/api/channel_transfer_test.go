@@ -18,6 +18,7 @@ import (
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/ent/enttest"
+	"github.com/tinelese/wivre/internal/ent/system"
 	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/internal/scopes"
 	"github.com/tinelese/wivre/internal/server/biz"
@@ -112,4 +113,53 @@ func TestChannelTransferOwnerPreviewAndAtomicRestore(t *testing.T) {
 			require.Equal(t, fmt.Sprintf("test-fixture-%d-beta", i), row.Credentials.APIKeys[1])
 		}
 	}
+}
+
+func TestOwnerExportSelectionAndRecipient(t *testing.T) {
+	db := enttest.NewEntClient(t, "sqlite3", "file:owner-transfer-receiver?mode=memory&_fk=0")
+	defer db.Close()
+	svc := biz.NewChannelServiceForTest(db)
+	owner := &ent.User{ID: 1, IsOwner: true, Scopes: []string{string(scopes.ScopeReadChannels), string(scopes.ScopeWriteChannels)}}
+	own := authz.NewUserContext(contexts.WithUser(t.Context(), owner), owner.ID)
+	viewer := &ent.User{ID: 2, IsOwner: false}
+	other := authz.NewUserContext(contexts.WithUser(t.Context(), viewer), viewer.ID)
+	_, err := svc.ChannelRecipientPublicKey(other)
+	require.ErrorIs(t, err, biz.ErrTransferForbidden)
+	_, err = svc.ExportChannelTransfer(other, biz.TransferExportRequest{All: true})
+	require.ErrorIs(t, err, biz.ErrTransferForbidden)
+	first, err := svc.ChannelRecipientPublicKey(own)
+	require.NoError(t, err)
+	next, err := biz.NewChannelServiceForTest(db).ChannelRecipientPublicKey(own)
+	require.NoError(t, err)
+	require.Equal(t, first, next)
+	require.Empty(t, db.System.Query().Where(system.KeyEQ(scopes.SystemTransferRecipientKey)).AllX(own))
+	privileged := authz.WithTestBypass(ent.NewContext(t.Context(), db))
+	row := db.Channel.Create().SetName("Synthetic channel").SetType(channel.TypeOpenai).SetStatus(channel.StatusArchived).
+		SetBaseURL("https://example.test/v1").SetSupportedModels([]string{"tiny"}).SetDefaultTestModel("tiny").
+		SetCredentials(objects.ChannelCredentials{APIKeys: []string{"fixture-export-only"}}).SaveX(privileged)
+	id := fmt.Sprintf("gid://wivre/%s/%d", ent.TypeChannel, row.ID)
+	for _, input := range []biz.TransferExportRequest{{}, {All: true, IDs: []string{id}}, {IDs: []string{id, id}}, {IDs: []string{"gid://wivre/User/1"}}} {
+		_, err := svc.ExportChannelTransfer(own, input)
+		require.ErrorIs(t, err, biz.ErrTransferInvalid)
+	}
+	file, err := svc.ExportChannelTransfer(own, biz.TransferExportRequest{IDs: []string{id}})
+	require.NoError(t, err)
+	require.Equal(t, 1, file.Count)
+	body, err := json.Marshal(file.Document)
+	require.NoError(t, err)
+	for _, secret := range []string{file.Code, "Synthetic channel", "fixture-export-only", "version", "wrappedKey"} {
+		require.NotContains(t, string(body), secret)
+	}
+	require.NoError(t, db.Channel.DeleteOneID(row.ID).Exec(privileged))
+	input := biz.ChannelTransferRequest{Document: file.Document, Code: file.Code}
+	preview, err := svc.TransferChannels(own, input)
+	require.NoError(t, err)
+	require.Equal(t, 1, preview.Rows[0].KeyCount)
+	require.Equal(t, channel.StatusArchived, preview.Rows[0].Status)
+	require.Zero(t, db.Channel.Query().CountX(privileged))
+	input.Confirm = preview.Revision
+	result, err := svc.TransferChannels(own, input)
+	require.NoError(t, err)
+	require.Equal(t, 1, result.Created)
+	require.Equal(t, row.Credentials, db.Channel.Query().OnlyX(privileged).Credentials)
 }

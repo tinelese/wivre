@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { pageInfoSchema } from '@/gql/pagination';
 import { apiKeySchema } from '@/features/apikeys/data/schema';
 import { channelSchema } from '@/features/channels/data';
-import { usageLogSchema } from './usage-logs-schema';
+import { costItemSchema, usageLogSchema } from './usage-logs-schema';
 
 // Request Status
 export const requestStatusSchema = z.enum(['pending', 'processing', 'completed', 'failed', 'canceled']);
@@ -31,9 +31,11 @@ export const requestExecutionSchema = z.object({
   channelAPIKeyIndex: z.number().nullable().optional(),
   modelID: z.string(),
   upstreamModelID: z.string().nullable().optional(),
+  externalID: z.string().nullish(),
+  stream: z.boolean().optional(),
   requestHeaders: z.any().nullable().optional(),
   responseHeaders: z.any().nullable().optional(),
-  // The execution timeline omits payloads until the user reveals one attempt.
+  // The timeline fetches payloads only for the currently selected attempt.
   requestBody: z.any().optional(),
   responseBody: z.any().nullish(),
   responseChunks: z.array(z.any()).nullish(),
@@ -57,6 +59,12 @@ export type RequestExecution = z.infer<typeof requestExecutionSchema>;
 export const requestSchema = z.object({
   id: z.string(),
   projectID: z.string().optional(),
+  externalID: z.string().nullish(),
+  trace: z.object({
+    id: z.string(),
+    traceID: z.string(),
+    thread: z.object({ id: z.string(), threadID: z.string() }).nullish(),
+  }).nullish(),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
   // apiKeyID: z.string().optional().nullable(),
@@ -111,6 +119,26 @@ export const requestSchema = z.object({
 });
 
 export type Request = z.infer<typeof requestSchema>;
+
+const detailCostItemSchema = costItemSchema.extend({
+  tierBreakdown: z.array(z.object({
+    upTo: z.number().nullish(),
+    units: z.number(),
+    subtotal: z.number(),
+  })).nullish(),
+});
+
+export const detailUsageSchema = usageLogSchema.extend({
+  promptWriteCachedTokens5m: z.number().nullish(),
+  promptWriteCachedTokens1h: z.number().nullish(),
+  costItems: z.array(detailCostItemSchema).nullish(),
+});
+export type DetailUsage = z.infer<typeof detailUsageSchema>;
+export const detailUsageConnectionSchema = z.object({
+  edges: z.array(z.object({ node: detailUsageSchema })),
+  pageInfo: pageInfoSchema,
+  totalCount: z.number(),
+});
 
 // Request Connection (for pagination)
 export const requestConnectionSchema = z.object({

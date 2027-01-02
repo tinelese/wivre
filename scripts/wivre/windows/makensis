@@ -35,6 +35,51 @@ if not preview:
     if not {"Wivre.exe", ".mygo-files"}.issubset(payload) or source.count('WriteUninstaller "$INSTDIR\\Uninstall.exe"') != 1:
         raise SystemExit("Missing Windows package files")
 
+    # MyGo generates per-user URL associations. Respect another installation
+    # or another app that owns the same scheme. Never delete its whole key.
+    registration = r'''  WriteRegStr HKCU "Software\Classes\wivre" "" "URL:Wivre"
+  WriteRegStr HKCU "Software\Classes\wivre" "URL Protocol" ""
+  WriteRegStr HKCU "Software\Classes\wivre\shell\open\command" "" '"$INSTDIR\Wivre.exe" "%1"'
+'''
+    removal = r'  DeleteRegKey HKCU "Software\Classes\wivre"'
+    if source.count(registration) != 1 or source.count(removal) != 1:
+        raise SystemExit("Review the changed MyGo URL registration template")
+    source = source.replace(registration, r'''  Push $0
+  ; Inspect the merged view before creating a per-user association.
+  ReadRegStr $0 HKCR "wivre\shell\open\command" ""
+  StrCmp $0 '"$INSTDIR\Wivre.exe" "%1"' wivre_scheme_write
+  StrCmp $0 "" 0 wivre_scheme_done
+  ReadRegStr $0 HKCR "wivre" ""
+  StrCmp $0 "" 0 wivre_scheme_done
+  EnumRegKey $0 HKCR "wivre" 0
+  StrCmp $0 "" 0 wivre_scheme_done
+  EnumRegValue $0 HKCR "wivre" 0
+  StrCmp $0 "" 0 wivre_scheme_done
+wivre_scheme_write:
+''' + registration + r'''  WriteRegStr HKCU "Software\Classes\wivre" "Wivre.Owner" "$INSTDIR\Wivre.exe"
+wivre_scheme_done:
+  Pop $0
+  ClearErrors
+''')
+    source = source.replace(removal, r'''  Push $0
+  ReadRegStr $0 HKCU "Software\Classes\wivre" "Wivre.Owner"
+  StrCmp $0 "$INSTDIR\Wivre.exe" 0 wivre_scheme_keep
+  ReadRegStr $0 HKCU "Software\Classes\wivre\shell\open\command" ""
+  StrCmp $0 '"$INSTDIR\Wivre.exe" "%1"' 0 wivre_scheme_keep
+  DeleteRegValue HKCU "Software\Classes\wivre\shell\open\command" ""
+  DeleteRegKey /ifempty HKCU "Software\Classes\wivre\shell\open\command"
+  DeleteRegKey /ifempty HKCU "Software\Classes\wivre\shell\open"
+  DeleteRegKey /ifempty HKCU "Software\Classes\wivre\shell"
+  DeleteRegValue HKCU "Software\Classes\wivre" "Wivre.Owner"
+  DeleteRegValue HKCU "Software\Classes\wivre" "URL Protocol"
+  ReadRegStr $0 HKCU "Software\Classes\wivre" ""
+  StrCmp $0 "URL:Wivre" 0 wivre_scheme_keep
+  DeleteRegValue HKCU "Software\Classes\wivre" ""
+  DeleteRegKey /ifempty HKCU "Software\Classes\wivre"
+wivre_scheme_keep:
+  Pop $0
+  ClearErrors''')
+
     # After uninstall the registry entry is gone. Reinstalling into a
     # custom-named directory with our workspace must not nest another Wivre.
     state = '  ${DirState} $INSTDIR $0'

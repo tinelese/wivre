@@ -39,6 +39,24 @@ root = run / "gallery"
 for name in ("routes.tsv", "browser.json", "accessibility.json", "views.json", "workspace.json", "touch.json",
              "localized-controls.json", "chart-layout.json"):
     shutil.copyfile(run / "evidence" / name, root / "evidence" / name)
+header_widths = ("1440", "1280", "1024", "820", "768")
+header_pages = {
+    "/": ("概览", "overview"),
+    "/models": ("模型路由", "model-actions"),
+    "/channels": ("上游渠道", "channel-actions"),
+    "/project/api-keys": ("API 密钥", "api-key-actions"),
+}
+header_reports = {}
+for language in ("zh", "en"):
+    name = f"header-action-y-{language}.json"
+    report = json.loads((run / "screen" / name).read_text())
+    assert set(header_widths) <= report.keys()
+    for width, positions in report.items():
+        assert positions.keys() == header_pages.keys()
+        assert all(type(y) in (int, float) and 0 <= y < 1000 for y in positions.values())
+        assert len(set(positions.values())) == 1, (language, width, positions)
+    header_reports[language] = report
+    shutil.copyfile(run / "screen" / name, root / "evidence" / name)
 metrics = json.loads((root / "evidence/browser.json").read_text())
 widths = {item["width"] for item in metrics["layouts"]}
 assert metrics["total"] and not metrics["errors"] and not metrics["automatedViolations"]
@@ -54,7 +72,7 @@ assert all(not row.get("violations") and row["overflow"] <= 1 for row in workspa
 links = []
 
 
-def shot(file, subtitle):
+def preview(file):
     name = file + ".png"
     source = (
         "evidence"
@@ -71,8 +89,13 @@ def shot(file, subtitle):
     with image.open("rb") as f:
         assert f.read(8) == b"\x89PNG\r\n\x1a\n"
     src = root / "previews" / name
-    shutil.copyfile(image, src)
-    url = html.escape("previews/" + src.name)
+    if not src.exists():
+        shutil.copyfile(image, src)
+    return html.escape("previews/" + src.name)
+
+
+def shot(file, subtitle):
+    url = preview(file)
     caption = html.escape(subtitle)
     return (
         '<figure><a href="'
@@ -85,6 +108,26 @@ def shot(file, subtitle):
         + caption
         + "</figcaption></figure>"
     )
+
+
+def header_positions():
+    output = [
+        '<details class="positions"><summary>对照五种宽度下的主按钮位置</summary>',
+        '<table><caption>主按钮上边缘距视口顶部的 CSS 像素数。点击数值查看对应截图。</caption>',
+        '<thead><tr><th scope="col">语言与宽度</th>',
+    ]
+    for title, _ in header_pages.values():
+        output.append(f'<th scope="col">{title}</th>')
+    output.append('</tr></thead><tbody>')
+    for width in header_widths:
+        for language, label, prefix in (("zh", "中文", "zh-"), ("en", "英文", "")):
+            output.append(f'<tr><th scope="row">{label} {width}</th>')
+            for route, (title, image) in header_pages.items():
+                url = preview(f"{prefix}request-review-{image}-{width}")
+                y = header_reports[language][width][route]
+                output.append(f'<td><a href="{url}" aria-label="{label} {title}，宽度 {width}，纵坐标 {y}">{y}</a></td>')
+            output.append('</tr>')
+    return "".join(output) + '</tbody></table></details>'
 
 
 sections = []
@@ -126,10 +169,44 @@ for id, title, copy, items in [
         ],
     ),
     (
+        "personal",
+        "个人版页头",
+        "在相同宽度下，概览、模型路由、上游渠道和 API 密钥的主按钮上边缘对齐。下图使用 1280 像素宽的视口。",
+        [
+            ("zh-request-review-overview-1280", "概览 · 接入客户端"),
+            ("zh-request-review-model-actions-1280", "模型路由 · 添加模型"),
+            ("zh-request-review-channel-actions-1280", "上游渠道 · 添加渠道"),
+            ("zh-request-review-api-key-actions-1280", "API 密钥 · 创建 API Key"),
+            ("request-review-overview-1280", "英文概览"),
+            ("request-review-model-actions-1280", "英文模型路由"),
+            ("request-review-channel-actions-1280", "英文上游渠道"),
+            ("request-review-api-key-actions-1280", "英文 API 密钥"),
+            ("zh-request-review-lan-off-1280", "模拟本机状态 · 黑色表示局域网访问已关闭"),
+            ("zh-request-review-lan-on-1280", "模拟本机状态 · 红色表示局域网访问已开启"),
+        ],
+    ),
+    (
+        "requests",
+        "请求日志",
+        "点击请求状态打开预览，点击编号查看详情。正文默认显示，下载 JSON 时保留完整内容。此处仅展示隔离实例中的演示请求。",
+        [
+            ("zh-request-review-list-1280", "按状态筛选请求，点击编号进入详情"),
+            ("zh-request-review-preview-1280", "查看请求对话和执行摘要"),
+            ("request-review-column-editor-1280", "调整列顺序、宽度和行密度"),
+            ("request-review-columns-saved-1280", "刷新页面后保留列表设置"),
+            ("request-review-summary-1280", "查看模型、渠道、调用方密钥名称和用量"),
+            ("request-review-split-1280", "并排查看请求和响应"),
+            ("request-review-tools-1280", "模拟多轮对话 · 工具调用和对应结果"),
+            ("zh-request-review-detail-1280", "详情 · 请求正文直接显示"),
+        ],
+    ),
+    (
         "account",
         "渠道与供应商配额",
         "在隔离网关中编辑已有渠道。这里的余额由测试环境内的 HTTPS 模拟供应商返回。",
         [
+            ("channel-import", "导入旧版配置 · 预览名称、模型和标签"),
+            ("channel-transfer", "导入加密文件 · 按状态核对渠道并确认启用"),
             ("zh-editor-create", "添加 · 连接和模型在同一屏"),
             ("zh-editor-duplicate", "复制 · 确认新名称和凭据处理方式"),
             ("zh-editor-connection", "连接与模型并排 · 编辑地址和凭据"),
@@ -220,7 +297,11 @@ for id, title, copy, items in [
             ("zh-390-plugins", "内置插件"),
             ("zh-390-system-operations", "存储策略"),
             ("channel-editor-320", "小屏新增渠道 · 320 像素宽"),
-            ("mobile-request-details", "请求详情 · 默认折叠敏感字段"),
+            ("zh-request-review-preview-390", "请求预览 · 对话和下载"),
+            ("zh-request-review-detail-390", "请求详情 · 默认显示正文"),
+            ("request-review-execution-390", "失败执行 · 查看并下载上游请求原文"),
+            ("request-review-wide-390", "小屏宽表 · 表格可单独横向滚动"),
+            ("mobile-request-details", "英文请求详情 · 默认显示正文"),
             ("zh-390-project-playground", "工作台 · 移动输入区"),
         ],
     ),
@@ -247,7 +328,9 @@ for id, title, copy, items in [
         + title
         + "</h2><p>"
         + copy
-        + '</p><div class="'
+        + '</p>'
+        + (header_positions() if id == "personal" else "")
+        + '<div class="'
         + kind
         + '">'
         + "".join(shot(*row) for row in items)
@@ -267,6 +350,7 @@ header{position:sticky;top:0;z-index:2;background:var(--top);border-bottom:1px s
 p,figcaption,footer{color:var(--muted)}p{margin:.4em 0 1.45em;max-width:72ch}
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}article{padding:17px 22px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--muted);font-size:.94rem}article strong{display:block;font:600 clamp(1.65rem,3vw,2.25rem)/1.35 system-ui;color:var(--fg);font-variant-numeric:tabular-nums}
 section{padding:36px 0 30px;scroll-margin-top:58px}figure{margin:0;min-width:0}figure a{border-radius:14px;display:block;overflow:hidden;box-shadow:0 0 0 1px var(--line);background:var(--card)}img{width:100%;display:block}figcaption{font-size:.925rem;padding:9px 2px 4px}
+.positions{margin-bottom:1.5rem}.positions summary{color:var(--accent);cursor:pointer;padding-block:.75rem}.positions table{width:100%;max-width:56rem;table-layout:fixed;border-collapse:collapse;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.positions caption{color:var(--muted);text-align:left;padding-bottom:.65rem}.positions :is(th,td){border:1px solid var(--line);text-align:center;padding:.15rem}.positions a{display:grid;min-height:48px;align-items:center;color:var(--accent);text-decoration:underline}
 .screens,.phones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 18px}.phones{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:1150px}
 footer{border-top:1px solid var(--line);padding:22px 0 48px;font-size:.92rem}footer a{color:var(--accent);text-decoration:underline;display:inline-flex;align-items:center;min-height:48px;margin-right:18px}
 @media(max-width:820px){.intro{padding-top:30px}.screens{grid-template-columns:1fr}.metrics,.phones{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:16px;font-size:.94rem}article{padding:14px}.phones{gap:20px 14px}}
@@ -282,7 +366,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 48px;font-size:.92rem}foo
 <div class="metrics"><article><strong>@web@</strong>浏览器视图检查</article><article><strong>@widths@</strong>视口宽度</article><article><strong>@touch@</strong>触控视图检查</article><article><strong>@a11y@</strong>辅助功能检查视图</article></div></div>
 @sections@
 <footer>网页自动检查无法覆盖所有使用场景。辅助功能记录中列出了待人工复核的规则。<br>
-<a href="evidence/touch.json">尺寸和像素比</a><a href="evidence/workspace.json">工作区和导航</a><a href="evidence/browser.json">操作与视图</a><a href="evidence/accessibility.json">辅助功能</a><a href="evidence/routes.tsv">路由清单</a><a href="SHA256SUMS">文件摘要</a></footer></main></body></html>"""
+<a href="evidence/touch.json">尺寸和像素比</a><a href="evidence/workspace.json">工作区和导航</a><a href="evidence/header-action-y-zh.json">中文主按钮纵坐标</a><a href="evidence/header-action-y-en.json">英文主按钮纵坐标</a><a href="evidence/browser.json">操作与视图</a><a href="evidence/accessibility.json">辅助功能</a><a href="evidence/routes.tsv">路由清单</a><a href="SHA256SUMS">文件摘要</a></footer></main></body></html>"""
 for key, value in dict(
     links="".join(links),
     sections="".join(sections),

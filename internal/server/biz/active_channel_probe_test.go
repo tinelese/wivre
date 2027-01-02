@@ -12,7 +12,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
+
 	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/channel"
@@ -86,7 +88,7 @@ func TestActiveChannelProbe(t *testing.T) {
 		}
 	}
 	require.Equal(t, int32(9), calls.Load())
-	input.KeyIndex = 1
+	input.KeyIndex = lo.ToPtr(1)
 	result, err := svc.ProbeChannel(ctx, ch.ID, input)
 	require.NoError(t, err)
 	require.Equal(t, "key", result.Reason)
@@ -103,12 +105,12 @@ func TestActiveChannelProbe(t *testing.T) {
 	ch, err = db.Channel.Get(ctx, ch.ID)
 	require.NoError(t, err)
 	input.Revision = ch.UpdatedAt
-	input.KeyIndex = 0
+	input.KeyIndex = lo.ToPtr(0)
 	result, err = svc.ProbeChannel(ctx, ch.ID, input)
 	require.NoError(t, err)
 	require.Equal(t, "key", result.Reason)
 	require.Equal(t, int32(9), calls.Load())
-	input.KeyIndex = 1
+	input.KeyIndex = lo.ToPtr(1)
 	result, err = svc.ProbeChannel(ctx, ch.ID, input)
 	require.NoError(t, err)
 	require.True(t, result.Success)
@@ -156,7 +158,8 @@ func TestConcurrentLimitHeaders(t *testing.T) {
 		{"X-Concurrency-Limit": {"16", "2"}},
 		{"X-Concurrency-Limit": {"1000000000"}},
 	} {
-		require.Zero(t, declaredConcurrency(headers))
+		declared, _ := declaredConcurrency(headers)
+		require.Zero(t, declared)
 	}
 }
 

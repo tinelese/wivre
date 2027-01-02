@@ -19,6 +19,10 @@ import (
 	"github.com/tinelese/wivre/llm/transformer/openai"
 )
 
+func probeConcurrency(ctx context.Context, ch *Channel, model string, target int) ChannelProbeResult {
+	return (probePlan{}).probeConcurrency(ctx, ch, model, target)
+}
+
 func TestConcurrencyProbeIntervals(t *testing.T) {
 	ok := func(written, firstByte, finished time.Duration) concurrencyAttempt {
 		return concurrencyAttempt{ok: true, code: 200, written: written, firstByte: firstByte, finished: finished}
@@ -26,10 +30,10 @@ func TestConcurrencyProbeIntervals(t *testing.T) {
 	// The fifth request was written exactly when the first response started.
 	// Its body was still in flight. That gives two different, valid peaks.
 	wave := []concurrencyAttempt{ok(1, 5, 8), ok(2, 6, 9), ok(3, 7, 10), ok(4, 8, 11), ok(5, 9, 12)}
-	require.Equal(t, ChannelProbeResult{Success: true, Target: 5, Requests: 5, Succeeded: 5, Observed: 5, Overlap: 4}, summarizeConcurrency(wave, false))
+	require.Equal(t, ChannelProbeResult{Reason: "concurrency_unknown", Target: 5, Requests: 5, Succeeded: 5, Observed: 5, Overlap: 4}, summarizeConcurrency(wave, false))
 
 	wave[0].finished = 5
-	require.Equal(t, ChannelProbeResult{Reason: "timing", Target: 5, Requests: 5, Succeeded: 5, Observed: 4, Overlap: 4}, summarizeConcurrency(wave, false))
+	require.Equal(t, ChannelProbeResult{Reason: "concurrency_unknown", Target: 5, Requests: 5, Succeeded: 5, Observed: 4, Overlap: 4}, summarizeConcurrency(wave, false))
 
 	// An error or rejected request can span all the others. It must never
 	// inflate either peak, nor turn a budget header into a parallel limit.
@@ -40,7 +44,7 @@ func TestConcurrencyProbeIntervals(t *testing.T) {
 		{code: 200, written: 1, firstByte: 13, finished: 14},
 		{written: 1}, {},
 	}
-	require.Equal(t, ChannelProbeResult{Reason: "stopped", StatusCode: 429, Target: 7, Requests: 6, Succeeded: 2, Limited: 1, Observed: 2, Overlap: 2}, summarizeConcurrency(mixed, false))
+	require.Equal(t, ChannelProbeResult{Reason: "rejected", StatusCode: 429, Target: 7, Requests: 6, Succeeded: 2, Limited: 1, Observed: 2, Overlap: 2}, summarizeConcurrency(mixed, false))
 	mixed[3].headers.Set("X-Concurrency-Limit", "8")
 	require.Equal(t, 8, summarizeConcurrency(mixed, false).Declared)
 	mixed[0].headers = http.Header{"X-Concurrency-Limit": {"7"}}
@@ -49,7 +53,7 @@ func TestConcurrencyProbeIntervals(t *testing.T) {
 
 func TestConcurrencyProbeMissingTiming(t *testing.T) {
 	wave := []concurrencyAttempt{{ok: true, code: 200, finished: 10}}
-	want := ChannelProbeResult{Reason: "timing", Target: 1, Requests: 1, Succeeded: 1}
+	want := ChannelProbeResult{Reason: "concurrency_unknown", Target: 1, Requests: 1, Succeeded: 1}
 	require.Equal(t, want, summarizeConcurrency(wave, false))
 	wave[0].written = 2
 	want.Observed = 1
@@ -86,8 +90,8 @@ func TestConcurrencyProbeSingleBatch(t *testing.T) {
 				MaxTokens           int  `json:"max_tokens"`
 				Stream              bool `json:"stream"`
 			}
-			if err := json.NewDecoder(req.Body).Decode(&body); err != nil || body.Stream || body.MaxCompletionTokens+body.MaxTokens != 1 {
-				t.Errorf("expected one non-streaming completion token, got %+v, error %v", body, err)
+			if err := json.NewDecoder(req.Body).Decode(&body); err != nil || !body.Stream || body.MaxCompletionTokens+body.MaxTokens != measurementStreamBudget {
+				t.Errorf("expected a bounded stream, got %+v, error %v", body, err)
 			}
 			trace := httptrace.ContextClientTrace(req.Context())
 			trace.WroteRequest(httptrace.WroteRequestInfo{})
@@ -112,7 +116,7 @@ func TestConcurrencyProbeSingleBatch(t *testing.T) {
 		require.Equal(t, tc.width, int(calls.Load()))
 		require.Equal(t, ChannelProbeResult{
 			Success: true, Target: tc.width, Requests: tc.width, Succeeded: tc.width,
-			Observed: tc.width, Overlap: tc.width, Declared: 12,
+			Observed: tc.width, Overlap: tc.width, Declared: 12, APIFormat: "openai/chat_completions",
 		}, got)
 	}
 	for _, invalid := range []int{-1, 11} {
@@ -129,7 +133,7 @@ func TestConcurrencyProbeInterrupted(t *testing.T) {
 		cancel()
 		return nil, req.Context().Err()
 	})
-	require.Equal(t, ChannelProbeResult{Target: 1, Requests: 1, Reason: "stopped"}, probeConcurrency(ctx, ch, "sample", 1))
+	require.Equal(t, ChannelProbeResult{Target: 1, Requests: 1, Reason: "stopped", APIFormat: "openai/chat_completions"}, probeConcurrency(ctx, ch, "sample", 1))
 
 	ch = concurrencyFixture(t, func(req *http.Request) (*http.Response, error) {
 		defer req.Body.Close()
@@ -137,7 +141,7 @@ func TestConcurrencyProbeInterrupted(t *testing.T) {
 		httptrace.ContextClientTrace(req.Context()).WroteRequest(httptrace.WroteRequestInfo{Err: err})
 		return nil, err
 	})
-	require.Equal(t, ChannelProbeResult{Target: 1, Reason: "stopped"}, probeConcurrency(t.Context(), ch, "sample", 1))
+	require.Equal(t, ChannelProbeResult{Target: 1, Reason: "network", APIFormat: "openai/chat_completions"}, probeConcurrency(t.Context(), ch, "sample", 1))
 }
 
 func TestConcurrencyProbeInvalidResponses(t *testing.T) {
@@ -163,5 +167,5 @@ func TestConcurrencyProbeInvalidResponses(t *testing.T) {
 	})
 	got := probeConcurrency(t.Context(), ch, "sample", 5)
 	require.Equal(t, int32(5), calls.Load())
-	require.Equal(t, ChannelProbeResult{Reason: "stopped", Target: 5, Requests: 5, Limited: 1, StatusCode: 429}, got)
+	require.Equal(t, ChannelProbeResult{Reason: "rejected", Target: 5, Requests: 5, Limited: 1, StatusCode: 429, APIFormat: "openai/chat_completions"}, got)
 }

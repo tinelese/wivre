@@ -1,10 +1,27 @@
 import { useId, useRef, type ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import type { Table } from '@tanstack/react-table';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowRight, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SelectionBar } from './record-list';
+
+export function GatewayLink({ to }: { to: '/models' | '/channels' }) {
+  const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
+  if (!checkRouteAccess(to).hasAccess) return null;
+
+  return (
+    <nav aria-label={t('wivre.flow.connect')} className='wivre-gateway-link' data-testid='task-navigation'>
+      <Link to={to}>
+        {t(to === '/models' ? 'wivre.routing' : 'wivre.upstream')}
+        <ArrowRight aria-hidden />
+      </Link>
+    </nav>
+  );
+}
 
 // PageHeader moves this group into the phone dock without the surrounding main.
 export function ManagementActions({ testId, children }: { testId: string; children: ReactNode }) {

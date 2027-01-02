@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the actual Windows installer or macOS bundle on a disposable GitHub VM."""
+import base64
 import json
 import os
 from pathlib import Path
@@ -16,7 +17,8 @@ import urllib.request
 import uuid
 import zipfile
 
-from desktop_restore import config_paths, fingerprint, fixture, rehearse, windows_install, windows_portable_data
+from desktop_restore import (config_paths, connection, fingerprint, fixture, profile as desktop_profile, rehearse,
+                             windows_install, windows_portable_data)
 from fetch_candidate import digest, require
 
 WINDOWS = sys.platform == "win32"
@@ -156,7 +158,58 @@ def check_desktop_https(profile, instance):
     print("PASS managed desktop HTTPS verified with the public CA, gateway identity and Codex access rules", flush=True)
 
 
-def run_app(app, home, profile, *, capture=False, data_dir=None):
+def supports_import_links(kit):
+    version = json.loads((kit / "candidate.json").read_text())["version"]
+    beta = re.fullmatch(r"1[.]0[.]0-beta([0-9]+)", version)
+    return not beta or int(beta[1]) >= 33
+
+
+def import_argument(marker):
+    # A structurally valid fixture with no usable settings or credentials.
+    envelope = {"format": "wivre.channels", "nonce": marker * 16, "sealed": "A" * 22}
+    raw = json.dumps(envelope, separators=(",", ":")).encode()
+    return "wivre://import#" + base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+
+
+def check_import_launch(kit, app, home, identity, passed):
+    if not supports_import_links(kit):
+        return
+    data = app.parent / "data" if WINDOWS else desktop_profile(home)
+    with connection(data) as db:
+        before = db.execute("select count(*) from channels").fetchone()
+    require(run_app(app, home, data, as_import=True) == identity, "Link opened a different gateway")
+    with connection(data) as db:
+        require(db.execute("select count(*) from channels").fetchone() == before,
+                "An import link created a channel without confirmation")
+    for log in (data / "logs").glob("*.log"):
+        contents = log.read_bytes()
+        for marker in ("A", "B"):
+            require(import_argument(marker).split("#")[1].encode() not in contents, "Import argument in desktop logs")
+    passed("Import link reopened the initialized local workspace without logging the envelope or creating a channel")
+    if sys.platform != "darwin":
+        passed("A second import invocation handed off to the active desktop without starting another gateway")
+
+
+def check_windows_protocol(kit, app, installed=True):
+    if not supports_import_links(kit):
+        return
+    import winreg
+
+    key = r"Software\Classes\wivre"
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as root:
+            require(installed, "An uninstalled or portable copy owns the URL association")
+            require(winreg.QueryValueEx(root, "URL Protocol") == ("", winreg.REG_SZ), "Missing URL Protocol flag")
+            require(Path(winreg.QueryValueEx(root, "Wivre.Owner")[0]) == app, "Wrong URL owner")
+            with winreg.OpenKey(root, r"shell\open\command") as command:
+                value, kind = winreg.QueryValueEx(command, "")
+                require(kind == winreg.REG_SZ and value.casefold() == f'"{app}" "%1"'.casefold(),
+                        "Unexpected import program or argument quoting")
+    except FileNotFoundError:
+        require(not installed, "Missing per-user Wivre URL association")
+
+
+def run_app(app, home, profile, *, capture=False, data_dir=None, as_import=False):
     with socket.socket() as probe:
         # The gateway can restart while its previous connections are in
         # TIME_WAIT. Match the server's Unix reuse behavior and still refuse
@@ -166,7 +219,7 @@ def run_app(app, home, profile, *, capture=False, data_dir=None):
         probe.bind(("127.0.0.1", PORT))
         probe.listen(1)
     process = subprocess.Popen(
-        [str(app), "--local"], cwd=home, env=desktop_environment(home, data_dir),
+        [str(app), import_argument("A") if as_import else "--local"], cwd=home, env=desktop_environment(home, data_dir),
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
@@ -201,6 +254,16 @@ def run_app(app, home, profile, *, capture=False, data_dir=None):
             # Only the new executable has managed TLS during an upgrade rehearsal.
             check_desktop_https(profile, instance)
             capture_windows(process, "workspace")
+        if as_import and sys.platform != "darwin":
+            relay = subprocess.Popen(
+                [str(app), import_argument("B")], cwd=home, env=desktop_environment(home, data_dir),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+            try:
+                wait_until(lambda: relay.poll() is not None, 15, "Second import did not reach the running desktop")
+                require(relay.returncode == 0 and running(), "Second import disrupted the running gateway")
+            finally:
+                stop(relay)
         return instance
     finally:
         stop(process)
@@ -281,6 +344,7 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
     target = app.parent
     data = target / "data"
     require(digest(portable) == digest(app), "Installed executable differs from the portable edition")
+    check_windows_protocol(kit, app)
     payload = {app, target / "Uninstall.exe", target / ".mygo-files"}
     payload.update(target / name for name in ("icon.png", "tray.png", "tray-template.png")
                    if (target / name).exists())
@@ -309,6 +373,7 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
         manifest.write("\nuser notes.txt\nOther folder\ndata\n")
     subprocess.run([str(target / "Uninstall.exe"), "/S"], timeout=120, check=True)
     wait_until(lambda: all(not file.exists() for file in payload), 60, "Uninstall left application files")
+    check_windows_protocol(kit, app, installed=False)
     require(fingerprint(state) == before, "Uninstall changed workspace or unrelated files")
     passed("Silent uninstall removed the packaged files and retained data and unrelated files")
 
@@ -316,6 +381,7 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
     move_stopped_profile(data, carried)
     try:
         require(run_app(portable, home, carried) == identity, "Moving data to portable lost the gateway")
+        check_windows_protocol(kit, app, installed=False)
         require(digest(carried / "owner.secret") == protected[data / "owner.secret"], "Portable replaced the owner")
         require(digest(carried / "tls" / "wivre-ca.pem") == protected[data / "tls" / "wivre-ca.pem"],
                 "Moving a portable workspace changed its CA")
@@ -327,6 +393,9 @@ def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=N
 
     before = fingerprint(state)
     require(windows_install(kit, target) == app and fingerprint(state) == before, "Reinstall replaced user files")
+    check_windows_protocol(kit, app)
+    if supports_import_links(kit):
+        passed("Per-user URL association follows installation and uninstall, never a portable launch")
     require(run_app(app, home, data) == identity, "Reinstall created a different gateway")
     fixture(data, "Moved to portable")
     require(fingerprint(protected) == protected, "Reinstall changed owner or unrelated files")
@@ -408,6 +477,7 @@ def main():
             shutil.copyfile(previous / "candidate.json", result / "previous.json")
         installed, home, first, legacy_files = rehearse(
             temp, kit, previous if previous.is_dir() else None, report, passed, run_app, run_launcher)
+        check_import_launch(kit, installed, home, first, passed)
         if WINDOWS and beta and int(beta[1]) >= 21:
             cancel_uninstall(installed, temp, passed)
         if windows_portable_data(kit):
@@ -446,6 +516,7 @@ def main():
     run_launcher(app, home, profile)
     passed("First launch shows the Wivre gateway chooser without starting a listener")
     first = run_app(app, home, profile, capture=True)
+    check_import_launch(kit, app, home, first, passed)
     passed("Local gateway, v1 identity, embedded HTML, new SQLite profile and live desktop process")
     if windows_portable_data(kit):
         cancel_uninstall(app, temp, passed)

@@ -23,10 +23,10 @@ export function DeviceLANLink() {
   }[status];
   const Icon = status === 'starting' ? LoaderCircle : status === 'failed' || status === 'interrupted' ? CircleAlert : Network;
   return (
-    <a href={appPath('/device-lan')} data-testid='device-lan' data-lan={status} aria-haspopup='dialog'
+    <a href={appPath('/device-lan')} data-testid='device-lan' data-lan={status} aria-haspopup='dialog' aria-label={label}
       className='device-lan-link inline-flex max-w-full items-center justify-center gap-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'>
       <Icon aria-hidden className={status === 'starting' ? 'motion-safe:animate-spin' : undefined} />
-      <span aria-live='polite' aria-atomic='true'>{label}</span>
+      <span aria-live='polite' aria-atomic='true'>{status === 'off' || status === 'on' ? t('home.lanAccess') : label}</span>
       <ChevronRight className='opacity-80' aria-hidden />
     </a>
   );

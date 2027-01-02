@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
-import { Brain, ChevronDown, Copy, LoaderCircle, Wrench } from 'lucide-react';
+import { Brain, Copy, LoaderCircle, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Reasoning, ReasoningTrigger, ReasoningContent } from '@/components/ai-elements/reasoning';
 import { Response as UIResponse } from '@/components/ai-elements/response';
 import { Message, MessageContent } from '@/components/ai-elements/message';
 import { Badge } from '@/components/ui/badge';
@@ -22,8 +21,11 @@ interface ResponseFlowProps {
 export function parseResponsePreview(body?: unknown, chunks?: unknown[] | null): ParsedResponse {
   try {
     const result = parseResponse(body, chunks);
+    const fields = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    const alternative = [body, fields.output_text, fields.text, fields.transcript, fields.output]
+      .find((value): value is string => typeof value === 'string' && !!value);
     return {
-      content: typeof body === 'string' && body ? body : typeof result.content === 'string' ? result.content : '',
+      content: typeof result.content === 'string' && result.content ? result.content : alternative ?? '',
       reasoning: typeof result.reasoning === 'string' ? result.reasoning : '',
       toolCalls: result.toolCalls.filter((call) => call && typeof call === 'object'),
     };
@@ -79,17 +81,26 @@ export function ResponseFlow({ chunks, body, parsed, isLive, reasoningDurationMs
       <Message from='assistant' fullWidth className='min-w-0'>
         <MessageContent className='w-full min-w-0 gap-3 leading-relaxed [overflow-wrap:anywhere]'>
           {reasoning && (
-            <Reasoning isStreaming={isLive} defaultOpen={isLive || !content} className='mb-0'>
-              <ReasoningTrigger className='group min-h-10 flex-wrap'>
-                <Brain className='size-4' aria-hidden />
+            <details className='text-muted-foreground min-w-0 border-b pb-2' open={isLive || !content}>
+              <summary className='min-h-11 cursor-pointer py-3 font-medium'>
+                <Brain className='mx-1 inline size-4' aria-hidden />
                 {t('requests.columns.reasoning')}
-                {reasoningDurationMs != null && <span className='tabular-nums'>{(reasoningDurationMs / 1000).toFixed(2)} s</span>}
-                <ChevronDown aria-hidden className='size-4 group-data-[state=open]:rotate-180' />
-              </ReasoningTrigger>
-              <ReasoningContent className='mt-2 max-h-[45dvh] overflow-auto'>{reasoning}</ReasoningContent>
-            </Reasoning>
+                {reasoningDurationMs != null && <span className='ms-2 tabular-nums'>{(reasoningDurationMs / 1000).toFixed(2)} s</span>}
+              </summary>
+              <div className='max-h-[45dvh] overflow-auto'>
+                <UIResponse className='h-auto min-w-0'>{reasoning}</UIResponse>
+              </div>
+              <Button variant='ghost' size='sm' onClick={() => void copyBody(reasoning)}>
+                <Copy aria-hidden />{t('requests.actions.copy')} · {t('requests.columns.reasoning')}
+              </Button>
+            </details>
           )}
           {content && <UIResponse className='h-auto min-w-0 overflow-auto'>{content}</UIResponse>}
+          {content && (reasoning || toolCalls.length > 0) && (
+            <Button className='self-start' variant='ghost' size='sm' onClick={() => void copyBody(content)}>
+              <Copy aria-hidden />{t('requests.inspector.copyText')}
+            </Button>
+          )}
           {toolCalls.map((call, index) => {
             const name = typeof call.function?.name === 'string' ? call.function.name : '';
             const args = toolArguments(call.function?.arguments);

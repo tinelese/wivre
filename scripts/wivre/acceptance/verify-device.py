@@ -8,7 +8,10 @@ import sys
 from PIL import Image, ImageStat
 
 from android_pixels import heading_ink, mode_margin_break, tab_ink
-from android_regions import CLIENT_TABS, TABLET_HEADINGS, TABLET_WORKSPACE, WORKSPACE_MODES
+from android_regions import (
+    CHANNEL_DOCUMENT_CHECK, CHANNEL_LINK_CHECK, CLIENT_TABS, LAN_LABEL,
+    TABLET_HEADINGS, TABLET_WORKSPACE, WORKSPACE_MODES,
+)
 from wivre_version import ANDROID_PACKAGE, DEBUG_PACKAGE
 
 root = Path(sys.argv[1])
@@ -38,6 +41,7 @@ if sdk in {"35", "37"} and not tablet:
     required_steps.add("LAN default off, cancel, enable, local API with project key, local-only management, explicit disconnect")
 if sdk == "35" and not tablet:
     expected.update({"debug/device-reopened.png", "debug/request-preview.png"})
+    required_steps.add(CHANNEL_LINK_CHECK)
     required_steps.add("Saved the synthetic request body via DocumentsUI and read it back")
     required_steps.add("restarted phone exposes both the workspace heading and disabled LAN action")
     expected.update(f"debug/launcher-{lang}.png" for lang in ("ko", "ja", "es", "ru", "fr"))
@@ -76,6 +80,8 @@ for path, variant, minimum in [("debug", "debug", 17 if large_font else (14 if l
         raise ValueError("Unexpected emulator or application for " + variant)
     if path == "debug" and not required_steps.issubset(log["passed"]):
         raise ValueError("Missing sharing or language check")
+    if path == "https" and sdk == "35" and not tablet and CHANNEL_DOCUMENT_CHECK not in log["passed"]:
+        raise ValueError("Missing channel document picker check")
     if len(set(log["passed"])) < minimum:
         raise ValueError("Incomplete test scenarios for " + variant)
     summary[variant] = len(log["passed"])
@@ -109,7 +115,9 @@ if len({v["sha256"] for v in screens.values()}) != len(screens):
 # still have a large stale tile covering actual controls.
 scenes = {} if legacy else {"device-welcome": WORKSPACE_MODES, "device-workspace": CLIENT_TABS}
 if sdk == "35" and not tablet:
-    scenes["device-reopened"] = ("个人网关", "局域网访问 · 已关闭")
+    scenes["device-reopened"] = ("个人网关", LAN_LABEL)
+if sdk in {"35", "37"} and not tablet:
+    scenes["lan-notice"] = scenes["lan-running"] = (LAN_LABEL,)
 if tablet:
     scenes.update({"tablet-workspace": TABLET_WORKSPACE, "tablet-workspace-wide": TABLET_WORKSPACE})
 paint_checks = {}
@@ -132,6 +140,13 @@ for scene, labels in scenes.items():
             paint_checks[scene] = ink
             if missing := [label for label, amount in ink.items() if amount < .012]:
                 raise ValueError("Missing or clipped text in " + scene + ": " + ", ".join(missing))
+            if LAN_LABEL in areas:
+                badge = screen.crop(areas[LAN_LABEL]).convert("RGB")
+                active = scene == "lan-running"
+                matching = sum(1 for r, g, b in badge.getdata() if
+                               (r > 130 and r > 2 * max(g, b) if active else max(r, g, b) < 50))
+                if matching < badge.width * badge.height * .35:
+                    raise ValueError("Wrong LAN status color in " + scene)
             if scene == "device-reopened":
                 # On this light 420-dpi phone the central card has 12dp outer gutters.
                 # Stale WebView tiles can paint part of a second LAN icon in the gutter.

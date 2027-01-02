@@ -2,6 +2,7 @@
 from contextlib import ExitStack
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import base64
 import json
 import os
 import secrets
@@ -9,6 +10,49 @@ import threading
 import time
 
 from wivre_version import DEBUG_LABEL, DEBUG_PACKAGE
+
+
+def open_channel_link(device, *, suffix="", invalid=False):
+    """Exercise the browser entry with a public, non-decryptable fixture."""
+    assert device.package == DEBUG_PACKAGE and device.device.startswith("emulator-") and device.sdk == "35"
+    envelope = {"format": "wivre.channels", "nonce": "A" * 16, "sealed": "A" * 22}
+    if invalid:
+        envelope["action"] = "apply"
+    fragment = base64.urlsafe_b64encode(json.dumps(envelope).encode()).decode().rstrip("=")
+    device.shell("am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
+                 "-p", device.package, "-d", "wivre://import" + suffix + "#" + fragment)
+
+
+def exercise_channel_link(device, expect_running):
+    from android_regions import CHANNEL_LINK_CHECK
+    title = "在本机预览渠道？"
+    start = "启动本机网关"
+    open_channel_link(device, invalid=True)
+    data = device.wait_for(start)
+    assert not device.matches(data, title), "An import URI cannot supply a command"
+    expect_running(False)
+    open_channel_link(device)
+    device.wait_for(title)
+    expect_running(False)
+    device.shell("input", "keyevent", "KEYCODE_BACK")
+    device.wait_for(start)
+    expect_running(False)
+    open_channel_link(device, suffix="/")
+    device.click(device.wait_for(title), start)
+    expect_running(True)
+    device.wait_for("迁移码", attempts=20)
+    # Do not submit the synthetic envelope, type a code or capture any inputs.
+    for _ in range(5):
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+        data = device.ui()
+        if device.matches(data, "停止网关"):
+            device.click(data, "停止网关")
+            expect_running(False)
+            device.wait_for(start)
+            device.pass_check(CHANNEL_LINK_CHECK)
+            return
+    raise RuntimeError("Could not leave the channel preview")
 
 
 def exercise(device):
@@ -150,6 +194,12 @@ def exercise(device):
             device.wait_for(start_label)
 
         expect_running(False)
+        if not tablet and device.sdk == "35":
+            open_channel_link(device)
+            device.wait_for("完成首次登录")
+            expect_running(False)
+            device.shell("input", "keyevent", "KEYCODE_BACK")
+            device.pass_check("A website link cannot bootstrap a local gateway on a new installation")
         device.click(device.wait_for(start_label), start_label)
         expect_running(True)
         status, metadata = http("/meta/wivre.json")
@@ -160,7 +210,7 @@ def exercise(device):
         if modern:
             data = device.wait_for("选择适合你的 Wivre 模式")
             time.sleep(3)
-            from android_regions import capture_regions, CLIENT_TABS, WORKSPACE_MODES
+            from android_regions import capture_regions, CLIENT_TABS, LAN_LABEL, LAN_LINK_OFF, LAN_LINK_ON, WORKSPACE_MODES
             data = capture_regions(device, "device-welcome", WORKSPACE_MODES, prefix=True)
             device.click(data, "个人版")
             data = device.wait_for("本机登录")
@@ -168,13 +218,12 @@ def exercise(device):
             device.click(data, "用本机身份继续")
             device.wait_for("个人网关", attempts=20)
             time.sleep(5)
-            lan_link = "局域网访问 · 已关闭"
-            device.click(device.wait_for(lan_link), lan_link)
+            device.click(device.wait_for(LAN_LINK_OFF), LAN_LINK_OFF)
             confirm = device.wait_for("在当前网络共享 API？")
             assert device.matches(confirm, "开启局域网访问")
             device.shell("input", "keyevent", "KEYCODE_BACK")
-            home = device.wait_for(lan_link)
-            assert device.matches(home, "个人网关") and not device.matches(home, "局域网访问 · 已开启")
+            home = device.wait_for(LAN_LINK_OFF)
+            assert device.matches(home, "个人网关") and not device.matches(home, LAN_LINK_ON)
             device.pass_check("local workspace opens native LAN confirmation and cancel keeps sharing off")
             # A tablet has another portrait capture of the API tab after
             # switching back. Capture cURL here to check two distinct scenes.
@@ -233,14 +282,15 @@ def exercise(device):
         if modern:
             home = device.wait_for("个人网关", attempts=20)
             if device.sdk == "35" and not tablet:
-                assert device.matches(home, lan_link), "Missing sharing action after gateway restart"
-                capture_regions(device, "device-reopened", ("个人网关", lan_link), prefix=True, nodes=home)
+                assert device.matches(home, LAN_LINK_OFF), "Missing sharing state after gateway restart"
+                capture_regions(device, "device-reopened", ("个人网关", LAN_LABEL), prefix=True, nodes=home)
                 device.pass_check("restarted phone exposes both the workspace heading and disabled LAN action")
         stop()
         device.pass_check(("Chinese device language was used to initialize the owner" if modern else "English local bootstrap") +
                           ", explicit stop closes listener and restart preserves identity, channel and key")
         if modern:
             if not tablet and device.sdk == "35":
+                exercise_channel_link(device, expect_running)
                 from android_lan import check_locales
                 check_locales(device)
             device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "en-US")

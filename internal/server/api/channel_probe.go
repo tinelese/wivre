@@ -12,6 +12,7 @@ import (
 	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/internal/scopes"
 	"github.com/tinelese/wivre/internal/server/biz"
+	"github.com/tinelese/wivre/internal/server/orchestrator"
 )
 
 // Never retry a potentially billable probe or allow multiple tabs to fan out
@@ -42,6 +43,7 @@ func ChannelProbes(svc *biz.ChannelService) gin.HandlerFunc {
 		defer active.Delete(id.ID)
 		ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
 		defer cancel()
+		input.Policy = orchestrator.ChannelProbePolicy{}
 		result, err := svc.ProbeChannel(ctx, id.ID, input)
 		if errors.Is(err, biz.ErrChannelUpdatedConcurrently) {
 			c.AbortWithStatus(http.StatusConflict)

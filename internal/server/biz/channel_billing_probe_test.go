@@ -31,6 +31,10 @@ const (
 	probeFixtureLog  = `{"type":2,"request_id":"new-charge","quota":17,"model_name":"sample","other":"private-details"}`
 )
 
+func probeBilling(ctx context.Context, ch *Channel, model, key, provider string) ChannelProbeResult {
+	return (probePlan{}).probeBilling(ctx, ch, model, key, provider)
+}
+
 type billingTransport func(*http.Request) *http.Response
 
 func (f billingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -121,6 +125,7 @@ func TestChannelBillingProbeNewAPI(t *testing.T) {
 		{"decimal rate", probeFixtureLog, `{"success":true,"data":{"quota_per_unit":250000.0}}`, "USD", "0.000068"},
 		{"missing exchange rate", probeFixtureLog, `{"success":true,"data":{}}`, "quota", "17"},
 		{"zero rate", probeFixtureLog, `{"success":true,"data":{"quota_per_unit":0}}`, "quota", "17"},
+		{"non-USD unit", probeFixtureLog, `{"success":true,"data":{"quota_per_unit":250000,"currency":"CNY"}}`, "quota", "17"},
 		{"explicit zero", strings.ReplaceAll(probeFixtureLog, "17", "0"), `{"success":true,"data":{"quota_per_unit":500000}}`, "USD", "0"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -142,7 +147,7 @@ func TestChannelBillingProbeNewAPI(t *testing.T) {
 func TestChannelBillingProbeNewAPIConflictingEvidence(t *testing.T) {
 	wrap := func(item string) string { return `{"success":true,"data":[` + item + `]}` }
 	for _, tc := range []struct{ name, before, id, after string }{
-		{"id missing", probeFixtureLogs, "", ""},
+		{"missing id and token evidence", probeFixtureLogs, "", wrap(probeFixtureLog)},
 		{"replayed id", wrap(probeFixtureLog), "new-charge", ""},
 		{"duplicate", probeFixtureLogs, "new-charge", wrap(probeFixtureLog + "," + probeFixtureLog)},
 		{"wrong model", probeFixtureLogs, "new-charge", wrap(strings.ReplaceAll(probeFixtureLog, "sample", "elsewhere"))},
@@ -272,7 +277,7 @@ func TestChannelBillingProbeDoesNotRetryOrFollow(t *testing.T) {
 	for _, tc := range []struct {
 		code   int
 		reason string
-	}{{307, "network"}, {429, "rejected"}, {200, "unexpected"}} {
+	}{{307, "rejected"}, {429, "rejected"}, {200, "unexpected"}} {
 		ch := billingFixture(t,
 			billingFixtureStep{"/api/log/token", probeFixtureLogs, 200, ""},
 			billingFixtureStep{"/v1/chat/completions", `{"error":{"message":"private-upstream"}}`, tc.code, ""},
@@ -297,7 +302,7 @@ func TestChannelBillingProbeIsolation(t *testing.T) {
 		"https://other.invalid/team/a/v1", "https://meter.invalid/team/a/v1",
 		"https://meter.invalid:9443/team/b/v1", probeFixtureRoot + "/../b/v1",
 		"https://example@meter.invalid:9443/team/a/v1", probeFixtureRoot + "/v1?token=fake",
-		probeFixtureRoot + "/%2e%2e/b/v1", probeFixtureRoot + "/v1#",
+		probeFixtureRoot + "/%2e%2e/b/v1", probeFixtureRoot + "/v1#untrusted",
 	} {
 		ch.BaseURL = base
 		require.Equal(t, "configuration", probeBilling(t.Context(), ch, "sample", probeFixtureKey, "newapi").Reason)

@@ -33,6 +33,13 @@
     <string name="refresh">Actualizar la consola</string>
     <string name="external">¿Abrir en otra aplicación?</string>
     <string name="ssl">El certificado de la pasarela no es de confianza.</string>
+    <string name="channel_document_error">No se pudo abrir el archivo de canales. Selecciona un solo archivo JSON o CSV que se pueda leer.</string>
+    <string name="channel_link_title">¿Ver los canales en este dispositivo?</string>
+    <string name="channel_link_setup">Primero configura la pasarela local e inicia sesión en este dispositivo. Luego vuelve a abrir el enlace de canales.</string>
+    <string name="channel_link_note">Comprueba que el sitio sea de confianza. El archivo de canales cifrado solo se abre en la pasarela local. La importación requiere tu confirmación.</string>
+    <string name="channel_link_preview">Vista previa local</string>
+    <string name="channel_link_invalid">El enlace de canales no es válido. Solicita otro enlace cifrado o usa un archivo JSON.</string>
+    <string name="channel_link_retry">Termina la operación actual e inicia sesión en este dispositivo. Luego vuelve a abrir el enlace de canales.</string>
     <string name="download">Abrir descarga</string>
     <string name="download_desc">Los archivos se abren fuera de Wivre para que no aumente el tamaño de la caché de la aplicación.</string>
     <string name="offline">La pasarela no responde</string>
@@ -66,6 +73,7 @@
     <string name="lan_copied">Dirección de red local copiada</string>
     <string name="lan_enable">Activar acceso por LAN</string>
     <string name="lan_disable">Desactivar acceso por LAN</string>
+    <string name="lan_label">Acceso LAN</string>
     <string name="lan_title">¿Compartir la API en esta red?</string>
     <string name="lan_note">Utiliza solo una red Wi-Fi o Ethernet de confianza. El tráfico HTTP y las claves de proyecto viajan sin cifrar. La consola de administración permanece en este dispositivo. El acceso se desactiva al cambiar de red o detener la pasarela.</string>
     <string name="lan_running">Acceso por LAN activado</string>

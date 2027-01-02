@@ -7,6 +7,7 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Main } from '@/components/layout/main';
+import { GatewayLink } from '@/components/layout/management-toolbar';
 import { PageHeader } from '@/components/layout/page-header';
 import { createColumns } from './components/channels-columns';
 import { StatusChoices } from '@/components/layout/status-choices';
@@ -370,8 +371,10 @@ function ChannelsHeader() {
   return (
     <>
       <PageHeader
+        alignActions='start'
+        titleAside={<GatewayLink to='/models' />}
         mobileActions
-        title={t('channels.title')}
+        title={t('wivre.upstream')}
         description={t('channels.description')}
         actions={<ChannelsPrimaryButtons toolsRef={toolsRef} onOpenRouting={() => setRoutingOpen(true)} />}
       />

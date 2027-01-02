@@ -63,6 +63,7 @@ def macos():
     c = app / "Contents"
     info = plistlib.loads((c / "Info.plist").read_bytes())
     assert info["CFBundleIdentifier"] == "io.github.tinelese.wivre.desktop"
+    assert [scheme for entry in info["CFBundleURLTypes"] for scheme in entry["CFBundleURLSchemes"]] == ["wivre"]
     assert info["CFBundleExecutable"] == "Wivre"
     assert info["CFBundleShortVersionString"] == version.split("-")[0]
     build = 1000 + int(version.split("-beta")[1]) if "-beta" in version else 2000
@@ -159,6 +160,11 @@ def windows():
 
 
 def linux():
+    def check_entry(content):
+        lines = content.decode("utf-8").splitlines()
+        assert any(line.startswith("Exec=") and line.endswith(" %U") for line in lines)
+        assert "MimeType=x-scheme-handler/wivre;" in lines
+
     exe = d / "wivre-desktop"
     binary = build_info(exe, "linux", "amd64")
     results["app"] = binary
@@ -170,6 +176,7 @@ def linux():
         assert hashlib.file_digest(f.extractfile(main), "sha256").hexdigest() == binary["sha256"]
         results["tarMembers"] = [m.name for m in members]
         assert any(n.endswith(".png") for n in results["tarMembers"])
+        check_entry(f.extractfile(next(m for m in members if m.name.endswith("wivre-desktop.desktop"))).read())
     deb = only(d, "*.deb")
     rpm = only(d, "*.rpm")
     env = os.environ.copy()
@@ -184,9 +191,12 @@ def linux():
         subprocess.run(["dpkg-deb", "-x", deb, temp], check=True)
         installed = pathlib.Path(temp) / "opt/wivre-desktop/wivre-desktop"
         assert sha(installed) == binary["sha256"]
+        check_entry(only(pathlib.Path(temp) / "usr/share/applications", "*.desktop").read_bytes())
     members = subprocess.check_output([tar, "-tf", rpm], text=True, env=env).splitlines()
     target = next(x for x in members if x.endswith("opt/wivre-desktop/wivre-desktop"))
     assert bytes_by_command([tar, "-xOf", rpm, target], env=env) == binary["sha256"]
+    entry, = (x for x in members if "usr/share/applications/" in x and x.endswith(".desktop"))
+    check_entry(subprocess.check_output([tar, "-xOf", rpm, entry], env=env))
     results["archiveDebRpmMatch"] = True
 
 

@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -457,20 +456,13 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 	if input.SavedKeyIndex != nil {
 		// A slot is meaningful only in the exact saved revision. Never
 		// substitute the first key when the selected one is unavailable.
-		if mode != previewModels || input.ExpectedUpdatedAt == nil || savedChannel == nil ||
-			input.APIKey != nil || savedChannel.Credentials.IsOAuth() || savedChannel.Type == channel.TypeGeminiVertex {
+		if (mode != previewModels && mode != previewModelPrices) || input.ExpectedUpdatedAt == nil || savedChannel == nil || input.APIKey != nil {
 			return staleCatalogPreview(), nil
 		}
-		slots := savedChannel.Credentials.GetAllAPIKeys()
-		index := *input.SavedKeyIndex
-		if index < 0 || index >= len(slots) || strings.TrimSpace(slots[index]) == "" ||
-			!slices.Contains(savedChannel.Credentials.GetEnabledAPIKeys(savedChannel.DisabledAPIKeys), slots[index]) {
+		selectedKey = savedProbeKey(savedChannel, *input.SavedKeyIndex)
+		if selectedKey == "" {
 			return staleCatalogPreview(), nil
 		}
-		if _, bound := savedChannel.Credentials.VertexAPIKey(slots[index]); bound {
-			return staleCatalogPreview(), nil
-		}
-		selectedKey = slots[index]
 	}
 
 	proxy, err := modelCatalogProxy(input.Proxy, savedChannel)
@@ -750,6 +742,7 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 	}
 
 	do := httpClient.Do
+	var priceAuthRequired bool
 	if mode == previewModelPrices {
 		if channelType.UsesAnthropicModelAPI() {
 			// Compatible relays can publish the same price fields in their
@@ -759,7 +752,18 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 			}
 		}
 		do = func(ctx context.Context, req *httpclient.Request) (*httpclient.Response, error) {
-			return readPriceCatalog(ctx, httpClient, req)
+			saved, err := url.Parse(httpModelsBaseURL(input.BaseURL))
+			if err != nil || saved.Hostname() == "" || saved.User != nil {
+				return nil, fmt.Errorf("invalid catalog base")
+			}
+			target, err := url.Parse(req.URL)
+			if err != nil || target.User != nil || !strings.EqualFold(saved.Host, target.Host) ||
+				!strings.EqualFold(saved.Scheme, target.Scheme) || selectedKey != "" && !hasProbeKey(req.Headers, selectedKey) {
+				return nil, fmt.Errorf("catalog route or key changed")
+			}
+			response, err := readPriceCatalog(ctx, httpClient, req)
+			priceAuthRequired = err == nil && (response.StatusCode == http.StatusUnauthorized || response.StatusCode == http.StatusForbidden)
+			return response, err
 		}
 	}
 	execute := do
@@ -776,6 +780,9 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 	}
 	models, err := fetchModels(ctx, req, execute, parse)
 	if err != nil {
+		if priceAuthRequired {
+			return nil, errPriceCatalogAuth
+		}
 		if codexChannel != nil {
 			return &FetchModelsResult{Models: f.getDefaultModelsByType(ctx, channel.TypeCodex), Fallback: true}, nil
 		}

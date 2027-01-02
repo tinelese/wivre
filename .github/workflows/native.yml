@@ -308,6 +308,9 @@ jobs:
           go version
           go env GOOS GOARCH CGO_ENABLED
           go -C cmd/wivre-desktop test -mod=readonly -count=1 -timeout 30m ./...
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            WIVRE_VERIFY_DESKTOP_TAG=v1.0.0-beta32 go test -mod=readonly -count=1 -timeout 18m -v ./internal/release
+          fi
           export WIVRE_TRAY_EVIDENCE="$RUNNER_TEMP"
           native=(go -C cmd/wivre-desktop test -tags=wivre_native_test -v -run '^TestNativeChromeAndTray$' -count=1 -timeout 3m .)
           if [[ "$RUNNER_OS" == Linux ]]; then
@@ -324,6 +327,7 @@ jobs:
           path: |
             ${{ runner.temp }}/tray-mysql.png
             ${{ runner.temp }}/lan-*.png
+            ${{ runner.temp }}/update-*.png
           if-no-files-found: error
           retention-days: 14
       - name: Check the candidate workflow and verify its published checksums

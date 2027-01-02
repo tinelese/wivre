@@ -42,10 +42,18 @@ func main() {
 	// client. App.Run returns immediately in that mode, so the server and
 	// the desktop data directory stay untouched.
 	if os.Getenv("MYGO_GENERATE") == "" {
+		links, first := prepareDesktopImports()
+		if !first {
+			return
+		}
+		if links.err != nil {
+			reportImportError(links.err)
+			return
+		}
 		if err := prepareDesktopData(); err != nil {
 			fatal(err)
 		}
-		mygo.App.WhenReady(func() { showLauncher(len(os.Args) > 1 && os.Args[1] == "--local") })
+		mygo.App.WhenReady(func() { showLauncher(len(os.Args) > 1 && os.Args[1] == "--local", links) })
 	}
 	if err := mygo.App.Run(); err != nil {
 		fatal(err)
@@ -56,7 +64,7 @@ func main() {
 // desktop session. A database that does not answer, or a session that
 // cannot open on it, does not end the process: the panel opens on its
 // settings page with the error, so the DSN can be fixed there.
-func startDesktop(launcher *mygo.Window) error {
+func startDesktop(launcher *mygo.Window, links *desktopImports, payload string) error {
 	// Environment variables can override config.yml. Desktop settings edit
 	// that file, so WIVRE_* overrides are removed first.
 	clearWivreEnv()
@@ -65,14 +73,22 @@ func startDesktop(launcher *mygo.Window) error {
 	if err != nil {
 		return err
 	}
-	configPath, err := ensureConfig(dir)
-	if err != nil {
-		return err
+	configPath := filepath.Join(dir, "config.yml")
+	if payload != "" {
+		if !existingImportProfile(dir) {
+			return errImportSetup
+		}
+	} else {
+		configPath, err = ensureConfig(dir)
+		if err != nil {
+			return err
+		}
 	}
 	conf.SetConfigFile(configPath)
 
 	shell := newShell("", desktopSession{})
 	shell.launcher = launcher
+	shell.importPayload = payload
 	shell.configPath = configPath
 	shell.secretPath = ownerSecretPath(dir)
 	shell.prefsPath = panelPrefsPath(dir)
@@ -83,6 +99,7 @@ func startDesktop(launcher *mygo.Window) error {
 	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) {
 		shell.quitting = true
+		shell.takeChannelImport()
 		shell.cancelDesktopUpdate()
 	})
 
@@ -92,7 +109,18 @@ func startDesktop(launcher *mygo.Window) error {
 		log.Warn(context.Background(), "desktop starts in settings", log.Cause(err))
 		shell.startOffline(err)
 	}
-	mygo.App.WhenReady(shell.ready)
+	mygo.App.WhenReady(func() {
+		links.start, links.launcher, links.local = nil, nil, shell
+		blocked := shell.importPayload != "" && (shell.offline || shell.interactive)
+		if blocked {
+			shell.importPayload = ""
+		}
+		shell.ready()
+		shell.expireChannelImport()
+		if blocked {
+			importNotice(nil, desktopText("import_local"))
+		}
+	})
 	return nil
 }
 
@@ -101,12 +129,19 @@ func openDesktop(shell *shell, dir, configPath string) error {
 	if err != nil {
 		return err
 	}
+	existingOnly := shell.importPayload != ""
+	if existingOnly && dbKindIndex(cfg.Dialect) == 0 {
+		path, _, err := sqliteFilePath(cfg.DSN)
+		if err != nil || !existingImportFile(path) {
+			return errImportSetup
+		}
+	}
 	if err := pingDB(context.Background(), cfg); err != nil {
 		return err
 	}
 
 	preferredLanguage := desktopPreferredLanguage(shell.prefs.Language, mygo.App.Locale())
-	started, stop, err := startServer(preferredLanguage, shell.secretPath)
+	started, stop, err := startServer(preferredLanguage, shell.secretPath, existingOnly)
 	shell.serverStop = stop
 	if err != nil {
 		return err
@@ -114,7 +149,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	session, err := openDesktopSession(ctx, started.baseURL, ownerSecretPath(dir), nil, started.account.ensure)
+	session, err := openDesktopSession(ctx, started.baseURL, ownerSecretPath(dir), nil, started.account.ensure, existingOnly)
 	if errors.Is(err, errInteractiveSignIn) {
 		shell.interactive = true
 	} else if err != nil {
@@ -147,7 +182,7 @@ type desktopStart struct {
 	err    error
 }
 
-func startServer(preferredLanguage, secretPath string) (desktopServer, *serverStop, error) {
+func startServer(preferredLanguage, secretPath string, existingOnly bool) (desktopServer, *serverStop, error) {
 	stop := newServerStop()
 	started := make(chan desktopStart, 1)
 	go func() {
@@ -181,6 +216,11 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 								return err
 							}
 						}
+						account := desktopAccount{client: client, projects: projectSvc, preferredLanguage: preferredLanguage, existingOnly: existingOnly}
+						if err := account.initialize(ctx, system, secretPath); err != nil {
+							started <- desktopStart{err: err}
+							return nil
+						}
 						go func() {
 							defer recoverLog("cancel stale processing")
 							cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -189,11 +229,6 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 								log.Warn(context.Background(), "failed to cancel stale processing records on startup", log.Cause(err))
 							}
 						}()
-						account := desktopAccount{client: client, projects: projectSvc, preferredLanguage: preferredLanguage}
-						if err := account.initialize(ctx, system, secretPath); err != nil {
-							started <- desktopStart{err: err}
-							return nil
-						}
 						var shareable *server.Server
 						if !auth.AllowNoAuth && !srv.Config.HTTPS.Enabled {
 							shareable = srv

@@ -11,6 +11,7 @@
 // 注意事项:
 //   QueryCache 的 401 与 graphqlRequest 使用同一判断。
 //   /oauth/ 或没有 access token 时不能 navigate 到 /sign-in，否则 OIDC exchange 会被取消。
+import './lib/channel-import-link';
 import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';

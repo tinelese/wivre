@@ -8,12 +8,11 @@ import { toast } from 'sonner';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { extractNumberID } from '@/lib/utils';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
-import { useRequestPermissions } from '@/hooks/useRequestPermissions';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { fetchAdjacentRequestPage, useRequest, type Request, type RequestConnection } from '../data';
+import { fetchAdjacentRequestPage, useDetailPermissions, useRequest, type Request, type RequestConnection } from '../data';
 import { generateRequestCurl } from '../utils/curl-generator';
 import { parseRequestConversation } from '../utils/request-conversation';
 import { safeRequestHeaders, useRequestBodyActions } from '../utils/request-conversation-export';
@@ -21,6 +20,9 @@ import { ChunksDialog } from './chunks-dialog';
 import { CurlPreviewDialog } from './curl-preview-dialog';
 import { RequestConversationViewer } from './request-conversation-viewer';
 import { RequestJsonBody } from './request-json-body';
+import { useInspectorLayout } from './request-viewer-layout';
+import { hasPayload } from './request-detail-diagnostics';
+import { InspectorError, RequestViewerSummary, useInspectorFailure } from './request-viewer-summary';
 import './request-viewer.css';
 
 const ResponsePreview = lazy(() => import('./request-response-preview'));
@@ -51,10 +53,11 @@ export function RequestBodyDrawer(props: RequestBodyDrawerProps) {
 function Preview({
   onOpenChange, initialRequestId, initialIndex, initialRequests, pageInfo: initialPage, queryWhere, queryHasRetries, projectId, onViewDetail,
 }: RequestBodyDrawerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const layout = useInspectorLayout();
   const navigate = useNavigate();
   const { navigateWithSearch } = usePaginationSearch({ defaultPageSize: 20 });
-  const permissions = useRequestPermissions();
+  const permissions = useDetailPermissions(projectId);
   // Snapshot the page when opened. Background list refreshes must not switch
   // the selected request or replace the page under the user's cursor.
   const [rows, setRows] = useState(initialRequests);
@@ -75,9 +78,11 @@ function Preview({
     return () => clearTimeout(timer);
   }, []);
 
-  const { data, isLoading, isFetching, refetch } = useRequest(currentId ?? '', { projectId, enabled: ready && !!currentId });
+  // Fetch during the entrance transition. Delay only the heavy body layout.
+  const { data, isLoading, isFetching, refetch } = useRequest(currentId ?? '', { projectId, enabled: !!currentId });
   const request = ready && data?.id === currentId ? data : undefined;
   const summary = request ?? rows[index];
+  const failure = useInspectorFailure(summary, projectId);
 
   async function move(direction: 'older' | 'newer') {
     const older = direction === 'older';
@@ -122,15 +127,30 @@ function Preview({
   return (
     <SheetContent
       side='right'
+      ref={layout.root}
+      style={layout.style}
+      data-split={layout.split}
       data-testid='request-quick-preview'
       data-native-titlebar={(window as Window & { __WIVRE_VIEW__?: boolean }).__WIVRE_VIEW__ || undefined}
       data-request-id={currentId}
       data-body-id={request?.id}
       className='wivre-request-peek'
       onKeyDown={(event) => {
-        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || paging ||
-          event.nativeEvent.isComposing || !(event.target instanceof Element) || !event.currentTarget.contains(event.target) ||
-          event.target.closest('input,textarea,select,[contenteditable],[role=tablist],[role=tabpanel],[role=menu],[role=combobox]')) return;
+        if (event.defaultPrevented || event.altKey || event.shiftKey || event.nativeEvent.isComposing ||
+          !(event.target instanceof Element) || !event.currentTarget.contains(event.target)) return;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+          const pane = event.target.closest('[role=tabpanel]') ??
+            event.currentTarget.querySelector('[role=tabpanel][data-state=active]');
+          const input = pane?.querySelector<HTMLInputElement>('input[type=search]');
+          if (input) {
+            event.preventDefault();
+            input.focus();
+            input.select();
+            return;
+          }
+        }
+        if (event.ctrlKey || event.metaKey || paging ||
+          event.target.closest('input,textarea,select,[contenteditable],[role=tablist],[role=tabpanel],[role=menu],[role=combobox],[role=separator]')) return;
         if (event.key === 'ArrowDown' && canOlder) {
           event.preventDefault();
           void move('older');
@@ -143,11 +163,13 @@ function Preview({
       <SheetHeader>
         <div className='min-w-0 flex-1'>
           <SheetTitle aria-live='polite'>
+            <span className='truncate' title={summary?.modelID}>{summary?.modelID || t('requests.detail.title')}</span>
+          </SheetTitle>
+          <SheetDescription className='wivre-peek-identity'>
             <span className='truncate tabular-nums'>#{currentId && extractNumberID(currentId)}</span>
             {summary && <span className='wivre-peek-status' data-status={summary.status}>{t('requests.status.' + summary.status)}</span>}
-          </SheetTitle>
-          <SheetDescription className='truncate text-xs' title={summary?.modelID}>
-            {summary?.modelID || t('requests.detail.title')}
+            {summary && <time>{new Date(summary.createdAt).toLocaleTimeString(i18n.language)}</time>}
+            {summary?.format && <code>{summary.format}</code>}
           </SheetDescription>
         </div>
         <Button variant='ghost' size='icon' onClick={() => void move('older')} disabled={!canOlder || paging}
@@ -158,15 +180,19 @@ function Preview({
           aria-keyshortcuts='ArrowUp' title={t('requests.drawer.next')} aria-label={t('requests.drawer.next')}>
           <ChevronUp aria-hidden />
         </Button>
+        {layout.controls}
         <Button variant='ghost' size='sm' onClick={openDetail} data-testid='open-full-request' disabled={!currentId}
           title={t('requests.drawer.viewDetail')} aria-label={t('requests.drawer.viewDetail')}>
           <ExternalLink aria-hidden /><span>{t('requests.drawer.viewDetail')}</span>
         </Button>
       </SheetHeader>
+      {layout.handle}
+      {summary && <RequestViewerSummary key={summary.id} request={summary} failure={failure} permissions={permissions} openDetail={openDetail} />}
       <div className='wivre-peek-panel' aria-busy={isFetching || paging || !ready}>
         {(isFetching || paging) && <div className='bg-primary/50 absolute inset-x-0 top-0 h-0.5 animate-pulse' />}
         {request ? (
-          <PreviewPayload key={request.id} request={request} tab={tab} setTab={setTab} />
+          <PreviewPayload key={request.id} request={request} tab={tab} setTab={setTab} split={layout.split}
+            failure={failure} openDetail={openDetail} />
         ) : isLoading || !ready ? (
           <PreviewSkeleton />
         ) : (
@@ -192,52 +218,50 @@ function PreviewSkeleton() {
   );
 }
 
-// The storage resolver returns {} for a body which was never saved.
-function hasBody(value: unknown) {
-  return value != null && (typeof value !== 'object' || Object.keys(value).length > 0);
-}
-
-function PreviewPayload({ request, tab, setTab }: { request: Request; tab: string; setTab: (tab: string) => void }) {
+function PreviewPayload({ request, tab, setTab, split, failure, openDetail }: {
+  request: Request;
+  tab: string;
+  setTab: (tab: string) => void;
+  split: boolean;
+  failure: ReturnType<typeof useInspectorFailure>;
+  openDetail: () => void;
+}) {
   const { t } = useTranslation();
   const { copyBody, downloadBody } = useRequestBodyActions();
   const [curl, setCurl] = useState<string | null | undefined>();
   const [chunksOpen, setChunksOpen] = useState(false);
   const [raw, setRaw] = useState(false);
   const { format, responseBody, responseChunks } = request;
-  const requestBody = hasBody(request.requestBody) ? request.requestBody : undefined;
+  const requestBody = hasPayload(request.requestBody) ? request.requestBody : undefined;
   const conversation = useMemo(() => parseRequestConversation(requestBody, format), [requestBody, format]);
-  const isRequest = tab === 'request';
   const hasChunks = !!responseChunks?.length;
-  const hasResponse = hasBody(responseBody);
+  const hasResponse = hasPayload(responseBody);
   const chunksOnly = hasChunks && !hasResponse;
   const response = hasResponse ? responseBody : chunksOnly ? responseChunks : undefined;
-  const payload = isRequest ? requestBody : response;
-  const kind = isRequest ? 'request-body' : chunksOnly ? 'response-chunks' : 'response-body';
-  const label = t(isRequest ? 'requests.columns.requestBody' : chunksOnly ? 'requests.columns.responseChunks' : 'requests.columns.responseBody');
   const prefix = 'request-' + extractNumberID(request.id);
-  const filename = prefix + (isRequest ? '-body' : '-' + kind) + '.json';
   const waiting = request.status === 'pending' || request.status === 'processing';
   const isLive = waiting && !!request.stream;
-  const copyLabel = t('requests.actions.copy') + ' · ' + label;
-  const downloadLabel = t('requests.actions.download') + ' · ' + label;
+  const websocket = format === 'openai/responses-ws';
+  const commandLabel = websocket ? 'WebSocket · wscat' : t('requests.dialogs.curlPreview.title');
 
   function previewCurl() {
     const headers = safeRequestHeaders(request.requestHeaders);
     setCurl(generateRequestCurl(headers, requestBody, format as Parameters<typeof generateRequestCurl>[2]));
   }
 
-  return (
-    <Tabs value={tab} onValueChange={setTab} className='wivre-peek-tabs'>
-      <div className='wivre-peek-actions'>
-        <TabsList aria-label={t('requests.detail.title')}>
-          <TabsTrigger value='request'>{t('requests.detail.tabs.request')}</TabsTrigger>
-          <TabsTrigger value='response'>{t('requests.detail.tabs.response')}</TabsTrigger>
-        </TabsList>
+  function actions(isRequest: boolean) {
+    const payload = isRequest ? requestBody : response;
+    const kind = isRequest ? 'request-body' : chunksOnly ? 'response-chunks' : 'response-body';
+    const label = t(isRequest ? 'requests.columns.requestBody' : chunksOnly ? 'requests.columns.responseChunks' : 'requests.columns.responseBody');
+    const filename = prefix + (isRequest ? '-body' : '-' + kind) + '.json';
+    const copyLabel = t('requests.actions.copy') + ' · ' + label;
+    const downloadLabel = t('requests.actions.download') + ' · ' + label;
+    return (
         <div className='flex items-center' role='group' aria-label={label}>
           {isRequest ? (
-            <Button variant='ghost' size='sm' aria-label={t('requests.dialogs.curlPreview.title')}
-              title={t('requests.dialogs.curlPreview.title')} onClick={previewCurl} disabled={payload == null}>
-              <Terminal aria-hidden /><span>{t('requests.actions.copyCurl')}</span>
+            <Button variant='ghost' size='sm' aria-label={commandLabel}
+              title={commandLabel} onClick={previewCurl} disabled={payload == null}>
+              <Terminal aria-hidden /><span>{websocket ? 'wscat' : t('requests.actions.copyCurl')}</span>
             </Button>
           ) : hasChunks && (
             <Button variant='ghost' size='sm' aria-label={t('requests.columns.responseChunks')}
@@ -254,12 +278,31 @@ function PreviewPayload({ request, tab, setTab }: { request: Request; tab: strin
             <Download aria-hidden /><span>{t('requests.actions.download')}</span>
           </Button>
         </div>
-      </div>
-      <TabsContent value='request'>
+    );
+  }
+
+  return (
+    <Tabs value={tab} onValueChange={setTab} className='wivre-peek-tabs'>
+      {split ? (
+        <div className='wivre-inspector-split-tools'>
+          <div className='wivre-peek-actions'><strong>{t('requests.detail.tabs.request')}</strong>{actions(true)}</div>
+          <div className='wivre-peek-actions'><strong>{t('requests.detail.tabs.response')}</strong>{actions(false)}</div>
+        </div>
+      ) : (
+        <div className='wivre-peek-actions'>
+          <TabsList aria-label={t('requests.detail.title')}>
+            <TabsTrigger value='request'>{t('requests.detail.tabs.request')}</TabsTrigger>
+            <TabsTrigger value='response'>{t('requests.detail.tabs.response')}</TabsTrigger>
+          </TabsList>
+          {actions(tab === 'request')}
+        </div>
+      )}
+      {/* Preserve filters, the selected turn and JSON folds while checking the response. */}
+      <TabsContent value='request' forceMount aria-label={t('requests.detail.tabs.request')}>
         {requestBody == null ? (
           <p className='text-muted-foreground p-5 text-sm'>{t('requests.drawer.noRequestBody')}</p>
         ) : conversation && !raw ? (
-          <RequestConversationViewer data={conversation} viewAction={
+          <RequestConversationViewer data={conversation} filenamePrefix={prefix} viewAction={
             <Button variant='ghost' size='sm' className='font-mono' onClick={() => setRaw(true)}
               aria-label={t('requests.detail.tabs.json')} title={t('requests.detail.tabs.json')}>JSON</Button>
           } />
@@ -271,8 +314,10 @@ function PreviewPayload({ request, tab, setTab }: { request: Request; tab: strin
           )} />
         )}
       </TabsContent>
-      <TabsContent value='response'>
-        {response == null ? (
+      <TabsContent value='response' forceMount={split || undefined} aria-label={t('requests.detail.tabs.response')}>
+        {response == null && failure ? (
+          <div className='wivre-inspector-failed-response'><InspectorError failure={failure} openDetail={openDetail} /></div>
+        ) : response == null ? (
           <div className='text-muted-foreground flex items-center justify-center gap-2 p-6 text-sm' role='status'>
             {waiting && <LoaderCircle className='size-4 animate-spin' aria-hidden />}
             {t(waiting ? 'common.loading' : 'requests.detail.noResponse')}
@@ -283,7 +328,7 @@ function PreviewPayload({ request, tab, setTab }: { request: Request; tab: strin
           </Suspense>
         )}
       </TabsContent>
-      {curl !== undefined && <CurlPreviewDialog open onOpenChange={(open) => { if (!open) setCurl(undefined); }} curlCommand={curl} />}
+      {curl !== undefined && <CurlPreviewDialog open title={commandLabel} onOpenChange={(open) => { if (!open) setCurl(undefined); }} curlCommand={curl} />}
       {hasChunks && chunksOpen && (
         <ChunksDialog open onOpenChange={setChunksOpen} chunks={responseChunks} isLive={isLive} filenamePrefix={prefix + '-response'} />
       )}

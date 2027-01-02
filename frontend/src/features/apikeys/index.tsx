@@ -228,7 +228,13 @@ export default function ApiKeysManagement() {
 
   return (
     <ApiKeysProvider>
-      <PageHeader mobileActions title={t('apikeys.title')} description={t('apikeys.description')} actions={<ApiKeysPrimaryButtons />} />
+      <PageHeader
+        alignActions='start'
+        mobileActions
+        title={t('apikeys.title')}
+        description={t('apikeys.description')}
+        actions={<ApiKeysPrimaryButtons />}
+      />
 
       <Main fixed className='wivre-management wivre-keys'>
         <ApiKeysContent />

@@ -11,12 +11,13 @@ import (
 
 	"github.com/samber/lo"
 
+	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/internal/scopes"
 	"github.com/tinelese/wivre/llm"
-	"github.com/tinelese/wivre/llm/httpclient"
 	"github.com/tinelese/wivre/llm/transformer/openai/codex"
 )
 
@@ -75,7 +76,20 @@ func (svc *ChannelService) DetectChannelEndpoints(
 	ctx context.Context,
 	input DetectChannelEndpointsInput,
 ) (*DetectChannelEndpointsPayload, error) {
-	entity, err := svc.entFromContext(ctx).Channel.Get(ctx, input.ChannelID.ID)
+	return svc.DetectChannelEndpointsWithPolicy(ctx, input, nil)
+}
+
+// DetectChannelEndpointsWithPolicy uses the same bounded HTTP dispatch and
+// channel overrides as per-key probes. Only discovery may build a missing
+// protocol on the saved base.
+func (svc *ChannelService) DetectChannelEndpointsWithPolicy(ctx context.Context, input DetectChannelEndpointsInput, policy ChannelProbePolicy) (*DetectChannelEndpointsPayload, error) {
+	if err := authz.RequireScope(ctx, scopes.ScopeWriteChannels); err != nil {
+		return nil, err
+	}
+	db := svc.entFromContext(ctx)
+	entity, err := authz.RunAsHost(ctx, db, "channel-endpoint-probe", func(host context.Context) (*ent.Channel, error) {
+		return db.Channel.Get(host, input.ChannelID.ID)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("channel not found: %w", err)
 	}
@@ -84,24 +98,30 @@ func (svc *ChannelService) DetectChannelEndpoints(
 		return nil, errors.New("this channel cannot run HTTP protocol checks")
 	}
 
-	ch, err := svc.buildChannelWithOutbounds(entity)
-	if err != nil {
-		// A malformed custom endpoint must not abort detection: fall back to the
-		// primary transformer and probe the remaining formats generically.
-		log.Warn(ctx, "endpoint detection: failed to build channel outbounds, falling back to primary",
-			log.String("channel", entity.Name),
-			log.Cause(err))
-
-		ch, err = svc.buildChannelWithTransformer(entity)
-		if err != nil {
-			return nil, fmt.Errorf("failed to build channel %s: %w", entity.Name, err)
+	var key string
+	if len(entity.Credentials.GetAllAPIKeys()) != 0 && !entity.Credentials.IsOAuth() && entity.Type != channel.TypeGeminiVertex {
+		key = svc.selectProbeKey(ctx, entity, nil)
+		if key == "" {
+			return nil, errors.New("no enabled key for endpoint detection")
 		}
-
-		ch.Outbounds = nil
 	}
-
+	release, ok := reserveProbe(key)
+	if !ok {
+		return nil, errors.New("channel measurement in progress")
+	}
+	defer release()
+	ch, err := svc.buildChannelWithOutbounds(entity, key)
+	if err != nil {
+		// A malformed explicit endpoint must not redirect an authenticated
+		// request to an unrelated default URL.
+		return nil, errors.New("invalid channel endpoint configuration")
+	}
 	defer svc.cleanupSwappedChannels([]*Channel{ch})
 	model := resolveEndpointDetectModel(entity, input.Model)
+	plan := probePlan{policy: policy, originalModel: model}
+	if entry, ok := ch.GetModelEntries()[model]; ok {
+		model = entry.ActualModel
+	}
 
 	results := make([]DetectedChannelEndpoint, len(detectableEndpointAPIFormats))
 	var wg sync.WaitGroup
@@ -121,7 +141,7 @@ func (svc *ChannelService) DetectChannelEndpoints(
 				}
 			}()
 
-			results[index] = svc.detectChannelEndpoint(ctx, entity, ch, format, model)
+			results[index] = svc.detectChannelEndpoint(ctx, entity, ch, format, model, plan)
 		}(i, apiFormat)
 	}
 
@@ -139,6 +159,7 @@ func (svc *ChannelService) detectChannelEndpoint(
 	ch *Channel,
 	apiFormat string,
 	model string,
+	plan probePlan,
 ) DetectedChannelEndpoint {
 	result := DetectedChannelEndpoint{
 		APIFormat: apiFormat,
@@ -163,9 +184,12 @@ func (svc *ChannelService) detectChannelEndpoint(
 
 			return result
 		}
+		if closer, ok := outbound.(stoppableOutbound); ok {
+			defer closer.Stop()
+		}
 	}
 
-	probeCtx, cancel := context.WithTimeout(ctx, endpointDetectTimeout)
+	probeCtx, cancel := context.WithTimeout(billingProbeContext{ctx}, endpointDetectTimeout)
 	defer cancel()
 
 	_, relay := outbound.(*codex.OutboundTransformer)
@@ -173,58 +197,34 @@ func (svc *ChannelService) detectChannelEndpoint(
 		result.Reason = endpointDetectReasonInvalid
 		return result
 	}
-	probe := buildEndpointDetectRequest(model)
-	if apiFormat == llm.APIFormatOpenAIResponse.String() {
-		probe = measurementRequest(model, llm.APIFormatOpenAIResponse)
-	}
-	httpReq, err := outbound.TransformRequest(probeCtx, probe)
-	if err != nil {
-		log.Debug(ctx, "endpoint detection: cannot build request",
-			log.String("channel", entity.Name),
-			log.String("api_format", apiFormat),
-			log.Cause(err))
+	prepared, reason := plan.boundedMeasurement(probeCtx, ch, outbound, model, false)
+	if reason != "" {
 		result.Reason = endpointDetectReasonInvalid
-
 		return result
 	}
-
-	if relay {
-		httpReq = boundedRelayRequest(probeCtx, ch, httpReq, model)
-		if httpReq == nil || !validBillingProbePayload(httpReq.Body, llm.APIFormatOpenAIResponse, model) {
-			result.Reason = endpointDetectReasonInvalid
-			return result
-		}
+	resp, err := sendProbe(probeCtx, ch, prepared.request, 1<<20)
+	if err != nil {
+		return result
 	}
-	resp, err := ch.HTTPClient.WithRejectRedirects().Do(probeCtx, httpReq)
-	if err == nil {
+	result.StatusCode = resp.StatusCode
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		result.Supported = true
-		result.StatusCode = resp.StatusCode
 		result.Reason = endpointDetectReasonSupported
-
 		return result
 	}
-
-	var httpErr *httpclient.Error
-	if !errors.As(err, &httpErr) {
-		log.Debug(ctx, "endpoint detection: transport error",
-			log.String("channel", entity.Name),
-			log.String("api_format", apiFormat),
-			log.Cause(err))
-
+	if resp.StatusCode < 400 {
 		return result
 	}
-
-	result.StatusCode = httpErr.StatusCode
 
 	switch {
-	case httpErr.StatusCode == http.StatusNotFound || httpErr.StatusCode == http.StatusMethodNotAllowed:
+	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed:
 		result.Reason = endpointDetectReasonNotFound
-	case httpErr.StatusCode == http.StatusUnauthorized || httpErr.StatusCode == http.StatusForbidden:
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		result.Reason = endpointDetectReasonAuthError
-	case httpErr.StatusCode == http.StatusTooManyRequests:
+	case resp.StatusCode == http.StatusTooManyRequests:
 		result.Supported = true
 		result.Reason = endpointDetectReasonRateLimited
-	case httpErr.StatusCode >= http.StatusInternalServerError:
+	case resp.StatusCode >= http.StatusInternalServerError:
 		result.Reason = endpointDetectReasonServerError
 	default:
 		// Any other client error (400/422/...) means the route exists and the

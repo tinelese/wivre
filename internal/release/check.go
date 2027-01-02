@@ -47,7 +47,12 @@ func IsBeta(version string) bool {
 // Check uses the unauthenticated public feed only. An empty channel is a
 // successful check without a release. Network and protocol failures are errors.
 func Check(ctx context.Context, current string, includeBeta bool) (*Result, error) {
-	return check(ctx, &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}, feedURL, current, includeBeta)
+	client := &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	result, err := check(ctx, client, feedURL, current, includeBeta)
+	if retryDownload(ctx, err, 0) {
+		return check(ctx, client, feedURL, current, includeBeta)
+	}
+	return result, err
 }
 
 func check(ctx context.Context, client *http.Client, endpoint, current string, includeBeta bool) (*Result, error) {
@@ -59,17 +64,17 @@ func check(ctx context.Context, client *http.Client, endpoint, current string, i
 	req.Header.Set("User-Agent", "Wivre-Version-Checker")
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("fetch Wivre releases: %w", err)
+		return nil, requestFailure(ctx, err, 0, 0)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub releases returned HTTP %d", resp.StatusCode)
+		return nil, &downloadProblem{kind: "http", status: resp.StatusCode}
 	}
 	// Limit even decompressed responses. Do not treat truncated JSON, HTML,
 	// or a proxy's successful null response as an empty release channel.
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxFeedSize+1))
 	if err != nil {
-		return nil, fmt.Errorf("read Wivre releases: %w", err)
+		return nil, requestFailure(ctx, err, 0, 0)
 	}
 	if len(body) > maxFeedSize {
 		return nil, fmt.Errorf("Wivre releases response too large")

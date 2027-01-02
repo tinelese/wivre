@@ -27,9 +27,9 @@ export function TaskNavigation({ sidebarData }: { sidebarData: SidebarData }) {
   const path = useLocation({ select: l => l.pathname });
   const team = useWorkspaceModeStore(s => s.mode === 'team');
   const group = Object.keys(families).find(key => families[key].some(url => matchesRoute(path, url)));
-  // Usage reports carry their own project link next to the request log.
-  // Avoid a second row with the same title above the actual report tabs.
-  if (!group || path === '/analytics' || (!team && teamTasks.includes(group))) return null;
+  // The gateway pages link to one another beside their headings. Usage
+  // reports also carry their own navigation next to the request log.
+  if (!group || group === 'connect' || path === '/analytics' || (!team && teamTasks.includes(group))) return null;
   const allowed = links(sidebarData);
   const items = families[group].flatMap(url => allowed.filter(item => item.url === url).slice(0, 1));
   if (items.length < 2) return null;

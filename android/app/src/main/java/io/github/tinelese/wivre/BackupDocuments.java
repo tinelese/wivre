@@ -1,15 +1,20 @@
 package io.github.tinelese.wivre;
 
 import android.app.Activity;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.OpenableColumns;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
+import android.widget.Toast;
 
 import androidx.activity.ComponentActivity;
 import androidx.activity.result.ActivityResult;
@@ -23,23 +28,26 @@ import androidx.webkit.WebViewFeature;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-// Separate write-only ports share one picker. Only the backup page can also
-// select an input document. No script gets a native URI or a file system API.
+// Separate write-only ports share one picker. The backup and channels pages
+// can select one input document. No script gets a native URI or a file system API.
 final class BackupDocuments {
     private final ComponentActivity activity;
+    private final Executor metadata;
     private final ActivityResultLauncher<Intent> picker;
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView view;
     private String base;
     private boolean picking;
-    private ValueCallback<Uri[]> selection;
+    private Selection selection;
     private Transfer active;
 
-    BackupDocuments(ComponentActivity owner) {
+    BackupDocuments(ComponentActivity owner, Executor metadata) {
         activity = owner;
+        this.metadata = metadata;
         picker = owner.registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(), this::picked);
     }
@@ -69,18 +77,83 @@ final class BackupDocuments {
                 && kind.allows(base, view.getUrl());
     }
 
+    boolean busy() {
+        return picking || active != null || selection != null;
+    }
+
     boolean open(WebView target, ValueCallback<Uri[]> callback, WebChromeClient.FileChooserParams params) {
-        if (target != view || !onPage(JsonDocument.BACKUP) || picking || active != null
+        if (target != view || busy()
                 || params.getMode() != WebChromeClient.FileChooserParams.MODE_OPEN) return false;
-        selection = callback;
-        launch(new Intent(Intent.ACTION_OPEN_DOCUMENT));
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json");
+        if (onPage(JsonDocument.BACKUP)) {
+            selection = new Selection(callback, null);
+        } else if (onPage(JsonDocument.CHANNEL_TRANSFER) && !params.isCaptureEnabled()) {
+            if (Build.VERSION.SDK_INT >= 37 &&
+                    params.getPermissionMode() != WebChromeClient.FileChooserParams.PERMISSION_MODE_READ) return false;
+            String[] types = ChannelDocument.types(params.getAcceptTypes());
+            if (types.length == 0) return false;
+            if (types.length > 1) intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, types);
+            else intent.setType(types[0]);
+            selection = new Selection(callback, types);
+        } else return false;
+        launch(intent);
         return true;
+    }
+
+    private final class Selection {
+        final ValueCallback<Uri[]> callback;
+        final String[] channelTypes;
+        final String sourcePage;
+
+        Selection(ValueCallback<Uri[]> callback, String[] channelTypes) {
+            this.callback = callback;
+            this.channelTypes = channelTypes;
+            this.sourcePage = view.getUrl();
+        }
+
+        boolean onSourcePage() {
+            if (channelTypes == null) return onPage(JsonDocument.BACKUP);
+            return onPage(JsonDocument.CHANNEL_TRANSFER) && sourcePage.equals(view.getUrl());
+        }
+
+        void finish(Uri uri) {
+            if (selection != this) return;
+            selection = null;
+            callback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+        }
+
+        void fail() {
+            if (selection == this && channelTypes != null && onSourcePage()) {
+                Toast.makeText(activity, R.string.channel_document_error, Toast.LENGTH_LONG).show();
+            }
+            finish(null);
+        }
+
+        void validateChannel(Uri uri) {
+            metadata.execute(() -> {
+                boolean allowed = false;
+                ContentResolver resolver = activity.getContentResolver();
+                try (Cursor cursor = resolver.query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                    if (cursor != null && cursor.moveToFirst()) {
+                        allowed = ChannelDocument.accepts(channelTypes, resolver.getType(uri), cursor.getString(0));
+                    }
+                } catch (RuntimeException unavailable) {
+                    // A provider may revoke access before the user returns.
+                }
+                Uri selected = allowed ? uri : null;
+                main.post(() -> {
+                    if (selection != this) return;
+                    if (selected == null) fail();
+                    else finish(onSourcePage() ? selected : null);
+                });
+            });
+        }
     }
 
     private void launch(Intent intent) {
         picking = true;
         try {
-            picker.launch(intent.setType("application/json").addCategory(Intent.CATEGORY_OPENABLE));
+            picker.launch(intent.addCategory(Intent.CATEGORY_OPENABLE));
         } catch (RuntimeException unavailable) {
             picking = false;
             finishPending("failed");
@@ -90,7 +163,7 @@ final class BackupDocuments {
     private void picked(ActivityResult result) {
         picking = false;
         if (active == null && selection == null) return;
-        boolean onSourcePage = active == null ? onPage(JsonDocument.BACKUP) : active.onSourcePage();
+        boolean onSourcePage = active == null ? selection.onSourcePage() : active.onSourcePage();
         if (!onSourcePage || result.getResultCode() != Activity.RESULT_OK) {
             finishPending("cancelled");
             return;
@@ -103,9 +176,10 @@ final class BackupDocuments {
             return;
         }
         if (selection != null) {
-            ValueCallback<Uri[]> callback = selection;
-            selection = null;
-            callback.onReceiveValue(new Uri[]{uri});
+            ClipData clip = data.getClipData();
+            if (selection.channelTypes == null) selection.finish(uri);
+            else if (clip != null && (clip.getItemCount() != 1 || !uri.equals(clip.getItemAt(0).getUri()))) selection.fail();
+            else selection.validateChannel(uri);
         } else if (active != null) {
             Transfer task = active;
             task.destination = uri;
@@ -120,7 +194,7 @@ final class BackupDocuments {
         String id = payload.substring(0, 22);
         char op = payload.charAt(22);
         if (op == 'B') {
-            if (active != null || picking || payload.length() > 33 || !onPage(kind)) {
+            if (busy() || payload.length() > 33 || !onPage(kind)) {
                 respond(reply, id + "failed");
                 return;
             }
@@ -130,7 +204,7 @@ final class BackupDocuments {
                 return;
             }
             active = new Transfer(kind, id, chars, reply);
-            launch(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            launch(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                     .putExtra(Intent.EXTRA_TITLE, kind.title(System.currentTimeMillis())));
             return;
         }
@@ -227,9 +301,8 @@ final class BackupDocuments {
 
     private void finishPending(String status) {
         if (selection != null) {
-            ValueCallback<Uri[]> callback = selection;
-            selection = null;
-            callback.onReceiveValue(null);
+            if ("failed".equals(status)) selection.fail();
+            else selection.finish(null);
         }
         if (active != null) {
             Transfer task = active;

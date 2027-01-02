@@ -6,7 +6,7 @@ import (
 	"crypto/aes"
 	"crypto/cipher"
 	"crypto/sha256"
-	"encoding/base64"
+
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -34,12 +34,13 @@ var (
 )
 
 // A transfer is independent of full-instance backups. It cannot carry a
-// database ID, project key, proxy, routing override, session or system setting.
+// database ID, project key, proxy, header override, session or system setting.
 type ChannelEnvelope struct {
-	Format  string `json:"format"`
-	Version int    `json:"version"`
-	Nonce   string `json:"nonce"`
-	Sealed  string `json:"sealed"`
+	Format     string `json:"format"`
+	Version    int    `json:"version,omitempty"` // Only present on older encrypted files.
+	WrappedKey string `json:"wrappedKey,omitempty"`
+	Nonce      string `json:"nonce"`
+	Sealed     string `json:"sealed"`
 }
 
 type ChannelTransferRequest struct {
@@ -71,7 +72,12 @@ type TransferPreviewRow struct {
 
 type transferChannel struct {
 	transferMetadata
-	Credentials objects.ChannelCredentials `json:"credentials"`
+	Credentials     objects.ChannelCredentials `json:"credentials"`
+	DisabledAPIKeys []objects.DisabledAPIKey   `json:"disabledAPIKeys,omitempty"`
+	ManualModels    []string                   `json:"manualModels,omitempty"`
+	Remark          *string                    `json:"remark,omitempty"`
+	Policies        *objects.ChannelPolicies   `json:"policies,omitempty"`
+	Endpoints       []objects.ChannelEndpoint  `json:"endpoints,omitempty"`
 }
 
 type ChannelTransferResult struct {
@@ -80,18 +86,24 @@ type ChannelTransferResult struct {
 	Created  int                  `json:"created"`
 }
 
-func (req ChannelTransferRequest) open() ([]transferChannel, string, error) {
+func (req ChannelTransferRequest) open(ctx context.Context, svc *ChannelService) ([]transferChannel, string, error) {
 	doc := req.Document
-	if doc.Format != "wivre.channels" || doc.Version != 2 || len(req.Code) != 43 ||
-		len(doc.Nonce) != 16 || len(doc.Sealed) == 0 || len(doc.Sealed) > 5<<20 {
+	if doc.Format != transferFormat || (doc.Version != 0 && doc.Version != 2) || len(doc.Nonce) != 16 ||
+		len(doc.Sealed) < 22 || len(doc.Sealed) > 5<<20 || (doc.WrappedKey != "" && (req.Code != "" || doc.Version != 0)) {
 		return nil, "", ErrTransferInvalid
 	}
-	decode := base64.RawURLEncoding.Strict().DecodeString
-	key, err := decode(req.Code)
+	decode := decodeTransferValue
+	var key []byte
+	var err error
+	if doc.WrappedKey != "" {
+		key, err = svc.unwrapTransferKey(ctx, doc.WrappedKey)
+	} else if len(req.Code) == 43 {
+		key, err = decode(req.Code)
+	}
+	defer clear(key)
 	if err != nil || len(key) != 32 {
 		return nil, "", ErrTransferInvalid
 	}
-	defer clear(key)
 	block, err := aes.NewCipher(key)
 	if err != nil {
 		return nil, "", ErrTransferInvalid
@@ -108,7 +120,11 @@ func (req ChannelTransferRequest) open() ([]transferChannel, string, error) {
 	if err != nil {
 		return nil, "", ErrTransferInvalid
 	}
-	plain, err := gcm.Open(nil, nonce, sealed, []byte("wivre.channels:2"))
+	aad := transferFormat
+	if doc.Version == 2 {
+		aad = "wivre.channels:2"
+	}
+	plain, err := gcm.Open(nil, nonce, sealed, []byte(aad))
 	if err != nil {
 		return nil, "", ErrTransferInvalid
 	}
@@ -141,11 +157,11 @@ func validTransferText(value string) bool {
 
 func (r transferChannel) validate() error {
 	if !validTransferText(r.Name) || channel.TypeValidator(r.Type) != nil || channel.StatusValidator(r.Status) != nil ||
-		!validTransferText(r.BaseURL) || !slices.Contains(r.SupportedModels, r.DefaultTestModel) ||
+		!validTransferText(r.BaseURL) || (r.DefaultTestModel != "" && !slices.Contains(r.SupportedModels, r.DefaultTestModel)) ||
 		r.OrderingWeight < 0 || r.OrderingWeight > 100 {
 		return ErrTransferInvalid
 	}
-	for _, values := range [][]string{r.SupportedModels, r.Tags} {
+	for _, values := range [][]string{r.SupportedModels, r.Tags, r.ManualModels} {
 		for _, value := range values {
 			if !validTransferText(value) {
 				return ErrTransferInvalid
@@ -185,7 +201,7 @@ func (svc *ChannelService) TransferChannels(ctx context.Context, req ChannelTran
 	if !ok || user == nil || !user.IsOwner || authz.RequireDirectUser(ctx) != nil {
 		return ChannelTransferResult{}, ErrTransferForbidden
 	}
-	items, digest, err := req.open()
+	items, digest, err := req.open(ctx, svc)
 	if err != nil {
 		return ChannelTransferResult{}, err
 	}
@@ -203,7 +219,13 @@ func (svc *ChannelService) TransferChannels(ctx context.Context, req ChannelTran
 		names[name] = struct{}{}
 		// Never activate an incomplete record. A channel with no credential
 		// can still be archived, or completed in the editor later.
-		if row.Status == channel.StatusEnabled && len(row.Credentials.GetAllCredentialRefs()) == 0 && row.Credentials.GCP == nil {
+		if req.Document.WrappedKey != "" && (len(row.Endpoints) > 0 || len(row.DisabledAPIKeys) > 0 || row.Policies != nil) {
+			return ChannelTransferResult{}, ErrTransferInvalid
+		}
+		if row.SupportedModels == nil {
+			row.SupportedModels = []string{}
+		}
+		if row.Status == channel.StatusEnabled && (len(row.SupportedModels) == 0 || (len(row.Credentials.GetAllCredentialRefs()) == 0 && row.Credentials.GCP == nil)) {
 			row.Status = channel.StatusDisabled
 		}
 		if row.Tags == nil {
@@ -242,7 +264,8 @@ func (svc *ChannelService) TransferChannels(ctx context.Context, req ChannelTran
 			in := ent.CreateChannelInput{
 				Type: row.Type, Name: row.Name, BaseURL: lo.ToPtr(row.BaseURL), DefaultTestModel: row.DefaultTestModel,
 				SupportedModels: row.SupportedModels, OrderingWeight: lo.ToPtr(row.OrderingWeight),
-				Tags: row.Tags, Credentials: row.Credentials,
+				Tags: row.Tags, Credentials: row.Credentials, Remark: row.Remark,
+				Endpoints: row.Endpoints, Policies: row.Policies, ManualModels: row.ManualModels,
 			}
 			created, err := svc.createChannelInState(ctx, in, row.Status)
 			if err != nil {

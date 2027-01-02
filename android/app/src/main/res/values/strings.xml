@@ -33,6 +33,13 @@
     <string name="refresh">Refresh management page</string>
     <string name="external">Open externally?</string>
     <string name="ssl">The gateway certificate could not be trusted.</string>
+    <string name="channel_document_error">Could not open the channel file. Select one readable JSON or CSV file.</string>
+    <string name="channel_link_title">Preview channels on this device?</string>
+    <string name="channel_link_setup">Set up the local gateway and sign in on this device first. Then reopen the channel link.</string>
+    <string name="channel_link_note">Check that you trust the website. Its encrypted channel document opens only in the local gateway. Nothing is imported until you confirm.</string>
+    <string name="channel_link_preview">Preview locally</string>
+    <string name="channel_link_invalid">Invalid channel link. Request a new encrypted link or use a JSON file.</string>
+    <string name="channel_link_retry">Finish the current operation and sign in on this device, then reopen the channel link.</string>
     <string name="download">Open download</string>
     <string name="download_desc">Files are opened outside Wivre so they do not expand the app\'s local cache.</string>
     <string name="offline">Gateway did not respond</string>
@@ -66,6 +73,7 @@
     <string name="lan_copied">LAN address copied</string>
     <string name="lan_enable">Enable LAN access</string>
     <string name="lan_disable">Stop LAN access</string>
+    <string name="lan_label">LAN access</string>
     <string name="lan_title">Share the API on this network?</string>
     <string name="lan_note">Use only on a trusted Wi-Fi or Ethernet network. HTTP traffic and project keys are not encrypted. The admin console stays on this device. Sharing stops when you switch networks or stop the gateway.</string>
     <string name="lan_running">LAN access is on</string>

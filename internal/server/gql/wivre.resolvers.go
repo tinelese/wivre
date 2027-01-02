@@ -236,7 +236,7 @@ func (r *mutationResolver) SaveChannelEndpoints(ctx context.Context, input biz.S
 
 // DetectChannelEndpoints is the resolver for the detectChannelEndpoints field.
 func (r *mutationResolver) DetectChannelEndpoints(ctx context.Context, input biz.DetectChannelEndpointsInput) (*biz.DetectChannelEndpointsPayload, error) {
-	return r.channelService.DetectChannelEndpoints(ctx, input)
+	return r.TestChannelOrchestrator.DetectChannelEndpoints(ctx, input)
 }
 
 // UpdateChannelStatus is the resolver for the updateChannelStatus field.

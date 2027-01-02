@@ -10,8 +10,9 @@ import { useChannels } from '../context/channels-context';
 import { endpointInventory } from '../data/endpoint-inventory';
 import { RELAY_PROTOCOL_LABEL_KEYS } from '../data/relay-protocols';
 import { EndpointInventory } from './endpoint-inventory';
+import { useProbeSelection } from '../data/use-probe-selection';
 import { useProbeJob } from '../data/use-probe-job';
-import { detectChannelProtocols } from '../data/channels';
+import { detectChannelProtocols, useChannelDetails } from '../data/channels';
 import { runChannelProbe } from '../data/active-probes';
 import {
   CHANNEL_TOOLS,
@@ -86,14 +87,15 @@ interface SavedProbes {
   id: string;
   updatedAt: string;
   lastModel?: string;
+  lastSlot?: number;
   byModel: Record<string, Observations['tools']>;
   stopped?: ToolProgress['stopped'] | 'cancelled';
   protocolReports?: Record<string, ProtocolResult>;
 }
 
-function useChannelTools(channel: Channel, userID?: string, selection?: string) {
+function useChannelTools(channel: Channel, userID?: string, selection?: string, slot?: number, summary = false) {
   const client = useQueryClient();
-  const key = instanceKey('tool-probes-v4:' + userID + ':' + channel.id);
+  const key = instanceKey('tool-probes-v5:' + userID + ':' + channel.id);
   const queryKey = [key, channel.updatedAt];
   const { data } = useQuery<SavedProbes>({
     queryKey, enabled: false,
@@ -107,18 +109,20 @@ function useChannelTools(channel: Channel, userID?: string, selection?: string) 
   });
   const models = channel.supportedModels;
   const model = [selection, data.lastModel, channel.defaultTestModel].find(id => id && models.includes(id)) ?? models[0];
-  const row = { id: data.id, updatedAt: data.updatedAt, tools: data.byModel['model:' + model] ?? {} };
+  const effectiveSlot = summary ? data.lastSlot : slot;
+  const toolKey = JSON.stringify([model, effectiveSlot ?? 'auto']);
+  const row = { id: data.id, updatedAt: data.updatedAt, tools: data.byModel[toolKey] ?? {} };
   const tools = describeChannelTools(channel, row, userID ? 'unverified' : 'noPermission', model);
 
   function save(patch: Partial<SavedProbes>) {
     const next = client.setQueryData<SavedProbes>(queryKey, previous => ({
       ...previous, byModel: previous?.byModel ?? {},
-      id: channel.id, updatedAt: channel.updatedAt, lastModel: model, ...patch,
+      id: channel.id, updatedAt: channel.updatedAt, lastModel: model, lastSlot: slot, ...patch,
     }));
     try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* Storage is optional. */ }
   }
 
-  return { data, tools, save, model, models, saved: row.tools };
+  return { data, tools, save, model, models, toolKey, saved: row.tools };
 }
 
 function ToolIcon({ info }: { info: ChannelToolInfo }) {
@@ -172,7 +176,7 @@ function ToolRow({ info, checking, sharedPolicy, expanded, onCheck, busy, includ
               </time>}
               {info.statusCode !== null && <span>{expanded && ' · '}HTTP {info.statusCode}</span>}
             </small>}
-            {info.reason && <small>{t(info.reason === 'model' ? 'probe.modelError' : 'probe.' + info.reason, { defaultValue: t('probe.error') })}</small>}
+            {info.statusCode === 401 || info.statusCode === 403 ? <small>{t('probe.review.auth')}</small> : info.reason && <small>{t(info.reason === 'model' ? 'probe.modelError' : 'probe.' + info.reason, { defaultValue: t('probe.error') })}</small>}
           </>
         )}
         {info.source === 'policy' && !sharedPolicy && <small>{t(reasonNames[info.reason])}</small>}
@@ -254,15 +258,16 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
   const { t } = useTranslation();
   const notice = useId();
   const [expanded, setExpanded] = useState(false);
-  const [selection, setSelection] = useState('');
+  const selection = useProbeSelection(channel);
   const [videoConsent, setVideoConsent] = useState('');
   const [more, setMore] = useState(false);
   const task = useProbeJob(channel);
   const running = task.job?.kind === 'tools' || task.job?.kind === 'protocols' ? task.job : undefined;
   const [scope, setScope] = useState<ProbeScope>(running?.scope ?? 'common');
-  const { tools, save, model, models, saved, data } = useChannelTools(channel, userID, running?.model || selection);
+  const slot = running ? running.slot : selection.slot;
+  const { tools, save, model, models, saved, data, toolKey } = useChannelTools(channel, userID, running?.model || selection.selected, slot);
   const current = running?.kind === 'tools' ? running.current : undefined;
-  const stopped = data.lastModel === model ? data.stopped : undefined;
+  const stopped = data.lastModel === model && data.lastSlot === slot ? data.stopped : undefined;
   const primary = tools.slice(0, CHANNEL_TOOLS.length);
   const extra = tools.slice(CHANNEL_TOOLS.length);
   const first = tools[0];
@@ -283,17 +288,18 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
   const report = userID && !blocked ? data.protocolReports?.[modelKey] : undefined;
   const showProtocol = allowHTTP && (plan?.discover || !!report);
   const showTools = plan?.scope !== 'protocols' || !!sharedPolicy;
+  const chooseKey = showTools && selection.slots.length > 1;
 
   function verify(list: ChannelToolInfo[], discover = false) {
     if (!canVerify || task.job || !(list.length || discover)) return;
     setVideoConsent('');
     const baseline = { ...saved };
     for (const info of list) delete baseline[info.tool];
-    const byModel = { ...data.byModel, [modelKey]: baseline };
+    const byModel = { ...data.byModel, [toolKey]: baseline };
     const protocolReports = { ...data.protocolReports };
     if (discover) delete protocolReports[modelKey];
-    const initial = discover ? { kind: 'protocols' as const, scope: plan.scope, model }
-      : { kind: 'tools' as const, scope: plan.scope, model, current: list[0].tool, total: list.length, completed: 0 };
+    const initial = discover ? { kind: 'protocols' as const, scope: plan.scope, slot, model }
+      : { kind: 'tools' as const, scope: plan.scope, slot, model, current: list[0].tool, total: list.length, completed: 0 };
     task.start(initial, async ({ signal, update }) => {
       save({ byModel, protocolReports, stopped: undefined });
       if (discover) {
@@ -311,16 +317,16 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
       if (signal.aborted || !list.length) return;
       await verifyChannelTools({
         tools: list, model, signal,
-        probe: (tool, modelID, abort) => runChannelProbe({ id, updatedAt }, tool, modelID, 0, abort),
+        probe: (tool, modelID, abort) => runChannelProbe({ id, updatedAt }, tool, modelID, slot, abort),
         onProgress(progress) {
           if (signal.aborted) return;
           const { stopped, results, current } = progress;
           const revoked = stopped === 'configChanged' || stopped === 'noPermission';
           save({
-            byModel: revoked ? {} : { ...byModel, [modelKey]: { ...baseline, ...results } },
+            byModel: revoked ? {} : { ...byModel, [toolKey]: { ...baseline, ...results } },
             stopped, ...(revoked ? { protocolReports: undefined } : {}),
           });
-          if (current) update({ kind: 'tools', scope: plan.scope, current, model, total: list.length, completed: Object.keys(results).length });
+          if (current) update({ kind: 'tools', scope: plan.scope, slot, current, model, total: list.length, completed: Object.keys(results).length });
         },
       });
     }, () => save({ stopped: 'cancelled' }));
@@ -347,15 +353,24 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
       </div>
       {(canVerify || running) && (
         <>
-          <div className='channel-tool-controls'>
+          <div className='channel-tool-controls' data-key-picker={chooseKey}>
             <label>
               {t('probe.model')}
               <select data-testid='tool-model' aria-label={t('probe.model')} title={model} value={model}
-                disabled={!!running}
-                onChange={event => { setSelection(event.target.value); setVideoConsent(''); }}>
+                disabled={!!task.job}
+                onChange={event => { selection.setModel(event.target.value); setVideoConsent(''); }}>
                 {models.map(id => <option key={id} value={id}>{id}</option>)}
               </select>
             </label>
+            {chooseKey && <label>
+              {t('wivre.accessKey')}
+              <select data-testid='tool-slot' value={slot} disabled={!!task.job} onChange={event => {
+                selection.setSlot(Number(event.target.value));
+                setVideoConsent('');
+              }}>
+                {selection.slots.map(index => <option key={index} value={index}>{t('probe.slot', { index: index + 1 })}</option>)}
+              </select>
+            </label>}
             <label>
               {t('probe.scope.label')}
               <select data-testid='probe-scope' aria-label={t('probe.scope.label')} title={plan && t(scopeLabels[plan.scope])} value={plan?.scope}
@@ -374,7 +389,7 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
             </Button>
           </div>
           <div id={notice}>
-            {plan?.discover && <p>{t('channels.endpoints.detect.description')}</p>}
+            {plan?.discover && <p>{t('channels.endpoints.detect.description')} {t('probe.review.protocolKey')}</p>}
             <p data-testid='tool-cost-notice'>{t('channels.standaloneTools.description', { limit: plan?.limit })}</p>
           </div>
           {running && <p role='status'>{t('probe.background')}</p>}
@@ -455,13 +470,31 @@ export function ChannelToolsPanel(props: PanelProps) {
   return <ChannelToolDetails key={JSON.stringify([userID, props.channel.id, props.channel.updatedAt])} {...props} userID={userID} />;
 }
 
+// The lightweight row omits the key list. Keep the details toggle mounted
+// for keyboard focus while the authorized projection loads, and detach it
+// on close so a row never retains credentials just to display its summary.
+function CompactTools({ channel, onConfigure }: Pick<PanelProps, 'channel' | 'onConfigure'>) {
+  const { t } = useTranslation();
+  const userID = useToolAccess();
+  const details = useChannelDetails(channel.id, { enabled: !!userID });
+  const pending = !!userID && (!details.data || details.isError || details.isFetching);
+  return (
+    <>
+      {pending && (details.isError ? (
+        <button type='button' onClick={() => void details.refetch()}>{t('channels.editor.reload')}</button>
+      ) : <p role='status'>{t('common.loading')}</p>)}
+      <ChannelToolsPanel channel={details.data ?? channel} locked={pending} compact onConfigure={onConfigure} />
+    </>
+  );
+}
+
 export function ChannelToolsCell({ channel }: { channel: Channel }) {
   const { t } = useTranslation();
   const userID = useToolAccess();
   const { setOpen, setCurrentRow } = useChannels();
   const [popoverOpen, setPopoverOpen] = useState(false);
   const openedByPointer = useRef(false);
-  const { tools, model } = useChannelTools(channel, userID);
+  const { tools, model } = useChannelTools(channel, userID, undefined, undefined, true);
   const { job } = useProbeJob(channel);
   const summary = tools.slice(0, CHANNEL_TOOLS.length);
   const uniform = summary.every((tool) => tool.state === tools[0].state) ? tools[0].state : undefined;
@@ -492,7 +525,7 @@ export function ChannelToolsCell({ channel }: { channel: Channel }) {
           event.target.focus({ preventScroll: true });
         }}
       >
-        <ChannelToolsPanel channel={channel} compact onConfigure={userID && channel.type !== 'xai_subscription' ? () => {
+        <CompactTools channel={channel} onConfigure={userID && channel.type !== 'xai_subscription' ? () => {
           setPopoverOpen(false);
           setCurrentRow(channel);
           setOpen('endpoints');

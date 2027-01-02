@@ -9,6 +9,10 @@ type PageHeaderDescription = string | readonly string[];
 
 interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
   title: string;
+  /** An adjacent destination, kept separate from the page heading. */
+  titleAside?: React.ReactNode;
+  /** Start-aligned actions stay on the title line when supporting text wraps. */
+  alignActions?: 'start' | 'center';
   /**
    * Plain text description. Pass an array to render multiple paragraphs, which
    * are measured and collapsed together.
@@ -45,6 +49,8 @@ function toParagraphs(description?: PageHeaderDescription): string[] {
  */
 export function PageHeader({
   title,
+  titleAside,
+  alignActions = 'center',
   description,
   actions,
   mobileActions = false,
@@ -141,6 +147,8 @@ export function PageHeader({
       </p>
     ));
 
+  const heading = <h1 className={cn(styles.title, 'text-2xl font-semibold tracking-tight lg:text-3xl')}>{title}</h1>;
+
   return (
     <header
       className={cn(styles.root, 'responsive-page-header', className)}
@@ -148,9 +156,9 @@ export function PageHeader({
       data-overflowing={hasDescription && isOverflowing}
       {...props}
     >
-      <div className={styles.layout}>
+      <div className={cn(styles.layout, alignActions === 'start' && styles.startAligned)}>
         <div className={styles.text}>
-          <h1 className={cn(styles.title, 'text-2xl font-semibold tracking-tight lg:text-3xl')}>{title}</h1>
+          {titleAside ? <div className={styles.heading}>{heading}{titleAside}</div> : heading}
 
           {hasDescription && (
             <div className={styles.descriptionArea}>

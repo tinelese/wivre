@@ -1,0 +1,173 @@
+.wivre-channel-exchange {
+  max-height: calc(100dvh - 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+.wivre-channel-exchange .wivre-exchange-body {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.wivre-channel-exchange [data-slot='dialog-footer'] {
+  flex-wrap: wrap;
+}
+
+.wivre-channel-exchange [data-slot='dialog-footer'] button {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+}
+
+.wivre-channel-exchange .wivre-import-drop {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px dashed color-mix(in srgb, var(--primary) 42%, var(--border));
+  border-radius: var(--radius-xl, 0.875rem);
+  background: color-mix(in srgb, var(--primary) 4%, var(--background));
+  transition: background-color 160ms, border-color 160ms;
+}
+
+.wivre-channel-exchange .wivre-import-drop:is(:hover, :focus-within, [data-dragging='true']) {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 8%, var(--background));
+}
+
+.wivre-channel-exchange .wivre-import-drop[data-selected='true'] {
+  border-style: solid;
+  padding-inline-end: 0.5rem;
+}
+
+.wivre-channel-exchange .wivre-import-picker {
+  display: flex;
+  min-width: 0;
+  min-height: 6rem;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.875rem;
+  padding: 1rem;
+  border-radius: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.wivre-channel-exchange .wivre-import-picker:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}
+
+.wivre-channel-exchange .wivre-import-picker > * {
+  pointer-events: none;
+}
+
+.wivre-channel-exchange .wivre-import-picker svg {
+  width: 2.625rem;
+  height: 2.625rem;
+  flex-shrink: 0;
+  padding: 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--primary);
+}
+
+.wivre-channel-exchange .wivre-import-picker small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+
+.wivre-channel-exchange .wivre-import-recipient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.wivre-channel-exchange .wivre-import-recipient > div {
+  flex-basis: 12rem;
+}
+
+.wivre-channel-exchange .wivre-import-confirm {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.wivre-channel-exchange input[type='checkbox'] {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+.wivre-channel-exchange .wivre-import-confirm input {
+  margin-top: 0.125rem;
+}
+
+.wivre-channel-exchange .wivre-import-group {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.wivre-channel-exchange .wivre-import-group > div {
+  border-top: 1px solid var(--border);
+}
+
+.wivre-channel-exchange .wivre-import-group > summary {
+  padding: 0.625rem 0.75rem;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--muted) 60%, transparent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wivre-channel-exchange .wivre-import-group[data-status='enabled'] > summary {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+@media (max-width: 639px) {
+  .wivre-channel-exchange [data-slot='dialog-footer'] {
+    flex-wrap: nowrap;
+    padding-top: 0.75rem;
+  }
+
+  .wivre-channel-exchange .wivre-import-recipient button {
+    min-height: 2.75rem;
+    width: 100%;
+  }
+}
+
+/* Short landscapes and soft keyboards need one scroll area, so the header
+   and confirmation can scroll out of the way of the fields. */
+@media (max-height: 540px) {
+  .wivre-channel-exchange[data-slot='dialog-content'] {
+    overflow-y: auto;
+  }
+
+  .wivre-channel-exchange[data-slot='dialog-content'] > *,
+  .wivre-channel-exchange .wivre-import-review > * {
+    flex: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wivre-channel-exchange .wivre-import-drop {
+    transition: none;
+  }
+}

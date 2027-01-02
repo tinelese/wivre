@@ -20,6 +20,8 @@ type ChannelsDialogType =
   | 'test'
   | 'testHistory'
   | 'bulkImport'
+  | 'exportChannels'
+  | 'exportSelection'
   | 'archive'
   | 'bulkOrdering'
   | 'bulkArchive'

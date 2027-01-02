@@ -54,13 +54,15 @@ export function useMeasurement(channel: ProbeTarget, kind: Measurement['kind']) 
     task.start(input, async ({ signal }) => {
       client.setQueryData(queryKey, null);
       try {
-        const options = input.kind === 'billing' ? { provider: input.provider } : { target: input.target };
+        const options = input.kind === 'billing'
+          ? { provider: input.provider, apiFormat: input.apiFormat }
+          : { target: input.target, apiFormat: input.apiFormat };
         const response = await runChannelProbe({ id, updatedAt }, kind, input.model, input.slot, signal, options);
         if (!signal.aborted) store(response);
       } catch (error) {
         if (signal.aborted) return;
         const status = error instanceof Error && 'status' in error ? error.status : 0;
-        const reason = status === 429 ? 'busy' : status === 409 ? 'changed' : status === 403 ? 'denied' : 'error';
+        const reason = status === 429 ? 'busy' : status === 409 ? 'changed' : status === 403 || status === 401 ? 'denied' : 'error';
         store({ success: false, reason });
       }
     }, () => store({ success: false, reason: 'cancelled' }));

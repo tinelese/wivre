@@ -40,6 +40,7 @@
   "home.recentTokens_one": "{{value}} Token",
   "home.recentTokens_other": "{{value}} Token",
   "home.recentCache": "缓存命中 {{value}}%",
+  "home.lanAccess": "局域网访问",
   "home.lanOn": "局域网访问 · 已开启",
   "home.lanOff": "局域网访问 · 已关闭",
   "home.lanStarting": "局域网访问 · 开启中…",

@@ -67,6 +67,9 @@ added	-	android/app/proguard-rules.pro
 added	-	android/app/src/main/AndroidManifest.xml
 added	-	android/app/src/main/java/io/github/tinelese/wivre/BackupDocuments.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/BackupStream.java
+added	-	android/app/src/main/java/io/github/tinelese/wivre/ChannelDocument.java
+added	-	android/app/src/main/java/io/github/tinelese/wivre/ChannelImportActivity.java
+added	-	android/app/src/main/java/io/github/tinelese/wivre/ChannelImportLink.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/DialogMaterial.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayLayout.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayService.java
@@ -100,6 +103,8 @@ added	-	android/app/src/main/res/xml/data_extraction_rules.xml
 added	-	android/app/src/main/res/xml/locales_config.xml
 added	-	android/app/src/main/res/xml/network_security_config.xml
 added	-	android/app/src/test/java/io/github/tinelese/wivre/BackupStreamTest.java
+added	-	android/app/src/test/java/io/github/tinelese/wivre/ChannelDocumentTest.java
+added	-	android/app/src/test/java/io/github/tinelese/wivre/ChannelImportLinkTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/GatewayUrlTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/JsonDocumentTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/LanStatusTest.java
@@ -140,6 +145,11 @@ added	-	cmd/wivre-desktop/gateways.go
 added	-	cmd/wivre-desktop/gateways_test.go
 moved and edited	cmd/<upstream>-desktop/go.mod	cmd/wivre-desktop/go.mod
 moved	cmd/<upstream>-desktop/go.sum	cmd/wivre-desktop/go.sum
+added	-	cmd/wivre-desktop/import_instance.go
+added	-	cmd/wivre-desktop/import_instance_unix.go
+added	-	cmd/wivre-desktop/import_instance_windows.go
+added	-	cmd/wivre-desktop/import_link.go
+added	-	cmd/wivre-desktop/import_link_test.go
 added	-	cmd/wivre-desktop/lan.go
 added	-	cmd/wivre-desktop/lan_controls.go
 added	-	cmd/wivre-desktop/lan_other.go
@@ -196,15 +206,20 @@ moved and edited	cmd/<upstream>-desktop/session_test.go	cmd/wivre-desktop/sessio
 moved and edited	cmd/<upstream>-desktop/startup_test.go	cmd/wivre-desktop/startup_test.go
 added	-	cmd/wivre-desktop/tray_acceptance_test.go
 added	-	cmd/wivre-desktop/tray_engines_test.go
+added	-	cmd/wivre-desktop/update_controls.go
+added	-	cmd/wivre-desktop/update_job.go
 added	-	cmd/wivre-desktop/update_lifecycle_windows_test.go
 added	-	cmd/wivre-desktop/update_other.go
 added	-	cmd/wivre-desktop/update_recovery_windows.go
 added	-	cmd/wivre-desktop/update_windows.go
 added	-	cmd/wivre-desktop/update_windows_test.go
+added	-	cmd/wivre-desktop/update_workspace.go
+added	-	cmd/wivre-desktop/update_workspace_test.go
 moved and edited	cmd/<upstream>-desktop/updates.go	cmd/wivre-desktop/updates.go
 moved and edited	cmd/<upstream>-desktop/updates_test.go	cmd/wivre-desktop/updates_test.go
 added	-	cmd/wivre-desktop/workspace.go
 added	-	cmd/wivre-desktop/workspace_chrome.go
+added	-	cmd/wivre-desktop/workspace_modal.go
 added	-	cmd/wivre-desktop/workspace_test.go
 added	-	cmd/wivre-plugin/main.go
 added	-	cmd/wivre-plugin/main_test.go
@@ -1076,6 +1091,10 @@ added	-	docs/zh/reference.md
 added	-	docs/zh/sdk.md
 edited	examples/openapi/README.md	examples/openapi/README.md
 edited	examples/openapi/main.go	examples/openapi/main.go
+added	-	examples/wivre-import/demo.js
+added	-	examples/wivre-import/index.html
+added	-	examples/wivre-import/style.css
+added	-	examples/wivre-import/wivre-import.js
 omitted	frontend/.env.development	-
 added	-	frontend/THIRD-PARTY-NOTICES.md
 edited	frontend/index.html	frontend/index.html
@@ -1251,6 +1270,7 @@ added	-	frontend/src/features/channels/components/channel-editor-tabs.tsx
 added	-	frontend/src/features/channels/components/channel-editor.css
 edited	frontend/src/features/channels/components/channel-expanded-row.tsx	frontend/src/features/channels/components/channel-expanded-row.tsx
 edited	frontend/src/features/channels/components/channel-health-cell.tsx	frontend/src/features/channels/components/channel-health-cell.tsx
+added	-	frontend/src/features/channels/components/channel-import.css
 added	-	frontend/src/features/channels/components/channel-inline-cell.tsx
 added	-	frontend/src/features/channels/components/channel-inline-edit.ts
 added	-	frontend/src/features/channels/components/channel-key-fields.tsx
@@ -1288,6 +1308,7 @@ edited	frontend/src/features/channels/components/channels-table.tsx	frontend/src
 edited	frontend/src/features/channels/components/channels-test-dialog.tsx	frontend/src/features/channels/components/channels-test-dialog.tsx
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
 edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend/src/features/channels/components/channels-type-tabs.tsx
+added	-	frontend/src/features/channels/components/charge-breakdown.tsx
 edited	frontend/src/features/channels/components/codex-tool-settings.tsx	frontend/src/features/channels/components/codex-tool-settings.tsx
 added	-	frontend/src/features/channels/components/concurrency-check.tsx
 edited	frontend/src/features/channels/components/copilot-device-flow.tsx	frontend/src/features/channels/components/copilot-device-flow.tsx
@@ -1314,6 +1335,8 @@ added	-	frontend/src/features/channels/data/channel-snapshot.test.mjs
 added	-	frontend/src/features/channels/data/channel-snapshot.ts
 added	-	frontend/src/features/channels/data/channel-tools.test.mjs
 added	-	frontend/src/features/channels/data/channel-tools.ts
+added	-	frontend/src/features/channels/data/channel-transfer.test.mjs
+added	-	frontend/src/features/channels/data/channel-transfer.ts
 edited	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
@@ -1323,6 +1346,8 @@ added	-	frontend/src/features/channels/data/editor-capabilities.test.mjs
 added	-	frontend/src/features/channels/data/editor-capabilities.ts
 added	-	frontend/src/features/channels/data/endpoint-inventory.test.mjs
 added	-	frontend/src/features/channels/data/endpoint-inventory.ts
+added	-	frontend/src/features/channels/data/probe-evidence.test.mjs
+added	-	frontend/src/features/channels/data/probe-evidence.ts
 added	-	frontend/src/features/channels/data/probe-jobs.test.mjs
 added	-	frontend/src/features/channels/data/probe-jobs.ts
 edited	frontend/src/features/channels/data/protocol-options.test.mjs	frontend/src/features/channels/data/protocol-options.test.mjs
@@ -1334,6 +1359,7 @@ edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/chann
 added	-	frontend/src/features/channels/data/system-routing.test.mjs
 added	-	frontend/src/features/channels/data/system-routing.ts
 added	-	frontend/src/features/channels/data/use-probe-job.ts
+added	-	frontend/src/features/channels/data/use-probe-selection.ts
 edited	frontend/src/features/channels/hooks/use-device-flow.ts	frontend/src/features/channels/hooks/use-device-flow.ts
 edited	frontend/src/features/channels/hooks/use-oauth-flow.ts	frontend/src/features/channels/hooks/use-oauth-flow.ts
 edited	frontend/src/features/channels/index.tsx	frontend/src/features/channels/index.tsx
@@ -1471,22 +1497,36 @@ edited	frontend/src/features/requests/components/data-table-pagination.tsx	front
 edited	frontend/src/features/requests/components/data-table-toolbar.tsx	frontend/src/features/requests/components/data-table-toolbar.tsx
 edited	frontend/src/features/requests/components/data-table-view-options.tsx	frontend/src/features/requests/components/data-table-view-options.tsx
 edited	frontend/src/features/requests/components/request-body-drawer.tsx	frontend/src/features/requests/components/request-body-drawer.tsx
+added	-	frontend/src/features/requests/components/request-conversation-media.tsx
+added	-	frontend/src/features/requests/components/request-conversation-message.tsx
 edited	frontend/src/features/requests/components/request-conversation-viewer.tsx	frontend/src/features/requests/components/request-conversation-viewer.tsx
 added	-	frontend/src/features/requests/components/request-detail-chunks.css
 edited	frontend/src/features/requests/components/request-detail-content.tsx	frontend/src/features/requests/components/request-detail-content.tsx
+added	-	frontend/src/features/requests/components/request-detail-diagnostics.test.mjs
+added	-	frontend/src/features/requests/components/request-detail-diagnostics.ts
 added	-	frontend/src/features/requests/components/request-detail-executions.tsx
 edited	frontend/src/features/requests/components/request-detail-global-page.tsx	frontend/src/features/requests/components/request-detail-global-page.tsx
 added	-	frontend/src/features/requests/components/request-detail-media.tsx
+added	-	frontend/src/features/requests/components/request-detail-overview.tsx
 edited	frontend/src/features/requests/components/request-detail-page.tsx	frontend/src/features/requests/components/request-detail-page.tsx
 added	-	frontend/src/features/requests/components/request-detail-payload.tsx
+added	-	frontend/src/features/requests/components/request-detail-usage.tsx
 added	-	frontend/src/features/requests/components/request-detail.css
 added	-	frontend/src/features/requests/components/request-json-body.tsx
 added	-	frontend/src/features/requests/components/request-page-frame.tsx
 added	-	frontend/src/features/requests/components/request-page.css
 added	-	frontend/src/features/requests/components/request-response-preview.tsx
+added	-	frontend/src/features/requests/components/request-viewer-layout.tsx
+added	-	frontend/src/features/requests/components/request-viewer-search.tsx
+added	-	frontend/src/features/requests/components/request-viewer-summary.tsx
 added	-	frontend/src/features/requests/components/request-viewer.css
+added	-	frontend/src/features/requests/components/requests-column-drag.ts
+added	-	frontend/src/features/requests/components/requests-column-resize.tsx
 edited	frontend/src/features/requests/components/requests-columns.tsx	frontend/src/features/requests/components/requests-columns.tsx
 added	-	frontend/src/features/requests/components/requests-grid.tsx
+added	-	frontend/src/features/requests/components/requests-layout.css
+added	-	frontend/src/features/requests/components/requests-layout.test.mjs
+added	-	frontend/src/features/requests/components/requests-layout.ts
 added	-	frontend/src/features/requests/components/requests-list.css
 edited	frontend/src/features/requests/components/requests-table.tsx	frontend/src/features/requests/components/requests-table.tsx
 edited	frontend/src/features/requests/components/response-flow.tsx	frontend/src/features/requests/components/response-flow.tsx
@@ -1499,6 +1539,9 @@ edited	frontend/src/features/requests/utils/metric-colors.ts	frontend/src/featur
 added	-	frontend/src/features/requests/utils/request-conversation-export.ts
 added	-	frontend/src/features/requests/utils/request-conversation-file.test.mjs
 added	-	frontend/src/features/requests/utils/request-conversation-file.ts
+added	-	frontend/src/features/requests/utils/request-conversation-json.test.mjs
+added	-	frontend/src/features/requests/utils/request-conversation-json.ts
+added	-	frontend/src/features/requests/utils/request-conversation-links.ts
 edited	frontend/src/features/requests/utils/request-conversation.test.mjs	frontend/src/features/requests/utils/request-conversation.test.mjs
 edited	frontend/src/features/requests/utils/request-conversation.ts	frontend/src/features/requests/utils/request-conversation.ts
 edited	frontend/src/features/requests/utils/request-filters.test.mjs	frontend/src/features/requests/utils/request-filters.test.mjs
@@ -1599,6 +1642,7 @@ edited	frontend/src/lib/auth-redirect.ts	frontend/src/lib/auth-redirect.ts
 edited	frontend/src/lib/auth-session.test.mjs	frontend/src/lib/auth-session.test.mjs
 added	-	frontend/src/lib/browser-renderer.test.mjs
 added	-	frontend/src/lib/browser-renderer.ts
+added	-	frontend/src/lib/channel-import-link.ts
 added	-	frontend/src/lib/date-locale.ts
 added	-	frontend/src/lib/device-language.test.mjs
 added	-	frontend/src/lib/device-language.ts
@@ -2262,6 +2306,8 @@ added	-	internal/release/check_test.go
 added	-	internal/release/desktop.go
 added	-	internal/release/desktop_other.go
 added	-	internal/release/desktop_test.go
+added	-	internal/release/desktop_transfer.go
+added	-	internal/release/desktop_transfer_test.go
 added	-	internal/release/desktop_windows.go
 added	-	internal/release/version.go
 added	-	internal/release/version_test.go
@@ -2516,6 +2562,7 @@ edited	internal/server/biz/channel_endpoint_typesafe_test.go	internal/server/biz
 edited	internal/server/biz/channel_endpoint_zenmux_test.go	internal/server/biz/channel_endpoint_zenmux_test.go
 edited	internal/server/biz/channel_events.go	internal/server/biz/channel_events.go
 edited	internal/server/biz/channel_events_test.go	internal/server/biz/channel_events_test.go
+added	-	internal/server/biz/channel_exchange.go
 edited	internal/server/biz/channel_http_transport.go	internal/server/biz/channel_http_transport.go
 edited	internal/server/biz/channel_http_transport_test.go	internal/server/biz/channel_http_transport_test.go
 edited	internal/server/biz/channel_images_review_test.go	internal/server/biz/channel_images_review_test.go
@@ -2546,6 +2593,11 @@ edited	internal/server/biz/channel_llm_xai_test.go	internal/server/biz/channel_l
 edited	internal/server/biz/channel_llm_zenmux_test.go	internal/server/biz/channel_llm_zenmux_test.go
 edited	internal/server/biz/channel_max_single_channel_retries_test.go	internal/server/biz/channel_max_single_channel_retries_test.go
 added	-	internal/server/biz/channel_measurement.go
+added	-	internal/server/biz/channel_measurement_cost.go
+added	-	internal/server/biz/channel_measurement_cost_test.go
+added	-	internal/server/biz/channel_measurement_quote_test.go
+added	-	internal/server/biz/channel_measurement_stream.go
+added	-	internal/server/biz/channel_measurement_stream_test.go
 added	-	internal/server/biz/channel_measurement_test.go
 edited	internal/server/biz/channel_merge_test.go	internal/server/biz/channel_merge_test.go
 edited	internal/server/biz/channel_metrics.go	internal/server/biz/channel_metrics.go
@@ -3118,6 +3170,8 @@ edited	internal/server/orchestrator/channel_limiter_manager.go	internal/server/o
 edited	internal/server/orchestrator/channel_limiter_manager_test.go	internal/server/orchestrator/channel_limiter_manager_test.go
 edited	internal/server/orchestrator/channel_limiter_metrics.go	internal/server/orchestrator/channel_limiter_metrics.go
 edited	internal/server/orchestrator/channel_limiter_metrics_test.go	internal/server/orchestrator/channel_limiter_metrics_test.go
+added	-	internal/server/orchestrator/channel_probe.go
+added	-	internal/server/orchestrator/channel_probe_test.go
 edited	internal/server/orchestrator/channel_queue_error.go	internal/server/orchestrator/channel_queue_error.go
 edited	internal/server/orchestrator/channel_queue_error_test.go	internal/server/orchestrator/channel_queue_error_test.go
 edited	internal/server/orchestrator/channel_retryable_429_test.go	internal/server/orchestrator/channel_retryable_429_test.go

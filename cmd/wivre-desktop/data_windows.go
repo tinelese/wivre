@@ -70,14 +70,16 @@ func configureWindowsBrowser(dir, browser string) error {
 // Windows removes the temporary lock even if the process is terminated.
 var desktopProfileLock *os.File
 
+func windowsReparse(info os.FileInfo) bool {
+	attr, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	return !ok || attr.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0
+}
+
 func openWindowsProfile(p desktopProfile) (*os.File, error) {
 	fs := profileFiles{
 		mkdir: createPrivateProfile, private: checkPrivateProfile,
 		openStopped: openStoppedFile, publish: publishProfile,
-		reparse: func(info os.FileInfo) bool {
-			attr, ok := info.Sys().(*syscall.Win32FileAttributeData)
-			return !ok || attr.FileAttributes&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0
-		},
+		reparse: windowsReparse,
 	}
 	for _, path := range []string{p.dir, p.legacy, p.legacyBrowser} {
 		if path != "" && !localProfilePath(path) {

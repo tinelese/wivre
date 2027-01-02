@@ -34,9 +34,8 @@ const (
 )
 
 var (
-	errDesktopImageChanged = errors.New("desktop executable changed after verification")
-	updateHelperName       = regexp.MustCompile(`^\.wivre-update-[0-9]+\.exe$`)
-	errUpdatePending       = errors.New("desktop startup has not been confirmed")
+	updateHelperName = regexp.MustCompile(`^\.wivre-update-[0-9]+\.exe$`)
+	errUpdatePending = errors.New("desktop startup has not been confirmed")
 )
 
 func desktopUpdateTarget() (string, error) {
@@ -492,8 +491,8 @@ func (s *shell) desktopUpdateStarted() {
 		}
 	}()
 	if mode == updateRestored {
-		s.updateCheck = desktopUpdate{downloadFailed: true, includeBeta: release.IsBeta(build.Version)}
-		s.openSettings()
-		s.show()
+		s.updateCheck = desktopUpdate{restored: true, includeBeta: release.IsBeta(build.Version)}
+		s.updateChanged()
+		s.presentRestoredUpdate()
 	}
 }

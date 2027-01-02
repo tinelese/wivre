@@ -14,7 +14,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { AutoRefreshControl } from '@/components/auto-refresh-control';
-import { DataTableColumnOrderDialog } from '@/components/data-table-column-order-dialog';
 import { DataTableFacetedFilter } from '@/components/data-table-faceted-filter';
 import { DateRangePicker } from '@/components/date-range-picker';
 import { formatRange, timeToString } from '@/components/date-range-picker/utils';
@@ -22,11 +21,12 @@ import { useApiKeyOptions, useApiKeyOptionsByIDs } from '@/features/apikeys/data
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { REQUEST_STATUS_FILTER_RETRIED } from '../utils/request-filters';
 import { DataTableViewOptions } from './data-table-view-options';
-import { MetricColorDialog } from './metric-color-dialog';
 import { MODEL_ID_COLUMN } from './requests-columns';
+import type { RequestLayoutControls } from './requests-layout';
 
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
+  layout: RequestLayoutControls;
   dateRange?: DateTimeRangeValue;
   onDateRangeChange: (range: DateTimeRangeValue | undefined) => void;
   onResetFilters: () => void;
@@ -64,6 +64,7 @@ function ArchiveToggle({ checked, onChange }: { checked: boolean; onChange: (che
 
 export function DataTableToolbar<TData>({
   table,
+  layout,
   dateRange,
   onDateRangeChange,
   onResetFilters,
@@ -78,8 +79,6 @@ export function DataTableToolbar<TData>({
   const filterPanelId = useId();
   const filterButton = useRef<HTMLButtonElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [columnOrderOpen, setColumnOrderOpen] = useState(false);
-  const [metricColorOpen, setMetricColorOpen] = useState(false);
   const [showArchivedApiKeys, setShowArchivedApiKeys] = useState(false);
   const [showArchivedChannels, setShowArchivedChannels] = useState(false);
   const [apiKeySearch, setApiKeySearch] = useState('');
@@ -300,8 +299,7 @@ export function DataTableToolbar<TData>({
           <DataTableViewOptions
             table={table}
             getColumnLabel={getColumnLabel}
-            onReorder={() => setColumnOrderOpen(true)}
-            onMetricColors={() => setMetricColorOpen(true)}
+            layout={layout}
           />
           {showRefresh ? (
             <AutoRefreshControl
@@ -315,6 +313,7 @@ export function DataTableToolbar<TData>({
           )}
         </div>
       </div>
+      {layout.temporary && <p role='status' className='mt-2 text-sm text-muted-foreground'>{t('requests.layout.temporary')}</p>}
       {mobile ? (
         <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
           <SheetContent
@@ -391,15 +390,6 @@ export function DataTableToolbar<TData>({
           )}
         </div>
       )}
-      {columnOrderOpen && (
-        <DataTableColumnOrderDialog
-          table={table}
-          open={columnOrderOpen}
-          onOpenChange={setColumnOrderOpen}
-          getColumnLabel={getColumnLabel}
-        />
-      )}
-      {metricColorOpen && <MetricColorDialog open={metricColorOpen} onOpenChange={setMetricColorOpen} />}
     </div>
   );
 }

@@ -135,6 +135,28 @@ let browser, page, token, projectID, testKey;
 const mockKey = 'sk-qa-' + randomBytes(16).toString('hex');
 const standaloneCalls = [];
 const probeFixture = { chats: [], catalog: 0, meter: [], requests: 0, editorRequests: 0 };
+const queuedProbes = new Set();
+// The ten probe requests arrive together. Only five streams produce content
+// at a time, so counting open connections would overstate provider capacity.
+async function streamQueuedProbe(res) {
+  queuedProbes.add(res);
+  res.once('close', () => queuedProbes.delete(res));
+  res.setTimeout(5000, () => res.destroy());
+  if (queuedProbes.size < 10) return;
+  const responses = [...queuedProbes];
+  queuedProbes.clear();
+  for (const batch of [responses.slice(0, 5), responses.slice(5)]) {
+    for (const stream of batch) {
+      stream.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+      stream.write('data: {"choices":[{"index":0,"delta":{"content":"Hel"}}]}\n\n');
+    }
+    await delay(120);
+    for (const stream of batch) {
+      stream.end('data: {"choices":[{"index":0,"delta":{"content":"lo"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n\n');
+    }
+    await delay(75);
+  }
+}
 let calls = 0;
 const upstream = serve(async (req, res) => {
   probeFixture.requests++;
@@ -198,6 +220,12 @@ const upstream = serve(async (req, res) => {
   const { model, messages } = JSON.parse(Buffer.concat(chunks));
   if (process.argv.includes('--showcase') && model?.startsWith('probe-')) {
     probeFixture.chats.push(model);
+    if (model === 'probe-unauthorized') {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: { message: 'Fixture authorization failed' } }));
+      return;
+    }
+    if (model === 'probe-queued') return streamQueuedProbe(res);
     probeFixture.meter.push(model);
     res.setHeader('X-Oneapi-Request-Id', 'charge-' + probeFixture.meter.length);
     if (model === 'probe-fixed') res.setHeader('X-Concurrency-Limit', '6');
@@ -272,7 +300,10 @@ async function post(path, body) {
 }
 const gql = (query, variables = {}) => post('/admin/graphql', { query, variables });
 let prefix = '';
-const shot = (name) => page.screenshot({ path: join(output, prefix + name + '.png'), animations: 'disabled' });
+const shot = (name) => page.screenshot({
+  path: join(output, prefix + name + '.png'), animations: 'disabled',
+  mask: name === 'failure' ? [page.locator('input[type=password], [data-testid=channel-export-code], [data-testid=channel-import-input]')] : [],
+});
 async function switchLanguage(from, to) {
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto(base + '/settings/appearance');
@@ -890,9 +921,15 @@ try {
         if (width === 320) {
           await expect(page.getByRole('button', { name: 'Add Channel', exact: true })).toHaveCount(1);
           await page.getByTestId('channel-setup-import').click();
-          await expect(page.getByTestId('channel-import-format-wivchannels')).toHaveAttribute('aria-pressed', 'true');
+          const dialog = page.getByTestId('channel-import');
+          await expect(dialog.getByTestId('channel-import-input')).toBeVisible();
+          await expect(dialog.getByTestId('channel-import-input')).toHaveValue('');
+          await expect(dialog.getByTestId('channel-import-file')).toBeEnabled();
+          await expect(dialog.getByTestId('channel-import-preview')).toBeDisabled();
+          await expect(dialog.getByTestId('channel-import-preview')).toBeInViewport({ ratio: 0.95 });
+          await expect.poll(() => dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
           await page.getByTestId('channel-import-cancel').click();
-          await expect(page.getByTestId('channel-import')).toBeHidden();
+          await expect(dialog).toBeHidden();
         }
       }
       const archivedTitle = 'Archived setup fixture';
@@ -1316,9 +1353,14 @@ try {
       await page.setViewportSize({ width: 390, height: 844 });
       await visit('/channels');
       await page.getByTestId('channel-more').click();
-      await expect(page.getByRole('menuitem')).toHaveCount(5);
+      await expect(page.getByRole('menuitem')).toHaveCount(6);
+      await expect(page.getByTestId('channel-export-open')).toBeInViewport({ ratio: 0.95 });
       await shot('mobile-channel-menu');
-      await page.keyboard.press('Escape');
+      await page.getByTestId('channel-export-open').click();
+      await expect(page.getByTestId('channel-export-all')).not.toBeChecked();
+      await expect(page.getByTestId('channel-export-submit')).toBeDisabled();
+      await page.getByTestId('channel-export-close').click();
+      await expect(page.getByTestId('channel-export')).toBeHidden();
       const channelFilters = page.getByTestId('channel-status-filters');
       const filterBy = (value) => channelFilters.locator('[data-filter=' + value + ']');
       const channelCards = page.getByTestId('channel-cards');
@@ -1332,10 +1374,7 @@ try {
       await page.getByTestId('channel-filters').click();
       await filterBy('all').click();
       await expect(channelCards.locator('article')).toHaveCount(1);
-      const trigger = page
-        .getByTestId('channel-cards')
-        .locator('article button[aria-expanded]')
-        .filter({ hasText: 'Channel details' });
+      const trigger = channelCards.getByTestId('channel-details-toggle');
       await trigger.click();
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
       await expect(page.getByTestId('channel-details')).toBeVisible();
@@ -1343,6 +1382,8 @@ try {
       await trigger.click();
       await expect(page.getByTestId('channel-view')).toHaveCount(0);
       await expect(page.getByTestId('channel-cards')).toBeVisible();
+      const review = await import('./acceptance/request-review.mjs');
+      await review.reviewChannelCommands({ page, base, channelID: channel.id, gql });
       await visit('/project/requests');
       const requestFilters = page.getByTestId('request-status-filters');
       await requestFilters.locator('[data-filter=failed]').click();
@@ -1352,7 +1393,6 @@ try {
       await requestFilters.locator('[data-filter=all]').click();
       await expect(page.getByTestId('request-cards').getByRole('button', { name: /Completed/ })).toHaveCount(1);
       await expect(page.getByTestId('request-view')).toHaveCount(0);
-      const review = await import('./acceptance/request-review.mjs');
       await review.reviewRequestList(page, shot);
       await page
         .getByTestId('request-cards')
@@ -1390,6 +1430,7 @@ try {
       await page.setViewportSize({ width: 390, height: 844 });
       await visit('/requests/' + requestId);
       await expect(page.locator('#content')).toContainText('deepseek-chat', { timeout: 16000 });
+      await review.reviewToolConversation({ page, visit, base, shot, privateValues: [key, mockKey, token] });
       console.log('PASS channel menu, expansion, single responsive list, global and project request drilldown');
       const chain = await gql(`{
         traces(first: 10) { edges { node { id traceID thread { id threadID } } } }
@@ -1447,6 +1488,9 @@ try {
         .first()
         .click();
       await expect(page.getByTestId('request-quick-preview')).toBeVisible();
+      await expect(page.getByTestId('request-inspector-failure')).toContainText('HTTP 400');
+      const failedId = await page.getByTestId('request-quick-preview').getAttribute('data-request-id');
+      assert.ok(failedId);
       await page.getByTestId('open-full-request').click();
       await page.waitForURL(/\/project\/requests\/[^/?]+/);
       const attemptsTab = page.getByRole('tab', { name: /Executions/ });
@@ -1457,7 +1501,7 @@ try {
       await expect(execution).toContainText('400', { timeout: 16000 });
       const detail = await execution.innerText();
       assert.ok(!detail.includes(mockKey) && !detail.includes(key), 'private test values present in execution summary');
-      await review.reviewFailedRequest(page);
+      await review.reviewFailedRequest({ page, shot, gql, requestId: failedId, privateValues: [key, mockKey, token] });
       const channelLink = execution.getByRole('link', { name: 'Studio test' }).first();
       await expect(channelLink).toHaveAttribute('href', /channels.*channel=/);
       await channelLink.click();
@@ -2251,7 +2295,7 @@ try {
       await page.keyboard.press('Escape');
       await expect(routing).toBeHidden();
       console.log('PASS model routing preview and draft across four widths');
-      await review.reviewManagement({ page, visit, shot, testKey });
+      await review.reviewManagement({ page, visit, shot, testKey, output, language: 'en' });
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
@@ -2298,6 +2342,8 @@ try {
     if (process.argv.includes('--extended')) {
       await selectChinese();
       prefix = 'zh-';
+      const { reviewManagement, reviewLocalizedRequests } = await import('./acceptance/request-review.mjs');
+      await reviewManagement({ page, visit, shot, testKey, output, language: 'zh' });
       await visit('/plugins?tab=market');
       const search = page.getByPlaceholder('搜索插件');
       await search.fill('故障切换');
@@ -2320,7 +2366,6 @@ try {
           try {
             await check(route, width);
             if (route === '/project/requests' && [1280, 390].includes(width)) {
-              const { reviewLocalizedRequests } = await import('./acceptance/request-review.mjs');
               await reviewLocalizedRequests(page, width, shot);
             }
           } catch (e) {
@@ -2346,7 +2391,7 @@ try {
     .slice(0, 700);
   const safePath = page && !page.isClosed() ? new URL(page.url()).pathname : '[no active page]';
   const point = String(e?.stack ?? '').match(/browser-smoke[.]mjs:(\d+):(\d+)/);
-  const step = String(e?.stack ?? '').match(/acceptance\/(localized-controls|channel-list|showcase|request-review|standalone-tools|editor-roundtrip)[.]mjs:(\d+):(\d+)/);
+  const step = String(e?.stack ?? '').match(/acceptance\/(localized-controls|channel-list|channel-import|showcase|request-review|standalone-tools|active-channel-settings|editor-roundtrip)[.]mjs:(\d+):(\d+)/);
   if (step) console.error('ERROR: ' + step[1] + '.mjs:' + step[2] + ':' + step[3]);
   if (point) console.error('ERROR: browser-smoke.mjs:' + point[1] + ':' + point[2]);
   console.error((e?.name || 'Error') + ': at ' + safePath + ': ' + safeMessage);

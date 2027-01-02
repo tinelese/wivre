@@ -12,10 +12,7 @@ import (
 func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 	url := s.lanBaseURL()
 	state := s.sharingState(url)
-	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, locales.LanTitle()).Grow(1).MinWidth(0).FontSize(13).FontWeight(600)
-		state.badge(c, p)
-	})
+	state.heading(c, p, false)
 	s.sharingDetails(c, p, state, url)
 	ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
 		if runtime.GOOS == "windows" {

@@ -27,7 +27,7 @@ async function loadFile(id: string, projectId: string, audio: boolean, signal: A
   return { url: URL.createObjectURL(blob), filename };
 }
 
-// Mounted only after the response disclosure opens. Audio playback and download
+// Mounted only when the response panel is visible. Audio playback and download
 // share one object URL. A video is fetched only on an explicit download.
 export function RequestDetailMedia({ request, projectId }: { request: Request; projectId?: string | null }) {
   const { t } = useTranslation();

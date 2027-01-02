@@ -191,10 +191,10 @@ func lifecycleRestart(mode, exe string) error {
 		if err := lifecycleRecord("restored", exe); err != nil {
 			return err
 		}
-		// A restored desktop also opens a settings window. Acknowledge
-		// directly here to keep this test independent of an interactive UI.
-		if err := signalDesktopReady(os.Args[3]); err != nil {
-			return err
+		s := &shell{}
+		s.desktopUpdateStarted()
+		if !s.updateCheck.restored || s.win != nil || s.updateDialog != nil {
+			return errors.New("rollback opened a tray or modal before the workspace was ready")
 		}
 	default:
 		return errors.New("unexpected restart mode")

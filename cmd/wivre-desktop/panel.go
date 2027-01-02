@@ -75,16 +75,18 @@ func loadErrText(err string) string {
 // snapshot, selectedID, loadErr, hasSnapshot, copied, and copySeq are
 // touched on the main thread only.
 type shell struct {
-	origin     string
-	basePath   string
-	session    desktopSession
-	sessionMu  sync.Mutex
-	secretPath string
-	win        *mygo.Window
-	launcher   *mygo.Window
-	workspace  *workspaceWindow
-	tray       *mygo.Tray
-	quitting   bool
+	origin        string
+	basePath      string
+	session       desktopSession
+	sessionMu     sync.Mutex
+	secretPath    string
+	win           *mygo.Window
+	launcher      *mygo.Window
+	workspace     *workspaceWindow
+	importPayload string
+	importTimer   *time.Timer
+	tray          *mygo.Tray
+	quitting      bool
 
 	snapshot       panelSnapshot
 	selectedID     string
@@ -115,6 +117,8 @@ type shell struct {
 	firewallStatus string
 	form           settingsForm
 	updateCheck    desktopUpdate
+	updateDialog   *mygo.Window
+	checkFeed      desktopFeedCheck
 	offline        bool
 	interactive    bool
 	openingBrowser bool
@@ -198,7 +202,7 @@ func panelAnchor(anchor, panel, work mygo.Rectangle) (x, y int, center bool) {
 }
 
 func (s *shell) show() {
-	if s.focusSharingDialog() {
+	if s.focusWorkspaceModal() {
 		return
 	}
 	useAccessoryPolicy()
@@ -414,6 +418,7 @@ func (s *shell) applyOpen(path, errMsg string) {
 	}
 	if errMsg != "" {
 		s.loadErr = errMsg
+		s.cancelChannelImport()
 		if s.launcher != nil {
 			s.show()
 			s.finishLaunch()
@@ -423,6 +428,7 @@ func (s *shell) applyOpen(path, errMsg string) {
 	if s.workspace != nil && !s.workspace.IsDestroyed() {
 		if err := s.workspace.Page().LoadURL(s.origin + path); err != nil {
 			s.loadErr = panelOpenError
+			s.cancelChannelImport()
 			s.show()
 			return
 		}
@@ -450,6 +456,9 @@ func (s *shell) savePrefs() {
 }
 
 func (s *shell) openAdmin() {
+	if s.focusWorkspaceModal() {
+		return
+	}
 	s.openNextFor(func(session desktopSession) string { return session.ProjectID }, adminNextPath)
 }
 

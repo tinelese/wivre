@@ -2,10 +2,13 @@ import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Activity, ArrowUpRight, CircleAlert, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Copy, FlaskConical, FolderKanban, KeyRound, Network, ShieldCheck, UserPlus, Users, Waypoints } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ManagementActions } from '@/components/layout/management-toolbar';
+import { PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { VolcanicFlow } from '@/components/volcanic-flow';
 import { useChannelTypes } from '@/features/channels/data/channels';
 import { useMyProjects } from '@/features/projects/data/projects';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { useProjectStore, useSelectedProjectId } from '@/stores/projectStore';
@@ -241,23 +244,31 @@ function TeamWorkspace({ stats }: { stats: DashboardStats }) {
 export function WorkspaceHome({ team, stats }: { team: boolean; stats: DashboardStats }) {
   const { t } = useTranslation();
   const { isOwner } = useRoutePermissions();
+  const mobile = useIsMobile();
+  const introduction = t(team ? 'home.teamIntro' : stats.totalRequests === 0 ? 'home.start' : 'home.personalIntro');
   return (
     <section className='wivre-home' data-active={stats.totalRequests > 0} data-testid={team ? 'team-overview' : 'personal-overview'}>
-      <div className='wivre-home-title'>
-        <div>
-          <h1>{t(team ? 'home.team' : 'home.personal')}</h1>
-          <p>{t(team ? 'home.teamIntro' : stats.totalRequests === 0 ? 'home.start' : 'home.personalIntro')}</p>
-        </div>
-        {isOwner && <DeviceLANLink />}
-        {team && isOwner ? (
-          <Button asChild>
-            <Link to='/users' hash='new-member' data-testid='home-member'>
-              <UserPlus aria-hidden='true' />{t('workspaceMode.newMember')}
-            </Link>
-          </Button>
-        ) : (team || stats.totalRequests > 0) && <ConnectClient primary />}
+      <PageHeader
+        alignActions='start'
+        className='wivre-home-title'
+        title={t(team ? 'home.team' : 'home.personal')}
+        description={mobile && stats.totalRequests > 0 ? undefined : introduction}
+        actions={
+          <ManagementActions testId='home-actions'>
+            {isOwner && <DeviceLANLink />}
+            {team && isOwner ? (
+              <Button asChild>
+                <Link to='/users' hash='new-member' data-testid='home-member'>
+                  <UserPlus aria-hidden='true' />{t('workspaceMode.newMember')}
+                </Link>
+              </Button>
+            ) : (team || stats.totalRequests > 0) && <ConnectClient primary />}
+          </ManagementActions>
+        }
+      />
+      <div className='wivre-home-content'>
+        {team ? <TeamWorkspace stats={stats} /> : <PersonalWorkspace stats={stats} />}
       </div>
-      {team ? <TeamWorkspace stats={stats} /> : <PersonalWorkspace stats={stats} />}
     </section>
   );
 }

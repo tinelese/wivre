@@ -74,6 +74,30 @@ func (state lanState) colors(p panelPalette) (bg, fg, border ui.Color) {
 	}
 }
 
+func (state lanState) accessibleName() string {
+	return locales.LanTitle() + " · " + state.label()
+}
+
+func (state lanState) normal() bool {
+	return state == lanOn || state == lanOff
+}
+
+func (state lanState) heading(c *ui.Context, p panelPalette, dialog bool) {
+	bg, fg, edge := state.colors(p)
+	ui.Row(c).Shrink(0).Gap(9).Height(30).AlignItems(ui.Center).Children(func() {
+		ui.Row(c).Shrink(0).Size(28, 28).Center().Radius(8).Background(bg).InsetShadow(0, 0, 0, 1, edge).Children(func() {
+			ui.Icon(c, connectedIcon).Size(17, 17).TextColor(fg)
+		})
+		title := ui.Text(c, locales.LanTitle()).FontWeight(600).FontSize(13).Grow(1).MinWidth(0).Label(state.accessibleName())
+		if dialog {
+			title.FontSize(17).DragWindow()
+		}
+		if !state.normal() {
+			state.badge(c, p)
+		}
+	})
+}
+
 func (state lanState) badge(c *ui.Context, p panelPalette) {
 	bg, fg, edge := state.colors(p)
 	ui.Row(c).Shrink(0).Height(24).PaddingX(9).Gap(5).Radius(999).AlignItems(ui.Center).

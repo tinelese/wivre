@@ -371,7 +371,7 @@ export default function RequestsManagement() {
 
   return (
     <RequestsProvider>
-      <PageHeader className='request-log-heading' title={t('requests.title')} description={t('requests.description')} />
+      <PageHeader className='request-log-heading' title={t('requests.title')} description={t('requests.layout.guidance')} />
 
       <Main fixed className='wivre-requests py-2 [--page-body-min-height:29rem]'>
         <RequestsContent key={JSON.stringify([account, project])} />

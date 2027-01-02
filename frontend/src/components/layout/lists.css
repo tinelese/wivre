@@ -4,7 +4,22 @@
 .wivre-quick-row,.wivre-search-tools,.wivre-status-choices,.wivre-channel-actions {display:flex;align-items:center;gap:.5rem;min-width:0}
 .wivre-quick-row {gap:1rem;justify-content:space-between;flex-wrap:wrap}
 .wivre-channel-actions {flex-wrap:wrap;align-items:stretch;max-width:100%}
-.wivre-channel-actions > button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wivre-channel-actions > :is(button,a) {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wivre-gateway-link {min-width:0;max-width:100%}
+.wivre-gateway-link a {
+  display:inline-flex;align-items:center;gap:.32rem;min-height:2.25rem;max-width:100%;padding-inline:.4rem;
+  font-size:.84rem;font-weight:550;color:var(--accent-foreground);border-radius:.6rem;overflow-wrap:anywhere;
+}
+.wivre-gateway-link a:is(:hover,:focus-visible) {background:var(--accent)}
+.wivre-gateway-link svg {width:.95rem;height:.95rem;flex:none}
+@media (pointer:coarse),(max-width:767px) {
+  .wivre-gateway-link a {min-height:48px}
+}
+@media (min-width:768px) {
+  .responsive-page-header .wivre-channel-actions {flex-wrap:nowrap;justify-content:flex-end}
+  .responsive-page-header .wivre-channel-actions > :is(button,a) {flex:0 1 auto}
+  .responsive-page-header .wivre-channel-actions > :is(button,a) > span {min-width:0}
+}
 .wivre-page-tools .wivre-channel-actions > button {padding-block:.25rem}
 .wivre-status-choices,.wivre-key-types {flex-wrap:wrap;gap:.45rem}
 .wivre-key-types {display:flex;width:auto;min-width:0;overflow:visible;padding:0;background:none}
@@ -94,7 +109,6 @@
   .wivre-channel-identity {gap:.45rem}
 }
 @media (min-width:768px) and (max-width:1199px) {
-  .wivre-shell .responsive-page-header:has(.wivre-channel-actions) > div {flex-flow:row wrap;align-items:center}
   .wivre-channel-actions {gap:.45rem}
   .wivre-channel-actions button {padding-inline:.65rem}
 }
@@ -134,7 +148,7 @@
 .wivre-management-bar .wivre-list-filters > div > * {max-width:100%}
 .wivre-management-bar .wivre-list-filters button > div {min-width:0;flex-wrap:wrap}
 .wivre-management-bar .wivre-list-filters [data-slot=badge] {max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.wivre-management-controls :is(button,input[type=search],.wivre-key-types > label,.wivre-model-groups > label) {
+.wivre-management-controls :is(button,a,input[type=search],.wivre-key-types > label,.wivre-model-groups > label) {
   height:auto;min-height:var(--list-control-size);min-width:var(--list-control-size);
   border-radius:.78rem;font-size:.875rem;line-height:1.35;
 }
@@ -163,7 +177,7 @@
   .wivre-management-bar .wivre-key-types > label:active {opacity:.74}
 }
 @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
-  :root:not(.wivre-still) .wivre-management-controls :is(button,input[type=search],.wivre-key-types > label) {
+  :root:not(.wivre-still) .wivre-management-controls :is(button,a,input[type=search],.wivre-key-types > label) {
     transition-property:color,background-color,border-color,box-shadow,filter,opacity,scale;
     transition-duration:150ms;transition-timing-function:var(--wivre-motion);
   }
@@ -176,7 +190,7 @@
   :root:not(.wivre-still) .wivre-management-bar :is(.wivre-status-choices button,.wivre-key-types > label):active {scale:.98}
 }
 @media (prefers-reduced-motion:reduce) {
-  .wivre-management-controls :is(button,input[type=search],.wivre-key-types > label) {transition:none}
+  .wivre-management-controls :is(button,a,input[type=search],.wivre-key-types > label) {transition:none}
 }
 
 .wivre-request-state {display:inline-flex;align-items:center;gap:.42rem;font-size:.84rem;color:var(--muted-foreground)}
@@ -545,19 +559,39 @@
 .channel-model-count svg {flex:none}
 .channel-model-number,.wivre-channel-cards[data-dense=true] .channel-model-label {display:none}
 .wivre-channel-cards[data-dense=true] .channel-model-number {display:inline}
-.channel-controls,.channel-controls > div {display:flex;align-items:center;justify-content:flex-end;gap:.25rem}
-.wivre-shell .wivre-channel-cards .channel-controls button {
-  /* Keep the widths allocated by channelListLayout even in dense desktop rows. */
-  width:var(--channel-hit);height:auto;padding:0;
-  min-width:var(--channel-hit);min-height:var(--list-control-size);border-radius:.72rem;
+/* Keep the row light while retaining the entire touch target for each command.
+   Longer translations can wrap between commands without hiding any labels. */
+.channel-controls {
+  display:flex;align-items:stretch;justify-content:space-evenly;flex-wrap:wrap;
+  gap:.12rem;min-width:0;
 }
-.channel-controls > button {color:var(--muted-foreground)}
-.channel-controls > button:hover,.channel-model-count:hover,.channel-inline button:hover,.channel-inline-editor button:hover {
+.wivre-shell .wivre-channel-cards .channel-controls > button {
+  position:relative;flex:1 0 auto;gap:.12rem;min-width:1.6rem;max-width:100%;
+  min-height:var(--list-control-size);padding:.2rem .22rem;border-radius:.5rem;
+  font-size:.82rem;font-weight:530;line-height:1.35;color:var(--muted-foreground);
+  background:transparent;overflow-wrap:anywhere;
+}
+.channel-controls > button > span {min-width:0}
+.channel-controls > button > svg {flex:none}
+.wivre-shell .wivre-channel-cards .channel-controls > button:only-child {padding-inline:0}
+.wivre-shell .wivre-channel-cards .channel-controls > [data-testid=channel-row-edit] {color:var(--accent-foreground);font-weight:600}
+.wivre-shell .wivre-channel-cards .channel-controls > button:is(:enabled:hover,:focus-visible,[aria-expanded=true]),
+.channel-model-count:hover,.channel-inline button:hover,.channel-inline-editor button:hover {
   background:var(--accent);color:var(--accent-foreground)
 }
-.channel-line .channel-controls > button span,.channel-line .wivre-test-channel span {
-  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+.channel-controls button:focus-visible {outline-offset:-2px}
+.channel-controls [aria-expanded=true] svg {transform:rotate(180deg)}
+.channel-controls .wivre-test-channel:disabled {cursor:wait;opacity:.76}
+.channel-controls .wivre-test-channel[aria-busy=true]::after {
+  content:'';position:absolute;inset:auto 20% .35rem;height:2px;
+  border-radius:1px;background:currentColor;
 }
+.wivre-shell .wivre-channel-cards[data-dense=true] .channel-controls > button {padding-inline:.1rem;font-size:.79rem}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.wivre-still) .channel-controls svg {transition:transform 160ms var(--wivre-motion)}
+  :root:not(.wivre-still) .channel-controls .wivre-test-channel[aria-busy=true]::after {animation:channel-testing .85s ease-in-out infinite alternate}
+}
+@keyframes channel-testing {from {transform:scaleX(.3);opacity:.45} to {transform:scaleX(1);opacity:1}}
 .channel-options {
   display:flex;align-items:center;flex-wrap:wrap;gap:.12rem 1.25rem;
   margin-block:.2rem .1rem;min-width:0;max-width:100%;
@@ -627,19 +661,15 @@
   grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.45rem
 }
 .wivre-channel-cards[data-compact=true] .channel-options [data-column=remark] dd {width:100%}
-.wivre-channel-cards[data-compact=true] .channel-controls {justify-content:space-between;flex-wrap:wrap;gap:.18rem}
-.wivre-channel-cards[data-compact=true] .channel-controls > button,
-.wivre-channel-cards[data-compact=true] .channel-controls .wivre-test-channel {width:auto;padding-inline:.4rem;font-size:.8rem}
+.wivre-channel-cards[data-compact=true] .channel-controls {
+  border-top:1px solid var(--border);margin-top:.35rem;padding-top:.15rem;
+}
 @container channel-rows (max-width:23rem) {
   .wivre-shell .wivre-channel-cards article,.channel-list-header {padding-inline:.5rem}
   .channel-main {gap:.24rem}
-  .wivre-channel-cards .wivre-test-channel span {display:none}
   .wivre-channel-cards .channel-protocols {gap:.24rem}
   .wivre-channel-cards .channel-tool-trigger {padding-inline:.26rem;gap:.34rem}
   .wivre-channel-cards .channel-tool-trigger > .channel-tool-icon {width:1.46rem;height:1.46rem}
-  .wivre-channel-cards[data-compact=true] .channel-controls > button span {
-    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
-  }
 }
 @container channel-rows (max-width:17rem) {
   .wivre-channel-cards[data-compact=true] .channel-options {grid-template-columns:minmax(0,1fr)}
@@ -647,6 +677,7 @@
 }
 @media (pointer:coarse), (max-width:767px) {
   .wivre-channel-cards,.wivre-channel-cards[data-dense=true] {--channel-hit:48px;--channel-edit-hit:48px}
+  .wivre-shell .wivre-channel-cards .channel-controls > button {min-width:48px;padding-inline:.13rem}
   .wivre-channel-cards .channel-line :is([data-column=name] .channel-select-all,.channel-main > div:has([role=checkbox])) {width:48px}
   .channel-list-header button,.channel-model-count,.wivre-channel-cards [data-column=endpointProtocols] button {min-width:48px}
   .channel-inline-editor :is(input,textarea) {font-size:1rem}

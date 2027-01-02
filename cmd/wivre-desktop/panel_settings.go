@@ -120,7 +120,7 @@ func (s *shell) formConfig() dbConfig {
 // testDatabase pings the form's database. save also writes config.yml
 // and relaunches once the ping succeeds; a failed ping saves nothing.
 func (s *shell) testDatabase(save bool) {
-	if s.form.busy {
+	if s.form.busy || s.updateCheck.installing {
 		return
 	}
 	port, err := parseListenPort(s.form.port)
@@ -156,6 +156,9 @@ func (s *shell) finishDatabaseTest(seq uint64, save bool, checked desktopSetting
 		return false
 	}
 	s.form.busy = false
+	if d := s.updateDialog; d != nil && !d.IsDestroyed() {
+		d.Invalidate()
+	}
 	if err != nil {
 		s.form.status, s.form.tone = err.Error(), toneDanger
 		return false

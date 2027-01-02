@@ -21,13 +21,14 @@ export function CurlPreviewDialog({ open, onOpenChange, curlCommand, title }: Cu
   const { copyBody } = useRequestBodyActions();
   const [expanded, setExpanded] = useState(false);
   const nonStream = useMemo(() => open && curlCommand ? nonStreamingCurl(curlCommand) : null, [open, curlCommand]);
+  const defaultTitle = curlCommand?.startsWith('npx wscat -c ') ? 'WebSocket · wscat' : t('requests.dialogs.curlPreview.title');
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className='wivre-peek-curl'
         data-native-titlebar={(window as Window & { __WIVRE_VIEW__?: boolean }).__WIVRE_VIEW__ || undefined}>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2 text-start leading-snug'>
-            <Terminal className='size-5 shrink-0' aria-hidden />{title || t('requests.dialogs.curlPreview.title')}
+            <Terminal className='size-5 shrink-0' aria-hidden />{title || defaultTitle}
           </DialogTitle>
           <DialogDescription className='text-start'>
             {t(curlCommand === null ? 'requests.dialogs.curlPreview.discardedMedia' : 'requests.dialogs.curlPreview.credentials')}

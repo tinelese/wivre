@@ -48,7 +48,7 @@ func TestDesktopBrowserAcceptance(t *testing.T) {
 	}
 	conf.SetConfigFile(path)
 	secretPath := ownerSecretPath(dir)
-	started, stop, err := startServer("zh", secretPath)
+	started, stop, err := startServer("zh", secretPath, false)
 	defer stop.stop()
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestDesktopBrowserAcceptance(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
-	if _, err := openDesktopSession(ctx, started.baseURL, secretPath, nil, started.account.ensure); err != nil {
+	if _, err := openDesktopSession(ctx, started.baseURL, secretPath, nil, started.account.ensure, false); err != nil {
 		t.Fatal("failed to start the temporary desktop account")
 	}
 	started.systemHandlers.EnableDesktopBrowser()

@@ -3,6 +3,7 @@ package biz
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,9 +17,11 @@ type newAPIProbeLog struct {
 	Model     string `json:"model_name"`
 	Type      int    `json:"type"`
 	Quota     *int64 `json:"quota"`
+	Input     *int64 `json:"prompt_tokens"`
+	Output    *int64 `json:"completion_tokens"`
 }
 
-func (p billingProbe) newAPILogs(ctx context.Context) []newAPIProbeLog {
+func (p *billingProbe) newAPILogs(ctx context.Context) []newAPIProbeLog {
 	var response struct {
 		Success bool             `json:"success"`
 		Data    []newAPIProbeLog `json:"data"`
@@ -29,7 +32,10 @@ func (p billingProbe) newAPILogs(ctx context.Context) []newAPIProbeLog {
 	return response.Data
 }
 
-func (p billingProbe) matchNewAPI(ctx context.Context, before []newAPIProbeLog, ids []string) (*ChannelProbeBillingResult, string) {
+func (p *billingProbe) matchNewAPI(ctx context.Context, before []newAPIProbeLog, ids []string, usage *ChannelProbeUsage) (*ChannelProbeBillingResult, string) {
+	if len(ids) == 0 {
+		return p.matchNewAPIWindow(ctx, before, usage)
+	}
 	if len(ids) != 1 || len(ids[0]) == 0 || len(ids[0]) > 64 || strings.ContainsAny(ids[0], " \t\r\n,") {
 		return nil, billingAmbiguous
 	}
@@ -68,7 +74,64 @@ func (p billingProbe) matchNewAPI(ctx context.Context, before []newAPIProbeLog, 
 	return nil, billingPending
 }
 
-func (p billingProbe) newAPIAmount(ctx context.Context, quota int64) *ChannelProbeBillingResult {
+func sameLogCharge(a, b newAPIProbeLog) bool {
+	equal := func(x, y *int64) bool {
+		return x == nil && y == nil || x != nil && y != nil && *x == *y
+	}
+	return a.RequestID == b.RequestID && a.Model == b.Model && a.Type == b.Type &&
+		equal(a.Quota, b.Quota) && equal(a.Input, b.Input) && equal(a.Output, b.Output)
+}
+
+// Without a receipt ID, only accept an observable one-entry difference.
+// A truncated page, refund, changed row or simultaneous charge makes the
+// difference ambiguous. Never attribute an unqualified wallet balance change.
+func (p *billingProbe) matchNewAPIWindow(ctx context.Context, before []newAPIProbeLog, usage *ChannelProbeUsage) (*ChannelProbeBillingResult, string) {
+	if usage == nil {
+		return nil, billingAmbiguous
+	}
+	for _, delay := range []time.Duration{0, 350 * time.Millisecond, time.Second} {
+		if !waitForBilling(ctx, delay) {
+			return nil, "stopped"
+		}
+		after := p.newAPILogs(ctx)
+		if after == nil {
+			return nil, billingUnavailable
+		}
+		if slices.EqualFunc(after, before, sameLogCharge) {
+			continue
+		}
+		if len(after) != len(before)+1 || !slices.EqualFunc(after[1:], before, sameLogCharge) {
+			return nil, billingAmbiguous
+		}
+		added := after[0]
+		if added.Type != 2 || added.Model != p.model || added.Quota == nil || *added.Quota < 0 ||
+			added.Input == nil || *added.Input != usage.totalTokens()-usage.OutputTokens ||
+			added.Output == nil || *added.Output != usage.OutputTokens {
+			return nil, billingAmbiguous
+		}
+		for _, prior := range before {
+			if added.RequestID != "" && prior.RequestID == added.RequestID {
+				return nil, billingAmbiguous
+			}
+		}
+		if !waitForBilling(ctx, 350*time.Millisecond) {
+			return nil, "stopped"
+		}
+		confirmed := p.newAPILogs(ctx)
+		if confirmed == nil {
+			return nil, billingUnavailable
+		}
+		if !slices.EqualFunc(confirmed, after, sameLogCharge) {
+			return nil, billingAmbiguous
+		}
+		amount := p.newAPIAmount(ctx, *added.Quota)
+		amount.Source = "newapi_window"
+		return amount, ""
+	}
+	return nil, billingPending
+}
+
+func (p *billingProbe) newAPIAmount(ctx context.Context, quota int64) *ChannelProbeBillingResult {
 	points := decimal.NewFromInt(quota)
 	result := &ChannelProbeBillingResult{
 		Provider: "newapi", Source: "newapi_log", Amount: points.String(), Unit: "quota",
@@ -79,9 +142,12 @@ func (p billingProbe) newAPIAmount(ctx context.Context, quota int64) *ChannelPro
 		Success bool `json:"success"`
 		Data    struct {
 			QuotaPerUnit json.RawMessage `json:"quota_per_unit"`
+			Currency     string          `json:"currency"`
+			Unit         string          `json:"unit"`
 		} `json:"data"`
 	}
-	if !p.read(ctx, "/api/status", &status) || !status.Success {
+	if !p.read(ctx, "/api/status", &status) || !status.Success ||
+		status.Data.Currency != "" && status.Data.Currency != "USD" || status.Data.Unit != "" && status.Data.Unit != "USD" {
 		return result
 	}
 	rate, ok := billingProbeDecimal(status.Data.QuotaPerUnit)

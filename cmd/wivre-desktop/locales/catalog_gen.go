@@ -806,6 +806,226 @@ func (msgs Messages) CheckForUpdates() string {
 	return Catalog.Format(msgs.locale, "check_for_updates", nil)
 }
 
+// UpdateStable says "Stable"
+// in the language the app shows.
+func UpdateStable() string { return In(i18n.Locale()).UpdateStable() }
+
+// UpdateStable says "Stable"
+// in the language of msgs.
+func (msgs Messages) UpdateStable() string {
+	return Catalog.Format(msgs.locale, "update_stable", nil)
+}
+
+// UpdateBeta says "Stable + Beta"
+// in the language the app shows.
+func UpdateBeta() string { return In(i18n.Locale()).UpdateBeta() }
+
+// UpdateBeta says "Stable + Beta"
+// in the language of msgs.
+func (msgs Messages) UpdateBeta() string {
+	return Catalog.Format(msgs.locale, "update_beta", nil)
+}
+
+// UpdateClose says "Close"
+// in the language the app shows.
+func UpdateClose() string { return In(i18n.Locale()).UpdateClose() }
+
+// UpdateClose says "Close"
+// in the language of msgs.
+func (msgs Messages) UpdateClose() string {
+	return Catalog.Format(msgs.locale, "update_close", nil)
+}
+
+// UpdateLater says "Later"
+// in the language the app shows.
+func UpdateLater() string { return In(i18n.Locale()).UpdateLater() }
+
+// UpdateLater says "Later"
+// in the language of msgs.
+func (msgs Messages) UpdateLater() string {
+	return Catalog.Format(msgs.locale, "update_later", nil)
+}
+
+// UpdateDiscard says "Discard"
+// in the language the app shows.
+func UpdateDiscard() string { return In(i18n.Locale()).UpdateDiscard() }
+
+// UpdateDiscard says "Discard"
+// in the language of msgs.
+func (msgs Messages) UpdateDiscard() string {
+	return Catalog.Format(msgs.locale, "update_discard", nil)
+}
+
+// UpdateBackground says "Continue in background"
+// in the language the app shows.
+func UpdateBackground() string { return In(i18n.Locale()).UpdateBackground() }
+
+// UpdateBackground says "Continue in background"
+// in the language of msgs.
+func (msgs Messages) UpdateBackground() string {
+	return Catalog.Format(msgs.locale, "update_background", nil)
+}
+
+// UpdateVerifying says "Verifying package…"
+// in the language the app shows.
+func UpdateVerifying() string { return In(i18n.Locale()).UpdateVerifying() }
+
+// UpdateVerifying says "Verifying package…"
+// in the language of msgs.
+func (msgs Messages) UpdateVerifying() string {
+	return Catalog.Format(msgs.locale, "update_verifying", nil)
+}
+
+// UpdateCheckFailed says "Could not check for updates"
+// in the language the app shows.
+func UpdateCheckFailed() string { return In(i18n.Locale()).UpdateCheckFailed() }
+
+// UpdateCheckFailed says "Could not check for updates"
+// in the language of msgs.
+func (msgs Messages) UpdateCheckFailed() string {
+	return Catalog.Format(msgs.locale, "update_check_failed", nil)
+}
+
+// UpdateDownloadFailed says "Could not download the update"
+// in the language the app shows.
+func UpdateDownloadFailed() string { return In(i18n.Locale()).UpdateDownloadFailed() }
+
+// UpdateDownloadFailed says "Could not download the update"
+// in the language of msgs.
+func (msgs Messages) UpdateDownloadFailed() string {
+	return Catalog.Format(msgs.locale, "update_download_failed", nil)
+}
+
+// UpdateInstallFailed says "Could not prepare the installation"
+// in the language the app shows.
+func UpdateInstallFailed() string { return In(i18n.Locale()).UpdateInstallFailed() }
+
+// UpdateInstallFailed says "Could not prepare the installation"
+// in the language of msgs.
+func (msgs Messages) UpdateInstallFailed() string {
+	return Catalog.Format(msgs.locale, "update_install_failed", nil)
+}
+
+// UpdateRestored says "The update could not start. Wivre restored the previous version."
+// in the language the app shows.
+func UpdateRestored() string { return In(i18n.Locale()).UpdateRestored() }
+
+// UpdateRestored says "The update could not start. Wivre restored the previous version."
+// in the language of msgs.
+func (msgs Messages) UpdateRestored() string {
+	return Catalog.Format(msgs.locale, "update_restored", nil)
+}
+
+// UpdateNetwork says "Could not reach GitHub. Check your connection and proxy settings, then retry."
+// in the language the app shows.
+func UpdateNetwork() string { return In(i18n.Locale()).UpdateNetwork() }
+
+// UpdateNetwork says "Could not reach GitHub. Check your connection and proxy settings, then retry."
+// in the language of msgs.
+func (msgs Messages) UpdateNetwork() string {
+	return Catalog.Format(msgs.locale, "update_network", nil)
+}
+
+// UpdateTimeout says "The request timed out. Check your connection and retry."
+// in the language the app shows.
+func UpdateTimeout() string { return In(i18n.Locale()).UpdateTimeout() }
+
+// UpdateTimeout says "The request timed out. Check your connection and retry."
+// in the language of msgs.
+func (msgs Messages) UpdateTimeout() string {
+	return Catalog.Format(msgs.locale, "update_timeout", nil)
+}
+
+// UpdateHttp says "The release server returned an unexpected response. Wait a moment and retry."
+// in the language the app shows.
+func UpdateHttp() string { return In(i18n.Locale()).UpdateHttp() }
+
+// UpdateHttp says "The release server returned an unexpected response. Wait a moment and retry."
+// in the language of msgs.
+func (msgs Messages) UpdateHttp() string {
+	return Catalog.Format(msgs.locale, "update_http", nil)
+}
+
+// UpdateSize says "The received size differs from the published size. Check your connection and retry the download."
+// in the language the app shows.
+func UpdateSize() string { return In(i18n.Locale()).UpdateSize() }
+
+// UpdateSize says "The received size differs from the published size. Check your connection and retry the download."
+// in the language of msgs.
+func (msgs Messages) UpdateSize() string {
+	return Catalog.Format(msgs.locale, "update_size", nil)
+}
+
+// UpdateIntegrity says "The checksum did not match. The file was rejected. Retry the download."
+// in the language the app shows.
+func UpdateIntegrity() string { return In(i18n.Locale()).UpdateIntegrity() }
+
+// UpdateIntegrity says "The checksum did not match. The file was rejected. Retry the download."
+// in the language of msgs.
+func (msgs Messages) UpdateIntegrity() string {
+	return Catalog.Format(msgs.locale, "update_integrity", nil)
+}
+
+// UpdateStorage says "Check free space and write permission in the application folder, then retry."
+// in the language the app shows.
+func UpdateStorage() string { return In(i18n.Locale()).UpdateStorage() }
+
+// UpdateStorage says "Check free space and write permission in the application folder, then retry."
+// in the language of msgs.
+func (msgs Messages) UpdateStorage() string {
+	return Catalog.Format(msgs.locale, "update_storage", nil)
+}
+
+// UpdatePackage says "The package is invalid for Windows x64. Retry or wait for a new release."
+// in the language the app shows.
+func UpdatePackage() string { return In(i18n.Locale()).UpdatePackage() }
+
+// UpdatePackage says "The package is invalid for Windows x64. Retry or wait for a new release."
+// in the language of msgs.
+func (msgs Messages) UpdatePackage() string {
+	return Catalog.Format(msgs.locale, "update_package", nil)
+}
+
+// UpdateUnavailable says "This release or one of its files is unavailable. Check for updates again later."
+// in the language the app shows.
+func UpdateUnavailable() string { return In(i18n.Locale()).UpdateUnavailable() }
+
+// UpdateUnavailable says "This release or one of its files is unavailable. Check for updates again later."
+// in the language of msgs.
+func (msgs Messages) UpdateUnavailable() string {
+	return Catalog.Format(msgs.locale, "update_unavailable", nil)
+}
+
+// UpdateTarget says "Run the installed or portable Wivre.exe from a local folder before updating."
+// in the language the app shows.
+func UpdateTarget() string { return In(i18n.Locale()).UpdateTarget() }
+
+// UpdateTarget says "Run the installed or portable Wivre.exe from a local folder before updating."
+// in the language of msgs.
+func (msgs Messages) UpdateTarget() string {
+	return Catalog.Format(msgs.locale, "update_target", nil)
+}
+
+// UpdateConfirm says "Package verified. Save your work before installing. Wivre will close active connections and restart."
+// in the language the app shows.
+func UpdateConfirm() string { return In(i18n.Locale()).UpdateConfirm() }
+
+// UpdateConfirm says "Package verified. Save your work before installing. Wivre will close active connections and restart."
+// in the language of msgs.
+func (msgs Messages) UpdateConfirm() string {
+	return Catalog.Format(msgs.locale, "update_confirm", nil)
+}
+
+// UpdateWait says "Wait for the current settings operation to finish before installing."
+// in the language the app shows.
+func UpdateWait() string { return In(i18n.Locale()).UpdateWait() }
+
+// UpdateWait says "Wait for the current settings operation to finish before installing."
+// in the language of msgs.
+func (msgs Messages) UpdateWait() string {
+	return Catalog.Format(msgs.locale, "update_wait", nil)
+}
+
 // UpdateReady says "Version {version} is ready"
 // in the language the app shows.
 func UpdateReady(version string) string { return In(i18n.Locale()).UpdateReady(version) }
@@ -1264,6 +1484,76 @@ func LanUrl() string { return In(i18n.Locale()).LanUrl() }
 // in the language of msgs.
 func (msgs Messages) LanUrl() string {
 	return Catalog.Format(msgs.locale, "lan_url", nil)
+}
+
+// ImportTitle says "Import encrypted channels"
+// in the language the app shows.
+func ImportTitle() string { return In(i18n.Locale()).ImportTitle() }
+
+// ImportTitle says "Import encrypted channels"
+// in the language of msgs.
+func (msgs Messages) ImportTitle() string {
+	return Catalog.Format(msgs.locale, "import_title", nil)
+}
+
+// ImportInvalid says "This link is invalid. Request a new encrypted link or import the JSON file."
+// in the language the app shows.
+func ImportInvalid() string { return In(i18n.Locale()).ImportInvalid() }
+
+// ImportInvalid says "This link is invalid. Request a new encrypted link or import the JSON file."
+// in the language of msgs.
+func (msgs Messages) ImportInvalid() string {
+	return Catalog.Format(msgs.locale, "import_invalid", nil)
+}
+
+// ImportLarge says "This link exceeds 24 KiB. Import the encrypted JSON file instead."
+// in the language the app shows.
+func ImportLarge() string { return In(i18n.Locale()).ImportLarge() }
+
+// ImportLarge says "This link exceeds 24 KiB. Import the encrypted JSON file instead."
+// in the language of msgs.
+func (msgs Messages) ImportLarge() string {
+	return Catalog.Format(msgs.locale, "import_large", nil)
+}
+
+// ImportSetup says "Start the local gateway and finish setting up your workspace, then open the link again."
+// in the language the app shows.
+func ImportSetup() string { return In(i18n.Locale()).ImportSetup() }
+
+// ImportSetup says "Start the local gateway and finish setting up your workspace, then open the link again."
+// in the language of msgs.
+func (msgs Messages) ImportSetup() string {
+	return Catalog.Format(msgs.locale, "import_setup", nil)
+}
+
+// ImportLocal says "Open your local workspace as the owner, then try the import again."
+// in the language the app shows.
+func ImportLocal() string { return In(i18n.Locale()).ImportLocal() }
+
+// ImportLocal says "Open your local workspace as the owner, then try the import again."
+// in the language of msgs.
+func (msgs Messages) ImportLocal() string {
+	return Catalog.Format(msgs.locale, "import_local", nil)
+}
+
+// ImportBusy says "Finish the current operation, then open the import link again."
+// in the language the app shows.
+func ImportBusy() string { return In(i18n.Locale()).ImportBusy() }
+
+// ImportBusy says "Finish the current operation, then open the import link again."
+// in the language of msgs.
+func (msgs Messages) ImportBusy() string {
+	return Catalog.Format(msgs.locale, "import_busy", nil)
+}
+
+// ImportUnavailable says "Wivre could not reach the local app securely. Import the encrypted JSON file manually."
+// in the language the app shows.
+func ImportUnavailable() string { return In(i18n.Locale()).ImportUnavailable() }
+
+// ImportUnavailable says "Wivre could not reach the local app securely. Import the encrypted JSON file manually."
+// in the language of msgs.
+func (msgs Messages) ImportUnavailable() string {
+	return Catalog.Format(msgs.locale, "import_unavailable", nil)
 }
 
 // LanTitle says "LAN access"

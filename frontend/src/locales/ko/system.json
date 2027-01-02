@@ -737,7 +737,7 @@
   "system.quota.external.title": "공급업체 확장",
   "system.quota.external.description": "쿼리는 한 번만 표시된 엔드포인트에 접속합니다. 계정 정보는 오직 게이트웨이가 처리합니다.",
   "system.quota.external.account": "계정 {{number}}",
-  "system.quota.external.query": "균형 확인",
+  "system.quota.external.query": "잔액 확인",
   "system.quota.external.failed": "아무런 정보도 확인할 수 없습니다. 계정과 공급업체의 엔드포인트를 확인한 후, 다시 시도해 주세요.",
   "system.quota.external.left": "남은 {{value}}",
   "system.quota.external.limit": "제한 {{value}}",

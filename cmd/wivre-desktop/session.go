@@ -84,7 +84,7 @@ type ensureAccount func(ctx context.Context, secret string, fresh bool) error
 // openDesktopSession initializes a new system, lets ensure fix up the
 // owner and project (a nil ensure skips it), then signs in and picks the
 // Wivre Desktop project.
-func openDesktopSession(ctx context.Context, baseURL, secretPath string, client *http.Client, ensure ensureAccount) (desktopSession, error) {
+func openDesktopSession(ctx context.Context, baseURL, secretPath string, client *http.Client, ensure ensureAccount, existingOnly bool) (desktopSession, error) {
 	if client == nil {
 		client = &http.Client{Timeout: 15 * time.Second}
 	}
@@ -95,6 +95,9 @@ func openDesktopSession(ctx context.Context, baseURL, secretPath string, client 
 		return desktopSession{}, err
 	}
 
+	if existingOnly && !status.IsInitialized {
+		return desktopSession{}, errImportSetup
+	}
 	secret, err := ownerSecret(secretPath, !status.IsInitialized)
 	if err != nil && status.IsInitialized {
 		return desktopSession{}, errInteractiveSignIn

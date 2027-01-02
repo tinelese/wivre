@@ -94,7 +94,13 @@ main.wivre-requests {
   border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
 }
 
-.request-log-actions [data-testid=request-columns],
+.request-log-actions [data-testid=request-columns] {
+  min-width: 0;
+  font-weight: 560;
+  gap: .42rem;
+}
+.request-log-actions [data-testid=request-columns] svg { color: var(--accent-foreground); }
+
 .request-log-actions [data-testid=auto-refresh-trigger] {
   width: var(--log-control);
   padding: 0;
@@ -245,20 +251,31 @@ main.wivre-requests {
 }
 
 .request-log-table {
-  width: 100%;
-  min-width: var(--log-table-min);
+  width: var(--log-table-width, 100%);
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
   font-size: .84rem;
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
+  --request-cell-gap: .46rem;
+  --request-row-gap: .57rem;
+}
+
+.request-log-table[data-density=compact] {
+  --request-cell-gap: .16rem;
+  --request-row-gap: .28rem;
+}
+
+.request-log-table[data-density=comfortable] {
+  --request-cell-gap: .95rem;
+  --request-row-gap: .9rem;
 }
 
 .request-log-table :is(th, td) {
   min-width: 0;
   overflow-wrap: anywhere;
-  padding: .5rem clamp(.4rem, .82cqi, .9rem);
+  padding: var(--request-cell-gap) clamp(.4rem, .82cqi, .9rem);
   text-align: start;
   vertical-align: middle;
 }
@@ -267,11 +284,11 @@ main.wivre-requests {
   padding-inline-start: clamp(.62rem, 1cqi, 1rem);
 }
 
-.request-log-table :is(th, td):is([data-field=tokens], [data-field=cost], [data-field=readCache], [data-field=writeCache], [data-field=tokensPerSecond], [data-field=duration]) {
+.request-log-table :is(th, td):is([data-field=tokens], [data-field=cost], [data-field=input], [data-field=output], [data-field=firstTokenLatency], [data-field=readCache], [data-field=writeCache], [data-field=tokensPerSecond], [data-field=duration]) {
   text-align: end;
 }
 
-.request-log-table :is(th, td):is([data-field=createdAt], [data-field=details]) {
+.request-log-table :is(th, td)[data-field=createdAt] {
   text-align: center;
 }
 
@@ -281,12 +298,65 @@ main.wivre-requests {
   z-index: 1;
   height: 2.72rem;
   padding-block: .1rem;
+  padding-inline-end: max(1rem, 1cqi);
   color: var(--muted-foreground);
   font-size: .8rem;
   font-weight: 580;
   line-height: 1.24;
   background: var(--log-surface);
   border-bottom: 1px solid var(--border);
+}
+
+.request-heading-label {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  cursor: grab;
+  user-select: none;
+  border-radius: .34rem;
+}
+
+.request-log-table th[data-drop=before] { box-shadow: inset 3px 0 var(--primary); }
+.request-log-table th[data-drop=after] { box-shadow: inset -3px 0 var(--primary); }
+.request-log-table th:has(.request-resize[data-active=true]) { z-index: 2; }
+
+.request-resize {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  width: .94rem;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.request-resize::before {
+  content: '';
+  width: 2px;
+  height: 40%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+}
+
+.request-resize:is(:hover, :focus-visible, [data-active=true])::before {
+  height: 76%;
+  background: var(--primary);
+}
+
+.request-resize[data-active=true]::after {
+  content: attr(aria-valuetext);
+  position: absolute;
+  inset-inline-end: .95rem;
+  white-space: nowrap;
+  padding: .32rem .46rem;
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--ring);
+  font-size: .78rem;
+  border-radius: .42rem;
+  pointer-events: none;
 }
 
 .request-log-table th button {
@@ -334,13 +404,13 @@ main.wivre-requests {
   display: none;
 }
 
-.request-log-table :is(button, [tabindex]):focus-visible,
+.request-log-table :is(a, button, [tabindex]):focus-visible,
 .request-log-applied button:focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-.request-log-preview,
+.request-log-identity,
 .request-log-time,
 .request-log-latency,
 .request-log-usage,
@@ -353,12 +423,51 @@ main.wivre-requests {
   gap: .18rem;
 }
 
-.request-log-preview {
-  min-height: 2.65rem;
-  width: 100%;
+.request-log-identity {
+  align-items: flex-start;
+  gap: 0;
+}
+
+.request-log-preview,
+.request-log-detail {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 1.45rem;
   text-align: start;
-  align-items: start;
-  border-radius: .45rem;
+  border-radius: .36rem;
+}
+
+.request-log-detail {
+  gap: .22rem;
+  color: var(--muted-foreground);
+  font-size: .77rem;
+  font-weight: 520;
+}
+
+.request-log-detail > span:first-child {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 48%, transparent);
+  text-underline-offset: .14rem;
+}
+
+.request-log-detail svg {
+  width: .83rem;
+  height: .83rem;
+  flex: none;
+  opacity: 0;
+}
+
+.request-log-detail-label { display: none; }
+
+.request-log-detail:is(:hover,:focus-visible) {
+  color: var(--accent-foreground);
+}
+
+.request-log-detail:is(:hover,:focus-visible) svg { opacity: 1; }
+
+.request-log-table[data-density=compact] :is(.request-log-preview,.request-log-detail) {
+  min-height: 1.29rem;
 }
 
 .request-log-state {
@@ -384,7 +493,6 @@ main.wivre-requests {
 .request-log-state[data-status=failed] { color: var(--wivre-error); }
 .request-log-state:is([data-status=processing], [data-status=pending]) { color: var(--wivre-alert); }
 
-.request-log-id,
 .request-log-time small,
 .request-log-table .request-log-latency small,
 .request-log-token-parts {
@@ -392,30 +500,15 @@ main.wivre-requests {
   line-height: 1.4;
 }
 
-.request-log-id,
 .request-log-time small,
 .request-log-token-parts {
   color: var(--muted-foreground);
 }
 
-.request-log-id {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  gap: .22rem;
-}
-
-.request-log-id svg,
 .request-log-token-parts svg {
   width: .83rem;
   height: .83rem;
   flex: none;
-}
-
-.request-log-preview:is(:hover,:focus-visible) .request-log-id {
-  color: var(--accent-foreground);
-  text-decoration: underline;
-  text-underline-offset: .18rem;
 }
 
 .request-log-model-name {
@@ -471,19 +564,6 @@ main.wivre-requests {
 
 .request-log-token-parts > span > span:not(.sr-only) {
   margin-inline-start: .12rem;
-}
-
-.request-log-table .request-log-detail {
-  min-height: 2.3rem;
-  min-width: 2.3rem;
-  color: var(--muted-foreground);
-  border-radius: .7rem;
-  padding: 0;
-}
-
-.request-log-table .request-log-detail:is(:hover, :focus-visible) {
-  background: var(--accent);
-  color: var(--accent-foreground);
 }
 
 .request-log-empty,
@@ -564,10 +644,11 @@ main.wivre-requests {
   .request-log-actions > :last-child { margin-inline-start: auto; }
   .request-log-actions button { padding-inline: .6rem; }
   .request-log-actions > [data-testid=request-filters] { min-width: 0; }
+  .request-log-actions [data-testid=request-columns] { padding-inline: .5rem; }
 }
 
 @container list-bar (max-width: 22rem) {
-  .request-log-filter-label { display: none; }
+  .request-log-filter-label, .request-log-actions [data-testid=request-columns] svg { display: none; }
   .request-log-actions > [data-testid=request-filters] { min-width: var(--log-control); }
   .request-log-actions .request-log-refresh > button:first-child:has(span:only-of-type) {
     width: var(--log-control);
@@ -584,65 +665,64 @@ main.wivre-requests {
   .request-log-page-count > span + span::before { content: none; }
 }
 
-/* Keep one DOM row per request. On narrower surfaces each value carries
-   its label, and optional columns flow behind the primary fields. */
+/* Stacked cells follow the same DOM order as the headers. Users can keep
+   the full table on narrow screens without changing their column settings. */
 @container request-log (max-width: 47rem) {
-  .request-log-results { scroll-padding-block-start: .4rem; }
+  .request-log-results:has(.request-log-adaptive) { scroll-padding-block-start: .4rem; }
 }
 
 @container request-results (max-width: 46rem) {
-  .request-log-table { display: block; min-width: 0; }
-  .request-log-table :is(thead,colgroup) { display: none; }
-  .request-log-table tbody { display: block; }
-  .request-log-table tbody tr {
+  .request-log-adaptive { display: block; width: 100%; }
+  .request-log-adaptive :is(thead,colgroup) { display: none; }
+  .request-log-adaptive tbody { display: block; }
+  .request-log-adaptive tbody tr {
     display: grid;
-    grid-template-columns: repeat(5,minmax(0,1fr)) minmax(3rem,1fr);
-    grid-auto-flow: row dense;
-    gap: .6rem .8rem;
-    padding: .8rem 1rem;
-    align-items: center;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: var(--request-row-gap) .8rem;
+    padding: var(--request-cell-gap) 1rem calc(var(--request-cell-gap) + .22rem);
+    align-items: start;
   }
-  .request-log-table tbody tr + tr { border-top: 1px solid var(--border); }
-  .request-log-table tbody tr[data-request-row] + tr td { border-top: 0; }
-  .request-log-table tbody tr td,
-  .request-log-table tbody tr td:first-child,
-  .request-log-table tbody tr td[data-field] {
+  .request-log-adaptive tbody tr + tr { border-top: 1px solid var(--border); }
+  .request-log-adaptive tbody tr[data-request-row] + tr td { border-top: 0; }
+  .request-log-adaptive tbody tr td,
+  .request-log-adaptive tbody tr td:first-child,
+  .request-log-adaptive tbody tr td[data-field] {
     display: block;
-    grid-column: span 2;
+    min-width: 0;
     text-align: start;
     padding: 0;
-    order: 3;
   }
-  .request-log-table tbody tr td[colspan] { grid-column: 1 / -1; }
-  .request-log-table tbody tr td[data-field=id] { grid-column: 1 / 3; grid-row: 1; order: 0; }
-  .request-log-table tbody tr td[data-field=modelID] { grid-column: 3 / -2; grid-row: 1; order: 0; }
-  .request-log-table tbody tr td[data-field=details] { grid-column: -2 / -1; grid-row: 1; justify-self: end; order: 0; }
-  .request-log-table tbody tr td:is([data-field=channel], [data-field=createdAt]) { grid-column: span 3; order: 1; }
-  .request-log-table tbody tr td:is([data-field=tokens], [data-field=cost], [data-field=duration]) { align-self: start; order: 2; }
-  .request-log-table .request-log-mobile-label {
+  .request-log-adaptive tbody tr td:is([colspan], [data-field=id]) { grid-column: 1 / -1; }
+  .request-log-adaptive .request-log-identity {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .25rem .6rem;
+  }
+  .request-log-adaptive .request-log-detail { color: var(--accent-foreground); gap: .42rem; }
+  .request-log-adaptive .request-log-detail svg { opacity: 1; }
+  .request-log-adaptive .request-log-detail-label { display: inline; }
+  .request-log-adaptive .request-log-mobile-label {
     display: block;
     font-size: .74rem;
     font-weight: 500;
     color: var(--muted-foreground);
-    margin-bottom: .15rem;
+    margin-bottom: .12rem;
   }
-  .request-log-table td:is([data-field=id],[data-field=modelID],[data-field=details]) .request-log-mobile-label { display: none; }
-  .request-log-table .request-log-time { flex-direction: row; align-items: baseline; justify-content: flex-start; gap: .45rem; flex-wrap: wrap; }
-  .request-log-table .request-log-token-parts,
-  .request-log-table .request-log-token-parts > span,
-  .request-log-table .request-log-cost { justify-content: flex-start; }
-  .request-log-table [data-sorted=true] { background: transparent; }
+  .request-log-adaptive td[data-field=id] .request-log-mobile-label { display: none; }
+  .request-log-adaptive .request-log-token-parts,
+  .request-log-adaptive .request-log-token-parts > span,
+  .request-log-adaptive .request-log-cost { justify-content: flex-start; }
+  .request-log-adaptive [data-sorted=true] { background: transparent; }
 }
 
-@container request-results (max-width: 29rem) {
-  .request-log-table tbody tr { gap: .3rem .38rem; padding: .28rem .74rem .58rem; }
-  .request-log-table tbody tr td[data-field=id] { grid-column: 1 / 4; }
-  .request-log-table tbody tr td[data-field=createdAt] { grid-column: 4 / -2; grid-row: 1; }
-  .request-log-table tbody tr td[data-field=modelID] { grid-column: 1 / -3; grid-row: 2; }
-  .request-log-table tbody tr:not(:has(td[data-field=channel])) td[data-field=modelID] { grid-column: 1 / -1; }
-  .request-log-table tbody tr td[data-field=channel] { grid-column: -3 / -1; grid-row: 2; }
-  .request-log-table td[data-field=createdAt] .request-log-mobile-label { display: none; }
-  .request-log-table .request-log-time { gap: .13rem; flex-direction: column; }
+@container request-results (max-width: 30rem) {
+  .request-log-adaptive tbody tr {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: var(--request-row-gap) .54rem;
+    padding-inline: .76rem;
+  }
 }
 
 @media (pointer:coarse), (max-width:767px) {
@@ -652,8 +732,9 @@ main.wivre-requests {
   .request-log-controls { gap: .38rem; }
   .request-log-pager { margin-top: .42rem; }
   .request-log-controls input { font-size: 1rem; }
-  .request-log-table :is(.request-log-preview, .request-log-detail, button[data-slot=button]),
-  .request-log-options [role^=menuitem],
+  .request-log-table th { padding-inline-end: 1.38rem; }
+  .request-resize { width: 1.3rem; }
+  .request-log-table[data-density] :is(.request-log-preview, .request-log-detail, button[data-slot=button]),
   .request-log-applied button:not([data-slot]),
   .request-log-table th button {
     min-height: 48px;
@@ -678,6 +759,7 @@ main.wivre-requests {
 
 @media (forced-colors: active) {
   .request-log-table th { background: Canvas; }
+  .request-resize::before { background: CanvasText; }
   .request-log-actions button[aria-expanded=true] { outline: 2px solid Highlight; outline-offset: -3px; }
   .request-log-table tbody tr[data-request-row]:focus-within { outline: 1px solid Highlight; outline-offset: -1px; }
   .request-log-state::before { border: 1px solid currentColor; }

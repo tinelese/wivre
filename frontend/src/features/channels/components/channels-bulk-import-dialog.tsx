@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
-import { ArrowLeft, ChevronLeft, ChevronRight, Copy, Download, FileText, Loader2, Upload, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, FileCheck2, FileUp, Loader2, ShieldCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { isAndroidWebView } from '@/lib/browser-renderer';
-import { copyTextToClipboard } from '@/lib/clipboard';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -16,14 +15,12 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   channelImportBatch,
   channelImportBatchSize,
-  channelImportMaxBytes,
-  channelImportTemplate,
   existingNameIssues,
-  parseChannelImport,
+  inspectChannelInput,
+  readEnvelope,
   readChannelFile,
   supportsImportKey,
   validImportKey,
-  type ChannelImportFormat,
   type ChannelPreview,
   type ImportIssue,
   type ImportRow,
@@ -31,53 +28,45 @@ import {
 import { useAllChannelNames } from '../data/channels';
 import { channelSnapshot, backupMaxBytes } from '../data/channel-snapshot';
 import { ChannelBackupReview } from './channel-backup-review';
-import { ChannelTransfer, readEnvelope } from './channel-transfer';
+import { ChannelTransfer, RecipientKey } from './channel-transfer';
+import './channel-import.css';
 
 interface ChannelsBulkImportDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  prefill?: string;
 }
 
-function downloadTemplate(format: ChannelImportFormat) {
-  const type = format === 'csv' ? 'text/csv' : 'application/json';
-  const url = URL.createObjectURL(new Blob([channelImportTemplate(format)], { type: type + ';charset=utf-8' }));
-  const link = document.createElement('a');
-  try {
-    link.href = url;
-    link.download = 'wivre-channels.' + format;
-    document.body.appendChild(link);
-    link.click();
-  } finally {
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  }
+export function ChannelsBulkImportDialog({ isOpen, onClose, prefill }: ChannelsBulkImportDialogProps) {
+  const { channelPermissions, isOwner } = usePermissions();
+  // Dismissal and lost permissions must also discard pasted data, files and keys.
+  return isOpen && channelPermissions.canBulkImport
+    ? <ImportSession key={isOwner ? 'owner' : 'writer'} onClose={onClose} prefill={prefill} isOwner={isOwner} />
+    : null;
 }
 
-export function ChannelsBulkImportDialog({ isOpen, onClose }: ChannelsBulkImportDialogProps) {
-  const { channelPermissions } = usePermissions();
-  // Unmount the entire session (including pasted data, files and password
-  // inputs) on dismissal or a change in the user's write permission.
-  return isOpen && channelPermissions.canBulkImport ? <ImportSession onClose={onClose} /> : null;
-}
-
-function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose'>) {
+function ImportSession({ onClose, prefill, isOwner }: Omit<ChannelsBulkImportDialogProps, 'isOpen'> & { isOwner: boolean }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  // The Android document bridge only accepts opens and saves on the backup
-  // page. Offer a text workflow there without widening its permissions.
-  const pasteOnly = isAndroidWebView(navigator.userAgent);
   const { refetch } = useAllChannelNames({ enabled: false });
-  const [format, setFormat] = useState<ChannelImportFormat>('wivchannels');
+  const [settingsOnly, setSettingsOnly] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [source, setSource] = useState<string | File>('');
   const [reveal, setReveal] = useState(false);
-  const { isOwner } = usePermissions();
   const [snapshot, setSnapshot] = useState<ReturnType<typeof channelSnapshot>>();
-  const [transfer, setTransfer] = useState<ReturnType<typeof readEnvelope>>();
+  const [transfer, setTransfer] = useState(() => prefill === undefined ? undefined : readEnvelope(prefill));
+  const [invalidLink, setInvalidLink] = useState(prefill !== undefined && !transfer);
   const [preview, setPreview] = useState<ChannelPreview>();
   const [busy, setBusy] = useState<'reading' | 'checking' | 'writing'>();
   const [confirmed, setConfirmed] = useState(0);
   const [incomplete, setIncomplete] = useState<number>();
   const fileInput = useRef<HTMLInputElement>(null);
+  const chooseFile = (file?: File) => {
+    if (!file || busy) return;
+    setSource(file);
+    setInvalidLink(false);
+    setReveal(false);
+  };
   const session = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -89,16 +78,6 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
   const closeSession = () => {
     session.current?.abort();
     onClose();
-  };
-
-  const getTemplate = async () => {
-    if (!pasteOnly) return downloadTemplate(format);
-    try {
-      await copyTextToClipboard(channelImportTemplate(format));
-      toast.success(t('common.success.copiedToClipboard'));
-    } catch {
-      toast.error(t('common.errors.copyFailed'));
-    }
   };
 
   const freshIssues = async (rows: Pick<ImportRow, 'line' | 'name'>[]): Promise<ImportIssue[]> => {
@@ -113,24 +92,31 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
   };
 
   const handlePreview = async () => {
-    if (busy) return;
+    if (busy || !session.current) return;
+    const { signal } = session.current;
     setReveal(false);
     setBusy('reading');
     try {
-      if (format === 'wivchannels' && typeof source !== 'string' && source.name.toLowerCase().endsWith('.json')) {
+      const raw = typeof source === 'string' ? source : await readChannelFile(source);
+      if (signal.aborted) return;
+      if (typeof raw !== 'string') {
+        setPreview({ rows: [], issues: [raw] });
+        return;
+      }
+      const input = inspectChannelInput(raw);
+      if (input.kind === 'encrypted') {
+        setTransfer(input.file);
+        return;
+      }
+      if (input.kind === 'snapshot') {
         if (!isOwner || !window.isSecureContext) {
           toast.error(t(!isOwner ? 'channels.transfer.owner' : 'channels.transfer.secure'));
           return;
         }
-        if (source.size > backupMaxBytes) {
-          toast.error(t('channels.backup.invalid'));
-          return;
-        }
         try {
-          const parsed = channelSnapshot(new TextDecoder('utf-8', { fatal: true }).decode(await source.arrayBuffer()));
-          if (session.current?.signal.aborted) return;
+          const parsed = channelSnapshot(raw);
           const issues = await freshIssues(parsed.rows);
-          if (session.current?.signal.aborted) return;
+          if (signal.aborted) return;
           if (issues.length) setPreview({ rows: [], issues });
           else {
             setSource('');
@@ -141,24 +127,16 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
         }
         return;
       }
-      const raw = typeof source === 'string' ? source : await readChannelFile(source, format);
-      if (typeof raw !== 'string') {
-        setPreview({ rows: [], issues: [raw] });
-        return;
+      const { preview } = input;
+      if (preview.rows.length) {
+        preview.issues.push(...(await freshIssues(preview.rows)));
+        if (signal.aborted) return;
+        preview.issues.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
       }
-      const envelope = format === 'wivchannels' ? readEnvelope(raw) : undefined;
-      if (envelope) {
-        setTransfer(envelope);
-        return;
-      }
-      const parsed = parseChannelImport(raw, format);
-      if (parsed.rows.length && !session.current?.signal.aborted) {
-        parsed.issues.push(...(await freshIssues(parsed.rows)));
-        parsed.issues.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
-      }
-      setPreview(parsed);
+      setSettingsOnly(input.settingsOnly);
+      setPreview(preview);
     } finally {
-      setBusy(undefined);
+      if (!signal.aborted) setBusy(undefined);
     }
   };
 
@@ -229,11 +207,12 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
       <DialogContent
         data-testid='channel-import'
         showCloseButton={!writing}
-        className='flex max-h-[calc(100dvh-1.5rem)] flex-col gap-3 overflow-hidden p-4 sm:max-w-3xl sm:gap-4 sm:p-6'
+        className={'wivre-channel-exchange flex min-w-0 flex-col gap-4 overflow-hidden p-4 sm:p-6 ' +
+          (preview ? 'sm:max-w-3xl' : 'sm:max-w-xl')}
       >
         <DialogHeader className='shrink-0 pr-7 text-start [overflow-wrap:anywhere]'>
           <DialogTitle>{t('channels.dialogs.bulkImport.title')}</DialogTitle>
-          <DialogDescription>{t('channels.import.disabled')}</DialogDescription>
+          <DialogDescription>{t(preview || !isOwner ? 'channels.import.disabled' : 'channels.import.intro')}</DialogDescription>
         </DialogHeader>
 
         {incomplete !== undefined ? (
@@ -242,7 +221,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
           </Alert>
         ) : preview ? (
           <Review
-            configOnly={format === 'wivchannels'}
+            configOnly={settingsOnly}
             preview={preview}
             writing={!!busy}
             invalidKey={invalidKey}
@@ -251,90 +230,77 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
             })}
           />
         ) : (
-          <div className='min-h-0 min-w-0 space-y-4 overflow-y-auto px-1 pb-1 text-sm [overflow-wrap:anywhere]'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <div className='bg-muted flex max-w-full flex-wrap gap-1 rounded-lg p-1' role='group' aria-label={t('channels.import.format')}>
-                {(['wivchannels', 'csv'] as const).map(option => (
-                  <Button
-                    key={option}
-                    data-testid={'channel-import-format-' + option}
-                    size='sm'
-                    variant={format === option ? 'default' : 'ghost'}
-                    aria-pressed={format === option}
-                    disabled={!!busy}
-                    className='h-auto min-h-10 max-w-full whitespace-normal'
-                    onClick={() => {
-                      if (option !== format) {
-                        setSource('');
-                        setReveal(false);
-                        setFormat(option);
-                      }
-                    }}
-                  >
-                    {option === 'wivchannels' ? (isOwner && !pasteOnly ? 'Wivre · .wivchannels / .json' : 'Wivre · .wivchannels') : 'CSV'}
-                  </Button>
-                ))}
-              </div>
-              <Button
-                variant='ghost'
-                data-testid='channel-import-template'
-                className='h-auto min-h-10 max-w-full whitespace-normal'
-                onClick={getTemplate}
-              >
-                {pasteOnly ? (
-                  <><Copy aria-hidden='true' /> {t('channels.import.copyTemplate')}</>
-                ) : (
-                  <><Download aria-hidden='true' /> {t('channels.import.template')}</>
-                )}
-              </Button>
-            </div>
-            <div className='space-y-1'>
-              <p>{format === 'wivchannels' ? (isOwner && !pasteOnly ? t('channels.backup.hint') : t('channels.import.wivreHint')) : t('channels.import.csvHint')}</p>
-              <details className='text-muted-foreground'>
-                <summary className='cursor-pointer py-1'>{t('channels.dialogs.bulkImport.formatTitle')}</summary>
-                <pre className='bg-muted mt-1 rounded-md p-3 text-xs leading-relaxed whitespace-pre-wrap'>
-                  {channelImportTemplate(format)}
-                </pre>
-              </details>
-            </div>
-            {!pasteOnly && (
-              <input
-                ref={fileInput}
-                type='file'
-                accept={format === 'wivchannels' && isOwner ? '.wivchannels,.json' : '.' + format}
-                hidden
-                data-testid='channel-import-file'
-                aria-label={t('channels.import.choose')}
+          <div className='wivre-exchange-body space-y-4'>
+            {invalidLink && <p className='text-destructive' role='alert'>{t('channels.transfer.invalid')}</p>}
+            <input
+              ref={fileInput}
+              type='file'
+              accept={isAndroidWebView(navigator.userAgent) ? '.json,application/json,.csv,text/csv' : '.json,application/json,.csv,text/csv,.wivchannels'}
+              hidden
+              data-testid='channel-import-file'
+              aria-label={t('channels.import.choose')}
+              disabled={!!busy}
+              onChange={event => {
+                chooseFile(event.currentTarget.files?.[0]);
+                event.currentTarget.value = '';
+              }}
+            />
+            <div
+              className='wivre-import-drop'
+              data-dragging={dragging}
+              data-selected={typeof source !== 'string'}
+              onDragOver={event => {
+                event.preventDefault();
+                if (!busy) setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={event => {
+                event.preventDefault();
+                setDragging(false);
+                if (event.dataTransfer.files.length > 1) {
+                  toast.error(t('channels.import.oneFile'));
+                  return;
+                }
+                chooseFile(event.dataTransfer.files[0]);
+              }}
+            >
+              <button
+                type='button'
+                className='wivre-import-picker'
+                data-testid='channel-import-choose'
+                aria-label={t(typeof source === 'string' ? 'channels.import.choose' : 'channels.import.replaceFile')}
+                aria-describedby='channel-import-file-hint'
+                onClick={() => fileInput.current?.click()}
                 disabled={!!busy}
-                onChange={event => {
-                  const file = event.currentTarget.files?.[0];
-                  if (file) {
-                    setSource(file);
-                    setReveal(false);
-                  }
-                  event.currentTarget.value = '';
-                }}
-              />
-            )}
-            <div className='flex flex-wrap items-center gap-2'>
-              {!pasteOnly && (
-                <Button
-                  variant='outline'
-                  className='h-auto min-h-11 max-w-full whitespace-normal'
-                  onClick={() => fileInput.current?.click()}
-                  disabled={!!busy}
-                >
-                  <Upload aria-hidden='true' /> {t('channels.import.choose')}
+              >
+                {typeof source === 'string' ? (
+                  <>
+                    <FileUp aria-hidden />
+                    <span>
+                      <strong>{t('channels.import.choose')}</strong>
+                      <small id='channel-import-file-hint'>{t('channels.import.drop')}</small>
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <FileCheck2 aria-hidden />
+                    <span>
+                      <strong id='channel-import-file-hint' dir='auto'>{source.name}</strong>
+                      <small>{t('channels.import.replaceFile')}</small>
+                    </span>
+                  </>
+                )}
+              </button>
+              {typeof source !== 'string' && (
+                <Button size='icon-lg' variant='ghost' aria-label={t('channels.import.removeFile')} onClick={() => setSource('')} disabled={!!busy}>
+                  <X aria-hidden />
                 </Button>
               )}
-              <span className='text-muted-foreground text-xs'>{format === 'wivchannels' && isOwner && !pasteOnly && 'JSON ≤ 32 MiB · '}{t('channels.import.limits')}</span>
             </div>
-            {typeof source === 'string' ? (
+            {typeof source === 'string' && (
               <div className='space-y-2'>
                 <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-1'>
-                  <label className='font-medium' htmlFor='channel-import-text'>
-                    {pasteOnly ? t('channels.import.pasteOnly') : t('channels.import.paste')}
-                  </label>
+                  <label className='font-medium' htmlFor='channel-import-text'>{t('channels.import.paste')}</label>
                   <label className='flex cursor-pointer items-center gap-2 text-xs'>
                     <input type='checkbox' checked={reveal} onChange={event => setReveal(event.target.checked)} disabled={!!busy} />
                     {t('channels.import.reveal')}
@@ -343,12 +309,13 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
                 <Textarea
                   id='channel-import-text'
                   data-testid='channel-import-input'
-                  className={'h-36 max-h-64 field-sizing-fixed resize-y font-mono text-sm [overflow-wrap:anywhere]' +
+                  className={'h-24 max-h-52 field-sizing-fixed resize-y font-mono text-sm [overflow-wrap:anywhere]' +
                     (source && !reveal ? ' [-webkit-text-security:disc] not-supports-[-webkit-text-security:disc]:text-transparent' : '')}
                   value={source}
                   disabled={!!busy}
                   onChange={event => {
-                    if (event.target.value.length > channelImportMaxBytes) {
+                    setInvalidLink(false);
+                    if (event.target.value.length > backupMaxBytes) {
                       setPreview({ rows: [], issues: [{ reason: 'size' }] });
                       setSource('');
                       setReveal(false);
@@ -360,19 +327,15 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
                   autoCapitalize='none'
                   autoCorrect='off'
                   spellCheck={false}
-                  placeholder={format === 'wivchannels' ? '{ "format": "wivre.channels", "version": 1, "channels": […] }' : 'type,name,baseURL,apiKey,supportedModels,defaultTestModel'}
+                  placeholder={t(isOwner ? 'channels.import.placeholder' : 'channels.dialogs.bulkImport.inputLabel')}
                 />
               </div>
-            ) : (
-              <div className='bg-muted flex items-center gap-2 rounded-lg px-3 py-1'>
-                <FileText aria-hidden='true' className='size-4 shrink-0' />
-                <span className='min-w-0 flex-1'>{source.name}</span>
-                <Button size='icon-lg' variant='ghost' aria-label={t('channels.import.removeFile')} onClick={() => setSource('')} disabled={!!busy}>
-                  <X aria-hidden='true' />
-                </Button>
-              </div>
             )}
-            <p className='text-muted-foreground text-xs leading-relaxed'>{t('channels.import.local')}</p>
+            {isOwner && <RecipientKey disabled={!!busy} />}
+            <p className='text-muted-foreground flex gap-2 text-xs leading-relaxed'>
+              <ShieldCheck aria-hidden className='mt-0.5 size-4 shrink-0' />
+              {t('channels.import.local')}
+            </p>
           </div>
         )}
 
@@ -399,6 +362,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
             <Button onClick={handlePreview} disabled={!ready || !!busy} data-testid='channel-import-preview'>
               {busy && <Loader2 className='animate-spin' aria-hidden='true' />}
               {t('channels.dialogs.bulkImport.previewButton')}
+              {!busy && <ArrowRight aria-hidden />}
             </Button>
           ))}
         </DialogFooter>
@@ -427,7 +391,7 @@ function Review({ preview, invalidKey, writing, onChange, configOnly }: {
   };
   const blocked = !!issues.length;
   return (
-    <div className='flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-sm [overflow-wrap:anywhere]' data-testid='channel-import-review'>
+    <div className='wivre-import-review flex min-h-0 min-w-0 flex-1 flex-col gap-2 text-sm [overflow-wrap:anywhere]' data-testid='channel-import-review'>
       <div className='flex flex-wrap items-center justify-between gap-1'>
         <div role='status' className='flex flex-wrap items-center gap-2'>
           <strong>{t('channels.dialogs.bulkImport.previewTitle')}</strong>

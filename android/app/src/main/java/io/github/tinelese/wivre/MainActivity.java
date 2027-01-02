@@ -74,6 +74,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -100,7 +101,16 @@ public final class MainActivity extends ComponentActivity {
     private WebView webView;
     private FrameLayout launchCover;
     private final Runnable revealWorkspace = () -> endLaunch(true);
-    private final BackupDocuments backups = new BackupDocuments(this);
+    private final BackupDocuments backups = new BackupDocuments(this, probes);
+    private AlertDialog importPrompt;
+    private String channelPreview;
+    private int previewGeneration = -1;
+    private int previewRequest;
+    private final Runnable tryPreview = this::deliverChannelPreview;
+    private final Runnable expirePreview = () -> {
+        clearChannelPreview();
+        Toast.makeText(this, R.string.channel_link_retry, Toast.LENGTH_LONG).show();
+    };
     private int gatewayState = GatewayService.OFF;
     private boolean watching;
     private Button gatewayButton;
@@ -158,6 +168,7 @@ public final class MainActivity extends ComponentActivity {
         } else if (message.what == GatewayService.ENTRY && message.arg1 == generation) {
             String entry = message.getData().getString("result");
             if (GatewayUrl.isDeviceEntry(entry)) {
+                if (channelPreview != null && "/sign-in".equals(entry)) expirePreview.run();
                 updateGateway(GatewayService.RUNNING);
                 GatewayInstance local = new GatewayInstance("device", getString(R.string.device_label), GatewayUrl.DEVICE_URL);
                 openWebView(local, GatewayUrl.DEVICE_URL + entry.substring(1));
@@ -277,6 +288,13 @@ public final class MainActivity extends ComponentActivity {
 
     private void updateGateway(int state) {
         gatewayState = state;
+        if (importPrompt != null && importPrompt.isShowing()) {
+            importPrompt.getButton(AlertDialog.BUTTON_POSITIVE).setText(
+                    state == GatewayService.RUNNING ? R.string.channel_link_preview : R.string.device_start);
+        }
+        if (previewGeneration >= 0 && (state == GatewayService.OFF || state == GatewayService.STOPPING)) {
+            clearChannelPreview();
+        }
         if (state == GatewayService.OFF || state == GatewayService.STOPPING) endLaunch(false);
         if (state == GatewayService.OFF) {
             permissionPending = false;
@@ -473,7 +491,9 @@ public final class MainActivity extends ComponentActivity {
             }
             title.setVisibility(confirm ? VISIBLE : GONE);
             status.setBackground(rounded(tone, dark ? 0x66ffffff : Color.TRANSPARENT, 16));
-            status.setText(lan.label);
+            boolean settled = lan == LanStatus.ON || lan == LanStatus.OFF;
+            status.setText(settled ? R.string.lan_label : lan.label);
+            status.setContentDescription(settled ? getString(lan.label) : null);
             detail.setVisibility(lan.detail == 0 ? GONE : VISIBLE);
             detail.setText(lan.detail == 0 ? "" : getString(lan.detail));
             copy.setVisibility(lan == LanStatus.ON && sharedURL != null ? VISIBLE : GONE);
@@ -545,7 +565,120 @@ public final class MainActivity extends ComponentActivity {
         loadInstances();
         // Observe an existing service without launching one on app/notification open.
         watching = bindService(new Intent(this, GatewayService.class), connection, 0);
-        showInstances();
+        String document = ChannelImportActivity.take(getIntent());
+        showInstances(document == null);
+        if (document != null) requestChannelPreview(document);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String document = ChannelImportActivity.take(intent);
+        if (document != null) requestChannelPreview(document);
+    }
+
+    private boolean previewBusy() {
+        return launchCover != null || gatewayState == GatewayService.STARTING || gatewayState == GatewayService.STOPPING
+                || permissionPending || backups.busy() || (sharingDialog != null && sharingDialog.isShowing());
+    }
+
+    private void requestChannelPreview(String document) {
+        if (channelPreview != null || previewBusy()) {
+            Toast.makeText(this, R.string.channel_link_retry, Toast.LENGTH_LONG).show();
+            return;
+        }
+        // A web link must not bootstrap a new owner. The normal launch flow
+        // still authenticates the existing device before the handoff.
+        File database = new File(getNoBackupFilesDir(), "wivre.db");
+        if (gatewayState != GatewayService.RUNNING && (!database.isFile() || database.length() == 0)) {
+            showGlassDialog(new AlertDialog.Builder(this).setTitle(R.string.channel_link_title)
+                    .setMessage(R.string.channel_link_setup).setPositiveButton(android.R.string.ok, null).create());
+            return;
+        }
+        channelPreview = document;
+        mainHandler.postDelayed(expirePreview, 120_000);
+        importPrompt = new AlertDialog.Builder(this)
+                .setTitle(R.string.channel_link_title)
+                .setMessage(R.string.channel_link_note)
+                .setNegativeButton(android.R.string.cancel, (ignored, which) -> clearChannelPreview())
+                .setOnCancelListener(ignored -> clearChannelPreview())
+                .setPositiveButton(gatewayState == GatewayService.RUNNING ? R.string.channel_link_preview : R.string.device_start,
+                        (dialog, which) -> {
+                            if (dialog != importPrompt || channelPreview == null) return;
+                            importPrompt = null;
+                            if (previewBusy()) {
+                                expirePreview.run();
+                                return;
+                            }
+                            boolean inDevice = usingDevice() && gatewayState == GatewayService.RUNNING;
+                            if (!inDevice) {
+                                // Leave the instance list under the launch cover so
+                                // a failed launch or cancelled profile switch is safe.
+                                if (webView != null) {
+                                    String pending = channelPreview;
+                                    showInstances(false);
+                                    channelPreview = pending;
+                                    mainHandler.postDelayed(expirePreview, 120_000);
+                                }
+                                startGateway();
+                            }
+                            if (gatewayState == GatewayService.OFF) {
+                                clearChannelPreview();
+                                showInstances(false);
+                                return;
+                            }
+                            previewGeneration = generation;
+                            if (inDevice) mainHandler.post(tryPreview);
+                        }).create();
+        showGlassDialog(importPrompt);
+    }
+
+    private void clearChannelPreview() {
+        mainHandler.removeCallbacks(tryPreview);
+        mainHandler.removeCallbacks(expirePreview);
+        channelPreview = null;
+        previewGeneration = -1;
+        previewRequest++;
+        if (importPrompt != null) importPrompt.dismiss();
+        importPrompt = null;
+    }
+
+    // The device login redirects before React has mounted. Wait for the
+    // authenticated workspace and the first-run identity choice. This probe
+    // never contains the document and returns only a readiness flag.
+    private void deliverChannelPreview() {
+        mainHandler.removeCallbacks(tryPreview);
+        WebView target = webView;
+        int attempt = previewGeneration;
+        int request = previewRequest;
+        if (attempt < 0 || channelPreview == null || isFinishing() || isDestroyed()) return;
+        if (attempt != generation || !usingDevice() || gatewayState != GatewayService.RUNNING
+                || target == null || backups.busy()) {
+            expirePreview.run();
+            return;
+        }
+        if (!getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return;
+        String page = target.getUrl();
+        if (!GatewayUrl.isDeviceWorkspace(page)) return;
+        if (page.startsWith(GatewayUrl.DEVICE_URL + "sign-in")) {
+            expirePreview.run();
+            return;
+        }
+        target.evaluateJavascript("(function(){try{return window===window.top && location.origin==='http://127.0.0.1:18090'"
+                + " && sessionStorage.getItem('wivre::device_session')==='1'"
+                + " && !!document.querySelector('.wivre-shell[data-mode=personal],.wivre-shell[data-mode=team]');"
+                + "}catch(e){return false;}})()", ready -> {
+            if (request != previewRequest || target != webView || attempt != generation || attempt != previewGeneration
+                    || channelPreview == null || !usingDevice() || gatewayState != GatewayService.RUNNING
+                    || isFinishing() || isDestroyed()) return;
+            if (!getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) return;
+            if (!"true".equals(ready) || !page.equals(target.getUrl()) || !target.hasWindowFocus() || backups.busy()) {
+                mainHandler.postDelayed(tryPreview, 500);
+                return;
+            }
+            String destination = ChannelImportLink.destination(activeInstance.url, page, channelPreview);
+            clearChannelPreview();
+            if (destination != null) target.loadUrl(destination);
+        });
     }
 
     @Override
@@ -555,11 +688,13 @@ public final class MainActivity extends ComponentActivity {
         updateGateway(gatewayState);
         if (webView != null) {
             webView.onResume();
+            if (previewGeneration >= 0) mainHandler.post(tryPreview);
         }
     }
 
     @Override
     protected void onPause() {
+        mainHandler.removeCallbacks(tryPreview);
         if (webView != null) {
             webView.onPause();
         }
@@ -568,6 +703,7 @@ public final class MainActivity extends ComponentActivity {
 
     @Override
     protected void onDestroy() {
+        clearChannelPreview();
         generation++;
         endLaunch(false);
         if (watching) unbindService(connection);
@@ -734,6 +870,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void showInstances(boolean checkGateways) {
+        clearChannelPreview();
         endLaunch(false);
         destroyWebView();
         generation++;
@@ -1133,13 +1270,15 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void openWebView(GatewayInstance instance, String entry) {
+        if (!GatewayUrl.DEVICE_URL.equals(instance.url)) clearChannelPreview();
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
                 && lastLegacyProfileID != null && !lastLegacyProfileID.equals(instance.id)) {
             if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
                 endLaunch(false);
                 showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.device_profile_title))
                     .setMessage(getString(R.string.device_profile_message))
-                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setNegativeButton(getString(R.string.cancel), (dialog, which) -> clearChannelPreview())
+                    .setOnCancelListener(ignored -> clearChannelPreview())
                     .setPositiveButton(getString(R.string.device_profile_continue), (d,w) ->
                         clearSharedWebViewData(() -> createAndLoadWebView(instance, entry))).create());
             } else {
@@ -1262,7 +1401,7 @@ public final class MainActivity extends ComponentActivity {
     private void configureWebView(WebView view, GatewayInstance instance, ProgressBar progress) {
         WebSettings settings = view.getSettings();
         // The gateway is a JavaScript application. Keep file and content access
-        // disabled. Only a selected backup page can request the system document picker.
+        // disabled. The backup and channels pages can select one input document.
         if (usingDevice()) {
             settings.setUserAgentString(settings.getUserAgentString() + " WivreLocal/1");
         }
@@ -1317,6 +1456,7 @@ public final class MainActivity extends ComponentActivity {
             public void onPageFinished(WebView target, String url) {
                 if (target != webView || !usingDevice() || !GatewayUrl.isDeviceWorkspace(url)) return;
                 publishSharing();
+                if (previewGeneration >= 0) mainHandler.post(tryPreview);
                 if (launchCover == null) return;
                 target.postVisualStateCallback(generation, new WebView.VisualStateCallback() {
                     @Override public void onComplete(long requestId) {
@@ -1411,6 +1551,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void showConnectionError(GatewayInstance instance) {
+        clearChannelPreview();
         endLaunch(false);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.offline))

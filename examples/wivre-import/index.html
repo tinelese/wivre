@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Wivre · Import demo</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./wivre-import.js"></script>
+  <script defer src="./demo.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg aria-hidden="true" viewBox="0 0 34 34" width="34" height="34">
+        <rect width="34" height="34" rx="10" fill="currentColor"/>
+        <path d="M6 10l6 15 5-13 5 13 6-15" stroke="white" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+      </svg>
+      Wivre <span data-label="demo">Developer demo</span>
+    </div>
+    <select id="language" aria-label="Language" autocomplete="off">
+      <option value="en" lang="en">English</option>
+      <option value="zh-CN" lang="zh-CN">简体中文</option>
+      <option value="zh-TW" lang="zh-TW">繁體中文</option>
+      <option value="ja" lang="ja">日本語</option>
+      <option value="ko" lang="ko">한국어</option>
+      <option value="es" lang="es">Español</option>
+      <option value="fr" lang="fr">Français</option>
+      <option value="ru" lang="ru">Русский</option>
+    </select>
+  </header>
+  <main>
+    <h1 data-label="title">Import a channel into Wivre</h1>
+    <p class="lead" data-label="intro">Try the handoff with disabled sample channels. The owner reviews the destination before creating anything.</p>
+    <noscript>Enable JavaScript to prepare the sample in this browser.</noscript>
+    <div class="layout">
+      <section aria-labelledby="source">
+        <h2 id="source"><span aria-hidden="true">01</span><span data-label="source">Choose a sample</span></h2>
+        <label for="sample" data-label="dataset">Sample data</label>
+        <select id="sample">
+          <option value="single" data-label="single">One channel · app or Web</option>
+          <option value="batch" data-label="batch">100 channels · download fallback</option>
+        </select>
+        <dl>
+          <div><dt data-label="upstream">Provider</dt><dd>api.example.test/v1</dd></div>
+          <div><dt data-label="model">Test model</dt><dd>demo-chat</dd></div>
+          <div><dt data-label="access">Credentials</dt><dd data-label="none">None · disabled</dd></div>
+        </dl>
+        <label for="workspace" data-label="console">Web console root · optional</label>
+        <input id="workspace" type="url" dir="ltr" placeholder="https://gateway.example/studio"
+          autocomplete="off" spellcheck="false" autocapitalize="none" aria-describedby="workspace-hint">
+        <small id="workspace-hint" data-label="address">Use your HTTPS workspace or a local loopback address. Leave off /v1.</small>
+        <label for="public-key" data-label="recipient">Recipient public key · optional</label>
+        <textarea id="public-key" dir="ltr" rows="3" spellcheck="false" autocomplete="off" autocapitalize="none"
+          aria-describedby="key-hint" placeholder="RSA-3072 · SPKI · base64url"></textarea>
+        <small id="key-hint" data-label="keyHint">Paste only a public key copied from Wivre. Leave blank to use a separate transfer code. Never enter an API key.</small>
+        <div class="line">
+          <button id="prepare" type="button" data-label="prepare">Prepare encrypted import</button>
+          <button id="clear" type="button" class="quiet" data-label="clear">Clear</button>
+        </div>
+      </section>
+      <section aria-labelledby="transfer" class="result">
+        <h2 id="transfer" tabindex="-1"><span aria-hidden="true">02</span><span data-label="handoff">Open the preview</span></h2>
+        <div class="summary">
+          <span class="mode" id="mode"></span>
+          <strong id="destination" dir="auto"></strong>
+          <span id="size"></span>
+        </div>
+        <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="separate" hidden>
+          <label for="code" data-label="code">Transfer code</label>
+          <div class="line">
+            <input id="code" type="password" readonly autocomplete="off" spellcheck="false" dir="ltr">
+            <button id="reveal" type="button" aria-controls="code" aria-pressed="false" data-label="reveal">Reveal</button>
+            <button id="copy-code" type="button" data-label="copy">Copy</button>
+          </div>
+          <small data-label="private">Save the code separately before opening Wivre. Regenerating changes both the code and the file.</small>
+        </div>
+        <div class="commands">
+          <a id="open-app" class="primary" rel="noreferrer" hidden>
+            <span data-label="app">Open Wivre</span><span aria-hidden="true">↗</span>
+          </a>
+          <button id="copy-link" type="button" hidden data-label="link">Copy app link</button>
+          <a id="open-web" rel="noopener noreferrer" target="_blank" hidden>
+            <span data-label="web">Open Web console</span><span aria-hidden="true">↗</span>
+          </a>
+          <button id="download" type="button" disabled data-label="download">Download encrypted JSON</button>
+        </div>
+        <div id="manual" hidden>
+          <label for="link-text" data-label="manual">Select and copy the encrypted app link</label>
+          <textarea id="link-text" dir="ltr" rows="2" readonly spellcheck="false"></textarea>
+        </div>
+        <p class="note" data-label="fallback">If your browser cannot open Wivre, set the Web console root and prepare again, or use the JSON file in the import dialog.</p>
+      </section>
+    </div>
+    <footer data-label="footer">The demo prepares the sample locally. Only opening a link leaves this page. No provider request is made.</footer>
+  </main>
+</body>
+</html>

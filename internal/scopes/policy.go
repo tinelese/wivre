@@ -12,6 +12,10 @@ import (
 // SystemJWTSecretKey identifies the system setting reserved for JWT signing.
 const SystemJWTSecretKey = "system_jwt_secret_key" //nolint:gosec // Database setting name, not a credential value.
 
+// SystemTransferRecipientKey is the private part of the owner transfer identity.
+// Only the dedicated service may read it. Exclude it even from node lookups.
+const SystemTransferRecipientKey = "system_channel_transfer_recipient"
+
 type (
 	// QueryPolicy will deny if the query rule returns nil or privacy.Skip.
 	QueryPolicy []privacy.QueryRule
@@ -42,7 +46,7 @@ func (policies QueryPolicy) EvalQuery(ctx context.Context, q ent.Query) error {
 	// Resource constraints must apply to every Ent entry point, including node/nodes
 	// and aggregate queries, before a business scope can allow the query.
 	if query, ok := q.(*ent.SystemQuery); ok {
-		query.Where(system.KeyNEQ(SystemJWTSecretKey))
+		query.Where(system.KeyNotIn(SystemJWTSecretKey, SystemTransferRecipientKey))
 	}
 
 	for _, policy := range policies {

@@ -1,19 +1,34 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { useTranslation } from 'react-i18next';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { apiRequest } from '@/lib/api-client';
 import { extractNumberID } from '@/lib/utils';
 import { useErrorHandler } from '@/hooks/use-error-handler';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useRequestPermissions } from '../../../hooks/useRequestPermissions';
 import {
   Request,
   RequestConnection,
   RequestExecutionConnection,
+  detailUsageConnectionSchema,
   requestConnectionSchema,
   requestExecutionConnectionSchema,
   requestSchema,
 } from './schema';
+
+// A global log must not request extra relations using the project selected
+// elsewhere in the application. The server still authorizes every field.
+export function useDetailPermissions(projectId?: string | null) {
+  const project = useRequestPermissions();
+  const { hasSystemScope, isOwner } = usePermissions();
+  if (projectId !== null) return project;
+  return {
+    canViewApiKeys: hasSystemScope('read_api_keys'),
+    canViewChannels: hasSystemScope('read_channels'),
+    canViewCallerUser: isOwner,
+  };
+}
 
 // Dynamic GraphQL query builder
 function buildRequestsQuery(permissions: { canViewApiKeys: boolean; canViewChannels: boolean; canViewCallerUser: boolean }) {
@@ -155,6 +170,13 @@ function buildRequestDetailQuery(permissions: { canViewApiKeys: boolean; canView
           stream
           clientIP
           userAgent
+          externalID
+          reasoningEffort
+          trace {
+            id
+            traceID
+            thread { id threadID }
+          }
           projectID
           dataStorageID
           contentSaved
@@ -171,6 +193,7 @@ function buildRequestDetailQuery(permissions: { canViewApiKeys: boolean; canView
             edges {
               node {
                   id
+                  modelID
                   promptTokens
                   completionTokens
                   completionReasoningTokens
@@ -226,6 +249,8 @@ function buildRequestDetailPollingQuery(permissions: { canViewApiKeys: boolean; 
           modelID
           stream
           clientIP
+          externalID
+          reasoningEffort
           projectID
           dataStorageID
           contentSaved
@@ -248,13 +273,12 @@ function buildRequestExecutionsQuery(permissions: { canViewChannels: boolean }, 
     : `
                 projectID
                 dataStorageID
-                stream
                 requestHeaders
                 responseHeaders
                 requestBody
                 responseBody
                 responseChunks
-                requestURL`;
+                ${permissions.canViewChannels ? 'requestURL' : ''}`;
   const channelFields = permissions.canViewChannels
     ? `
               channel {
@@ -284,6 +308,8 @@ function buildRequestExecutionsQuery(permissions: { canViewChannels: boolean }, 
                 createdAt
                 updatedAt
                 requestID${channelFields}
+                externalID
+                stream
                 modelID
                 upstreamModelID${payloadFields}
                 errorMessage
@@ -341,7 +367,7 @@ export function useRequests(variables?: {
 }, options?: { projectId?: string | null; scopeToSelectedProject?: boolean; enabled?: boolean }) {
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
-  const permissions = useRequestPermissions();
+  const permissions = useDetailPermissions(options?.projectId);
   const selectedProjectId = useSelectedProjectId();
   const scopeToSelectedProject = options?.scopeToSelectedProject ?? true;
   const projectId = options?.projectId !== undefined ? options.projectId : selectedProjectId;
@@ -386,7 +412,7 @@ export function useRequest(
 ) {
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
-  const permissions = useRequestPermissions();
+  const permissions = useDetailPermissions(options?.projectId);
   const selectedProjectId = useSelectedProjectId();
   const queryClient = useQueryClient();
   const projectId = options?.projectId !== undefined ? options.projectId : selectedProjectId;
@@ -493,7 +519,7 @@ export function useRequestExecutions(
 ) {
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
-  const permissions = useRequestPermissions();
+  const permissions = useDetailPermissions(options?.projectId);
   const selectedProjectId = useSelectedProjectId();
   const projectId = options?.projectId !== undefined ? options.projectId : selectedProjectId;
 
@@ -516,6 +542,48 @@ export function useRequestExecutions(
       }
     },
     enabled: !!requestID && (options?.enabled ?? true),
+  });
+}
+
+// Realtime and retried requests may have multiple usage rows. Page through
+// these independently so a failed billing lookup never hides the request.
+export function useRequestUsage(requestID: string, projectId: string | null | undefined, enabled: boolean) {
+  const selected = useSelectedProjectId();
+  const scope = projectId === undefined ? selected : projectId;
+  const permissions = useDetailPermissions(projectId);
+  return useInfiniteQuery({
+    queryKey: ['request-usage', requestID, permissions, scope],
+    enabled: enabled && !!requestID,
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const query = `
+        query GetRequestUsage($id: ID!, $after: Cursor) {
+          node(id: $id) {
+            ... on Request {
+              usageLogs(first: 50, after: $after, orderBy: { field: CREATED_AT, direction: DESC }) {
+                totalCount
+                pageInfo { hasNextPage hasPreviousPage endCursor }
+                edges {
+                  node {
+                    id createdAt updatedAt requestID modelID source format
+                    promptTokens completionTokens totalTokens
+                    promptCachedTokens promptWriteCachedTokens promptWriteCachedTokens5m promptWriteCachedTokens1h
+                    promptAudioTokens completionAudioTokens completionReasoningTokens
+                    completionAcceptedPredictionTokens completionRejectedPredictionTokens
+                    totalCost costPriceReferenceID
+                    costItems { itemCode quantity subtotal tierBreakdown { upTo units subtotal } }
+                  }
+                }
+              }
+            }
+          }
+        }`;
+      const headers = scope ? { 'X-Project-ID': scope } : undefined;
+      const result = await graphqlRequest<{ node: { usageLogs: unknown } }>(query, { id: requestID, after: pageParam }, headers);
+      return detailUsageConnectionSchema.parse(result.node?.usageLogs);
+    },
+    getNextPageParam: (page) => page.pageInfo.hasNextPage ? page.pageInfo.endCursor ?? undefined : undefined,
+    refetchOnWindowFocus: false,
   });
 }
 

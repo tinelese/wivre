@@ -1309,7 +1309,8 @@ export function ChannelsModelPriceDialog() {
           </button>}
         </div>
         {billingView && isOpen && currentRow && <div className='min-h-0 overflow-auto p-1'>
-          <ChargeCheck key={currentRow.id + currentRow.updatedAt} channel={currentRow} />
+          <ChargeCheck key={currentRow.id + currentRow.updatedAt} channel={currentRow}
+            onPrices={() => { setBillingView(false); setCustom(false); }} />
         </div>}
         {pricesFailed && <p role='alert'>{t('price.auto.failed')}</p>}
         {!billingView && !custom && isOpen && currentRow && currentPrices && (

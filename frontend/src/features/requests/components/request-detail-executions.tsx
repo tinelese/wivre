@@ -1,36 +1,29 @@
 import { useId, useState } from 'react';
 import { format } from 'date-fns';
-import { AlertCircle, ChevronLeft, ChevronRight, LoaderCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Columns2, Copy, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { extractNumberID } from '@/lib/utils';
-import { type RequestExecution, type RequestStatus, useRequestExecutions } from '../data';
+import { type Request, type RequestExecution, type RequestStatus, useRequestExecutions } from '../data';
 import { getExecutionModelAuditVerdict, MODEL_AUDIT_VERDICT_CLASS } from '../utils/upstream-model-audit';
 import { ExecutionSpeed } from './execution-speed';
 import { getStatusColor } from './help';
-import { ChannelReference, PayloadDisclosure } from './request-page-frame';
+import { ChannelReference } from './request-page-frame';
+import { useRequestBodyActions } from '../utils/request-conversation-export';
+import { endpointForDisplay, hasPayload, safeDiagnosticText } from './request-detail-diagnostics';
+import { duration, recordedDuration, Timing } from './request-detail-overview';
+import { RequestJsonBody } from './request-json-body';
 import { DetailActions, RequestBodyPanel, ResponseBodyPanel } from './request-detail-payload';
 
 export const executionPage = { first: 10, orderBy: { field: 'CREATED_AT', direction: 'DESC' } } as const;
 type AttemptQuery = ReturnType<typeof useRequestExecutions>;
-type QueryScope = { requestId: string; projectId?: string | null };
-
-export function duration(ms?: number | null) {
-  if (ms == null || !Number.isFinite(ms) || ms < 0) return '—';
-  return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(2)} s`;
-}
+type QueryScope = { request: Request; projectId?: string | null };
 
 export function StatusBadge({ status }: { status: RequestStatus }) {
   const { t } = useTranslation();
   return <Badge variant='secondary' data-status={status} className={getStatusColor(status)}>{t(`requests.status.${status}`)}</Badge>;
-}
-
-function attemptLatency(attempt: RequestExecution) {
-  if (attempt.metricsLatencyMs != null) return duration(attempt.metricsLatencyMs);
-  if (attempt.status === 'processing' || attempt.status === 'pending') return '—';
-  return duration(attempt.updatedAt.getTime() - attempt.createdAt.getTime());
 }
 
 export function LoadingDetail() {
@@ -55,30 +48,90 @@ export function DetailLoadError({ retry, busy }: { retry: () => void; busy?: boo
   );
 }
 
-function AttemptPayload({ requestId, projectId, executionId }: QueryScope & { executionId: string }) {
+function Comparison({ request, source, kind }: { request: Request; source: RequestExecution; kind: string }) {
   const { t } = useTranslation();
-  const query = useRequestExecutions(requestId, { first: 1, where: { id: executionId } }, { projectId });
-  const source = query.data?.edges.find(({ node }) => node.id === executionId)?.node;
-  if (query.isLoading) return <LoadingDetail />;
-  if (query.isError || !source) return <DetailLoadError retry={() => void query.refetch()} busy={query.isFetching} />;
-
+  const side = (record: Request | RequestExecution) => {
+    const data = kind === 'request' ? record.requestBody : hasPayload(record.responseBody) ? record.responseBody : record.responseChunks;
+    return hasPayload(data) ? <RequestJsonBody data={data} /> :
+      <p className='text-muted-foreground p-4 text-sm'>{t(kind === 'request' ? 'requests.drawer.noRequestBody' : 'requests.detail.noResponse')}</p>;
+  };
   return (
-    <Tabs defaultValue='response' className='wivre-attempt-payload'>
-      <TabsList aria-label={t('requests.dialogs.requestDetail.execution', { index: extractNumberID(source.id) })}>
-        <TabsTrigger value='request'>{t('requests.detail.upstreamRequest')}</TabsTrigger>
-        <TabsTrigger value='response'>{t('requests.detail.upstreamResponse')}</TabsTrigger>
-      </TabsList>
-      <TabsContent value='request'><RequestBodyPanel source={source} /></TabsContent>
-      <TabsContent value='response'><ResponseBodyPanel source={source} /></TabsContent>
-    </Tabs>
+    <div className='wivre-attempt-comparison' data-testid='request-upstream-comparison'>
+      <section>
+        <h4>{t(kind === 'request' ? 'requests.detail.clientRequest' : 'requests.detail.clientResponse')}</h4>
+        {side(request)}
+      </section>
+      <section>
+        <h4>{t(kind === 'request' ? 'requests.detail.upstreamRequest' : 'requests.detail.upstreamResponse')}</h4>
+        {side(source)}
+      </section>
+    </div>
   );
 }
 
-function AttemptDetails({ requestId, projectId, attempt }: QueryScope & { attempt: RequestExecution }) {
+function AttemptPayload({ request, projectId, executionId }: QueryScope & { executionId: string }) {
+  const { t } = useTranslation();
+  const { copyBody } = useRequestBodyActions();
+  const [kind, setKind] = useState('response');
+  const [compare, setCompare] = useState(false);
+  const query = useRequestExecutions(request.id, { first: 1, where: { id: executionId } }, { projectId });
+  const source = query.data?.edges.find(({ node }) => node.id === executionId)?.node;
+  if (query.isLoading) return <LoadingDetail />;
+  if (query.isError || !source) return <DetailLoadError retry={() => void query.refetch()} busy={query.isFetching} />;
+  const upstream = endpointForDisplay(source.requestURL);
+  const sent = typeof source.requestBody?.model === 'string' ? source.requestBody.model : undefined;
+  const canCompare = kind === 'request'
+    ? hasPayload(request.requestBody) && hasPayload(source.requestBody)
+    : (hasPayload(request.responseBody) || hasPayload(request.responseChunks))
+      && (hasPayload(source.responseBody) || hasPayload(source.responseChunks));
+  const comparing = canCompare && compare;
+  return (
+    <div className='wivre-attempt-wire'>
+      {(upstream || sent) && (
+        <div className='wivre-endpoint'>
+          {sent && <span>{t('requests.detail.sentModel')} <code>{safeDiagnosticText(sent)}</code></span>}
+          {upstream && (
+            <div>
+              <code>{upstream}</code>
+              <Button variant='ghost' size='icon' aria-label={t('requests.actions.copy') + ' URL'} onClick={() => void copyBody(upstream)}>
+                <Copy aria-hidden />
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      <Tabs value={kind} onValueChange={setKind} className='wivre-attempt-payload'>
+        <div className='wivre-detail-toolbar'>
+          <TabsList aria-label={t('requests.dialogs.requestDetail.execution', { index: extractNumberID(source.id) })}>
+            <TabsTrigger value='request'>{t('requests.detail.upstreamRequest')}</TabsTrigger>
+            <TabsTrigger value='response'>{t('requests.detail.upstreamResponse')}</TabsTrigger>
+          </TabsList>
+          {canCompare && (
+            <Button size='sm' variant={comparing ? 'secondary' : 'outline'} aria-pressed={comparing}
+              data-testid='request-compare-upstream' onClick={() => setCompare(!compare)}>
+              <Columns2 aria-hidden />{t('requests.detail.compare')}
+            </Button>
+          )}
+        </div>
+        <TabsContent value='request'>
+          {comparing ? <Comparison request={request} source={source} kind={kind} /> : <RequestBodyPanel source={source} />}
+        </TabsContent>
+        <TabsContent value='response'>
+          {comparing ? <Comparison request={request} source={source} kind={kind} /> : <ResponseBodyPanel source={source} />}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function AttemptDetails({ request, projectId, attempt }: QueryScope & { attempt: RequestExecution }) {
   const { t } = useTranslation();
   const model = getExecutionModelAuditVerdict(attempt, t);
   const ended = attempt.status !== 'processing' && attempt.status !== 'pending';
   const id = extractNumberID(attempt.id);
+  const error = attempt.errorMessage ? safeDiagnosticText(attempt.errorMessage) : undefined;
+  const offset = attempt.createdAt.getTime() - request.createdAt.getTime();
+  const tier = (value: string) => t('requests.speed.' + value, { defaultValue: value });
   return (
     <article className='wivre-attempt-detail' data-testid='request-execution' data-execution-id={attempt.id}>
       <div className='wivre-attempt-title'>
@@ -91,62 +144,69 @@ function AttemptDetails({ requestId, projectId, attempt }: QueryScope & { attemp
         {attempt.passThroughApplied && <Badge variant='outline'>{t('requests.tooltips.passThroughApplied')}</Badge>}
       </div>
 
-      {attempt.errorMessage && (
+      {error && (
         <section className='wivre-attempt-error'>
           <div className='wivre-detail-toolbar'>
             <h4 className='flex items-center gap-2 text-sm font-semibold'>
               <AlertCircle className='size-4 shrink-0' aria-hidden />{t('common.messages.errorMessage')}
             </h4>
-            <DetailActions label={t('common.messages.errorMessage')} value={attempt.errorMessage} filename={`execution-${id}-error.json`} />
+            <DetailActions label={t('common.messages.errorMessage')} value={error} filename={`execution-${id}-error.json`} />
           </div>
-          <p tabIndex={0}>{attempt.errorMessage}</p>
+          <p tabIndex={0}>{error}</p>
         </section>
       )}
 
       <dl className='wivre-attempt-fields'>
-        <div>
-          <dt>{t('requests.columns.channel')}</dt>
-          <dd><ChannelReference channel={attempt.channel} /></dd>
-          {(attempt.channelAPIKeySuffix || attempt.channelAPIKeyIndex != null) && (
-            <dd className='flex flex-wrap items-center gap-1.5 text-xs'>
-              <span>{t('requests.columns.upstreamApiKey')}</span>
-              {attempt.channelAPIKeyIndex != null && <code>#{attempt.channelAPIKeyIndex}</code>}
-              {attempt.channelAPIKeySuffix && <code>••••{attempt.channelAPIKeySuffix}</code>}
-            </dd>
-          )}
+        {attempt.channel?.name && (
+          <div>
+            <dt>{t('requests.columns.channel')}</dt>
+            <dd><ChannelReference channel={attempt.channel} /></dd>
+            {(attempt.channelAPIKeySuffix || attempt.channelAPIKeyIndex != null) && (
+              <dd className='flex flex-wrap items-center gap-1.5 text-xs'>
+                <span>{t('requests.columns.upstreamApiKey')}</span>
+                {attempt.channelAPIKeyIndex != null && <code>#{attempt.channelAPIKeyIndex}</code>}
+                {attempt.channelAPIKeySuffix && <code>••••{attempt.channelAPIKeySuffix.slice(-4)}</code>}
+              </dd>
+            )}
+          </div>
+        )}
+        {attempt.modelID && <div><dt>{t('requests.detail.routedModel')}</dt><dd><code>{attempt.modelID}</code></dd></div>}
+        {attempt.upstreamModelID && (
+          <div><dt>{t('requests.detail.upstreamModels')}</dt><dd><code>{attempt.upstreamModelID}</code></dd></div>
+        )}
+        {attempt.format && (
+          <div><dt>{t('requests.columns.apiFormat')}</dt><dd>{attempt.format}</dd>
+            {attempt.stream != null && <dd>{t(attempt.stream ? 'requests.stream.streaming' : 'requests.stream.nonStreaming')}</dd>}
+          </div>
+        )}
+        <div><dt>{t('requests.dialogs.requestDetail.fields.startTime')}</dt>
+          <dd>{format(attempt.createdAt, 'HH:mm:ss.SSS')} {offset >= 0 && <small>+{duration(offset)}</small>}</dd>
         </div>
-        <div>
-          <dt>{t('requests.detail.routedModel')}</dt>
-          <dd><code>{attempt.modelID || t('requests.columns.unknown')}</code></dd>
-        </div>
-        <div>
-          <dt>{t('requests.detail.upstreamModels')}</dt>
-          <dd><code>{attempt.upstreamModelID || t('requests.columns.unknown')}</code></dd>
-        </div>
-        <div>
-          <dt>{t('requests.columns.apiFormat')}</dt>
-          <dd>{attempt.format || '—'}</dd>
-        </div>
+        {ended && <div><dt>{t('requests.dialogs.requestDetail.fields.endTime')}</dt><dd>{format(attempt.updatedAt, 'HH:mm:ss.SSS')}</dd></div>}
+        {attempt.reasoningEffort && <div><dt>{t('requests.columns.reasoningEffort')}</dt><dd>{attempt.reasoningEffort}</dd></div>}
+        {attempt.externalID && <div><dt>{t('requests.detail.externalId')}</dt><dd>{safeDiagnosticText(attempt.externalID)}</dd></div>}
       </dl>
-      <p className={MODEL_AUDIT_VERDICT_CLASS[model.tone]}>{model.message}</p>
-      <dl className='wivre-attempt-fields'>
-        <div><dt>{t('requests.dialogs.requestDetail.fields.startTime')}</dt><dd>{format(attempt.createdAt, 'yyyy-MM-dd HH:mm:ss')}</dd></div>
-        <div><dt>{t('requests.dialogs.requestDetail.fields.endTime')}</dt><dd>{ended ? format(attempt.updatedAt, 'yyyy-MM-dd HH:mm:ss') : '—'}</dd></div>
-        <div><dt>{t('requests.columns.latency')}</dt><dd>{attemptLatency(attempt)}</dd></div>
-        <div><dt>{t('requests.columns.firstTokenLatency')}</dt><dd>{duration(attempt.metricsFirstTokenLatencyMs)}</dd></div>
-      </dl>
-      <PayloadDisclosure key={attempt.id}>
-        <AttemptPayload requestId={requestId} projectId={projectId} executionId={attempt.id} />
-      </PayloadDisclosure>
+      <div className='wivre-model-evidence'>
+        <p className={MODEL_AUDIT_VERDICT_CLASS[model.tone]}>{model.message}</p>
+        {(attempt.requestedServiceTier || attempt.reportedServiceTier) && (
+          <p>{t('requests.speed.evidence', {
+            requested: tier(attempt.requestedServiceTier || 'unknown'),
+            reported: tier(attempt.reportedServiceTier || 'unknown'),
+          })}</p>
+        )}
+      </div>
+      <Timing record={attempt} />
+      <AttemptPayload request={request} projectId={projectId} executionId={attempt.id} />
     </article>
   );
 }
 
-export function ExecutionHistory({ requestId, projectId, firstPage, initialId }: QueryScope & {
+export function ExecutionHistory({ request, projectId, firstPage, initialId }: QueryScope & {
   firstPage: AttemptQuery;
   initialId?: string;
 }) {
   const { t } = useTranslation();
+  const requestId = request.id;
   const [filter, setFilter] = useState<boolean>();
   const failedOnly = filter ?? (!!initialId && !firstPage.data?.edges.some(({ node }) => node.id === initialId));
   const [cursors, setCursors] = useState<string[]>([]);
@@ -229,14 +289,14 @@ export function ExecutionHistory({ requestId, projectId, firstPage, initialId }:
                   <span className='wivre-attempt-summary'>
                     <span>{format(node.createdAt, 'HH:mm:ss')}</span>
                     {node.responseStatusCode != null && node.responseStatusCode > 0 && <span>HTTP {node.responseStatusCode}</span>}
-                    <span>{attemptLatency(node)}</span>
+                    <span>{duration(recordedDuration(node))}</span>
                   </span>
                 </button>
               ))}
             </nav>
           )}
           <div id={panelId}>
-            <AttemptDetails key={selected.id} attempt={selected} requestId={requestId} projectId={projectId} />
+            <AttemptDetails key={selected.id} attempt={selected} request={request} projectId={projectId} />
           </div>
         </div>
       )}

@@ -33,6 +33,13 @@
     <string name="refresh">Обновить панель управления</string>
     <string name="external">Открыть в другом приложении?</string>
     <string name="ssl">Сертификат шлюза не прошёл проверку.</string>
+    <string name="channel_document_error">Не удалось открыть файл каналов. Выберите один доступный для чтения файл JSON или CSV.</string>
+    <string name="channel_link_title">Показать каналы на этом устройстве?</string>
+    <string name="channel_link_setup">Сначала настройте локальный шлюз и войдите на этом устройстве. Затем снова откройте ссылку на каналы.</string>
+    <string name="channel_link_note">Убедитесь, что доверяете сайту. Зашифрованный файл каналов откроется только на локальном шлюзе. Импорт начнётся после подтверждения.</string>
+    <string name="channel_link_preview">Предпросмотр</string>
+    <string name="channel_link_invalid">Недействительная ссылка на каналы. Запросите новую зашифрованную ссылку или используйте файл JSON.</string>
+    <string name="channel_link_retry">Завершите текущую операцию, войдите на этом устройстве и снова откройте ссылку на каналы.</string>
     <string name="download">Открыть загрузку</string>
     <string name="download_desc">Файлы открываются в других приложениях, чтобы не увеличивать размер кеша Wivre.</string>
     <string name="offline">Шлюз не отвечает</string>
@@ -66,6 +73,7 @@
     <string name="lan_copied">Адрес в локальной сети скопирован</string>
     <string name="lan_enable">Включить доступ по локальной сети</string>
     <string name="lan_disable">Отключить доступ по локальной сети</string>
+    <string name="lan_label">Доступ по LAN</string>
     <string name="lan_title">Открыть доступ к API в этой сети?</string>
     <string name="lan_note">Используйте только доверенную сеть Wi-Fi или Ethernet. Трафик HTTP и ключи проекта передаются без шифрования. Панель управления доступна только на этом устройстве. При смене сети или остановке шлюза общий доступ отключится.</string>
     <string name="lan_running">Доступ по локальной сети включён</string>

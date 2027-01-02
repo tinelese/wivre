@@ -12,7 +12,8 @@ const tracks = {
   tags: { min: 6, dense: 5, grow: 0.8 },
   proxy: { min: 7, dense: 6, grow: 0.8 },
   createdAt: { min: 6, dense: 5.75, grow: 0 },
-  action: { min: 10.5, dense: 9, grow: 0 },
+  // Leave room for the four visible verbs even when optional columns are dense.
+  action: { min: 13, dense: 9.75, grow: 0 },
 };
 
 export type ChannelListField = keyof typeof tracks;

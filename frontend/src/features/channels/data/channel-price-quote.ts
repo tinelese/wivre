@@ -27,12 +27,12 @@ const providerQuoteSchema = z.object({
   })),
 }).refine(result => result.models.every(row => result.source === 'mixed' || row.source === result.source));
 
-export async function requestChannelPrices(channel: Pick<Channel, 'id' | 'updatedAt'>, models: string[], signal: AbortSignal, group?: string) {
+export async function requestChannelPrices(channel: Pick<Channel, 'id' | 'updatedAt'>, models: string[], signal: AbortSignal, group?: string, keyIndex?: number) {
   const response = await apiRequest<unknown>('/admin/channel-prices', {
     method: 'POST',
     requireAuth: true,
     signal,
-    body: { channelID: channel.id, revision: channel.updatedAt, models, ...(group ? { group } : {}) },
+    body: { channelID: channel.id, revision: channel.updatedAt, models, keyIndex, ...(group ? { group } : {}) },
   });
   return providerQuoteSchema.parse(response);
 }

@@ -1,7 +1,9 @@
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, Cable, ChevronRight, ListChecks, Network, Route, Shapes } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
+import { useProbeJob } from '../data/use-probe-job';
 import { availableKeySlots } from '../data/active-probes';
 import type { Channel } from '../data/schema';
 import { ChannelToolsPanel } from './channel-tools';
@@ -143,27 +145,46 @@ export function EditorChecks({ channel, changed, saving, onConnect, onOpen, onSa
     );
   }
 
+  return <SavedChecks channel={channel} saving={saving} limit={limit} onFill={onFill} onOpen={onOpen} />;
+}
+
+function SavedChecks({ channel, saving, limit, onFill, onOpen }: Pick<EditorChecksProps, 'saving' | 'limit' | 'onFill' | 'onOpen'> & { channel: Channel }) {
+  const { t } = useTranslation();
+  const { job } = useProbeJob(channel);
+  const running = job?.kind === 'protocols' ? 'tools' : job?.kind;
+  const [pane, setPane] = useState<string>(running ?? 'billing');
+  const available = availableKeySlots(channel).length > 0;
+  const selected = available ? pane : 'tools';
+  const links: EditorDestination[] = [];
+  if (selected !== 'billing') links.push('price');
+  if (channel.type !== 'xai_subscription') links.push('endpoints');
+  links.push('test', 'testHistory');
   return (
-    <>
-      <div id='channel-panel-tools'>
-        <ChannelToolsPanel channel={channel} locked={saving} />
-        {channel.type !== 'xai_subscription' && <EditorLinks destinations={['endpoints']} onOpen={onOpen} />}
-      </div>
-      <div id='channel-panel-measurements' onKeyDown={event => {
-        if (event.key === 'Enter' && event.target instanceof HTMLInputElement) event.preventDefault();
-      }}>
-        {availableKeySlots(channel).length > 0 ? (
+    <div id='channel-panel-measurements'>
+      <Tabs className='probe-workspace' value={selected} onValueChange={setPane}>
+        {available && (
+          <TabsList aria-label={t('channels.editor.tabChecks')}>
+            <TabsTrigger value='billing' data-testid='checks-billing'>{t('probe.review.costTab')}{running === 'billing' && '…'}</TabsTrigger>
+            <TabsTrigger value='concurrency' data-testid='checks-concurrency'>{t('probe.review.parallelTab')}{running === 'concurrency' && '…'}</TabsTrigger>
+            <TabsTrigger value='tools' data-testid='checks-tools'>{t('probe.discovery')}{running === 'tools' && '…'}</TabsTrigger>
+          </TabsList>
+        )}
+        {available && (
           <>
-            <ConcurrencyCheck channel={channel} currentValue={limit} fill={(count, automatic) => {
-              if (automatic) return false;
-              onFill(count);
-              return true;
-            }} />
-            <ChargeCheck channel={channel} />
+            <TabsContent value='billing'>
+              <ChargeCheck channel={channel} locked={saving} onPrices={() => onOpen('price')} />
+            </TabsContent>
+            <TabsContent value='concurrency' forceMount hidden={selected !== 'concurrency'}>
+              <ConcurrencyCheck channel={channel} locked={saving} currentValue={limit} fill={onFill} />
+            </TabsContent>
           </>
-        ) : <p className='text-muted-foreground'>{t('channels.editor.noMeasurementKey')}</p>}
-        <EditorLinks destinations={['price', 'test', 'testHistory']} onOpen={onOpen} />
-      </div>
-    </>
+        )}
+        <TabsContent value='tools' forceMount hidden={selected !== 'tools'}>
+          <ChannelToolsPanel channel={channel} locked={saving} />
+          {!available && <p className='text-muted-foreground mt-2 text-sm'>{t('channels.editor.noMeasurementKey')}</p>}
+        </TabsContent>
+      </Tabs>
+      <EditorLinks destinations={links} onOpen={onOpen} />
+    </div>
   );
 }

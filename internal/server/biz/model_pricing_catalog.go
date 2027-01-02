@@ -21,6 +21,8 @@ import (
 	"github.com/tinelese/wivre/llm/httpclient"
 )
 
+var errPriceCatalogAuth = errors.New("model catalog authorization required")
+
 // ChannelPriceQuote is a read-only import preview. All rates are USD per
 // million tokens. Public prices do not include private account discounts.
 type ChannelPriceQuote struct {
@@ -44,6 +46,12 @@ func (svc *ChannelService) QuoteChannelPrices(ctx context.Context, id int, revis
 // QuoteChannelGroupPrices rechecks the live public price table on a manual
 // selection. Missing groups must never fall back to an unrelated rate.
 func (svc *ChannelService) QuoteChannelGroupPrices(ctx context.Context, id int, revision time.Time, models []string, group string) (ChannelPriceQuote, error) {
+	return svc.QuoteChannelGroupPricesForKey(ctx, id, revision, models, group, nil)
+}
+
+// QuoteChannelGroupPricesForKey pins only the authenticated model lookup.
+// Public price directories never receive the selected key or saved headers.
+func (svc *ChannelService) QuoteChannelGroupPricesForKey(ctx context.Context, id int, revision time.Time, models []string, group string, keyIndex *int) (ChannelPriceQuote, error) {
 	if authz.RequireDirectUser(ctx) != nil ||
 		authz.RequireSystemUserScope(ctx, scopes.ScopeReadChannels) != nil ||
 		authz.RequireSystemUserScope(ctx, scopes.ScopeWriteChannels) != nil {
@@ -56,6 +64,9 @@ func (svc *ChannelService) QuoteChannelGroupPrices(ctx context.Context, id int, 
 			return ChannelPriceQuote{}, err
 		}
 		if !revision.Equal(ch.UpdatedAt) {
+			return ChannelPriceQuote{}, ErrChannelUpdatedConcurrently
+		}
+		if keyIndex != nil && savedProbeKey(ch, *keyIndex) == "" {
 			return ChannelPriceQuote{}, ErrChannelUpdatedConcurrently
 		}
 
@@ -73,7 +84,7 @@ func (svc *ChannelService) QuoteChannelGroupPrices(ctx context.Context, id int, 
 			return ChannelPriceQuote{}, errors.New("price preview requires at least one model")
 		}
 
-		result := svc.previewProviderPrices(ctx, ch, ids, group)
+		result := svc.previewProviderPrices(ctx, ch, ids, group, keyIndex)
 		// A quote from a channel that changed during the HTTP requests cannot
 		// safely be applied to the new provider or credentials.
 		current, err := db.Channel.Query().Where(channel.ID(id)).Select(channel.FieldUpdatedAt).Only(ctx)
@@ -87,7 +98,7 @@ func (svc *ChannelService) QuoteChannelGroupPrices(ctx context.Context, id int, 
 	})
 }
 
-func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Channel, ids []string, group string) ChannelPriceQuote {
+func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Channel, ids []string, group string, keyIndex *int) ChannelPriceQuote {
 	result := ChannelPriceQuote{Source: "none", Models: []ChannelQuotedModel{}}
 	if ch.Credentials.IsOAuth() || (!supportsEndpointPricing(ch.Type) && ch.Type != channel.TypeCodex && ch.Type != channel.TypeAnthropic) {
 		result.Reason = "unsupported"
@@ -115,8 +126,12 @@ func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Ch
 		fetcher := NewModelFetcher(svc.httpClient, svc)
 		preview, err := fetcher.fetchModels(ctx, FetchModelsInput{
 			ChannelID: &ch.ID, ChannelType: ch.Type.String(), BaseURL: ch.BaseURL,
+			SavedKeyIndex: keyIndex, ExpectedUpdatedAt: &ch.UpdatedAt,
 		}, previewModelPrices)
-		if err != nil || preview.Error != nil || preview.Fallback || preview.FallbackReason != nil || preview.CodexCatalogSkippedReason != nil {
+		if err != nil || preview == nil || preview.Error != nil || preview.Fallback || preview.FallbackReason != nil || preview.CodexCatalogSkippedReason != nil {
+			if errors.Is(err, errPriceCatalogAuth) {
+				public.reason = "auth_required"
+			}
 			if public.reason == "" && public.entries == nil {
 				public.reason = "unavailable"
 			}

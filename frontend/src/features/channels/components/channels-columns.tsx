@@ -1,11 +1,9 @@
 import { useCallback, useMemo, useState, memo } from 'react';
 import { format } from 'date-fns';
-import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { ColumnDef, Row, Table } from '@tanstack/react-table';
 import {
   IconPlayerPlay,
   IconAlertTriangle,
-  IconEdit,
   IconArchive,
   IconTrash,
   IconCheck,
@@ -23,13 +21,12 @@ import {
   IconClockPlay,
 } from '@tabler/icons-react';
 import { Google } from '@lobehub/icons';
-import { Boxes } from 'lucide-react';
+import { Boxes, ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
 import { ExecutionSpeed } from '@/features/requests/components/execution-speed';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
@@ -111,6 +108,7 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
   const hasDisabledAPIKeys = (channel.disabledAPIKeys?.length ?? 0) > 0;
 
   const handleDefaultTest = () => {
+    if (testChannel.isPending) return;
     testChannel.mutate({
       channelID: channel.id,
       modelID: channel.defaultTestModel || undefined,
@@ -128,25 +126,42 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
   }, [channel, setCurrentRow, setOpen]);
 
   if (!channelPermissions.canWrite) return null;
+  const testLabel = t(testChannel.isPending ? 'channels.dialogs.test.testingModel' : 'channels.actions.test');
   return (
-    <div className='flex items-center justify-center gap-1'>
-      <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('common.buttons.edit') + ' · ' + channel.name} title={t('common.buttons.edit')} onClick={handleEdit}>
-        <IconEdit className='h-3 w-3' />
-      </Button>
-      <Button size='sm' variant='outline' className='wivre-test-channel h-9 gap-1 px-2.5' aria-label={t('channels.actions.test') + ' · ' + channel.name} title={t('channels.actions.test')} onClick={handleDefaultTest} disabled={testChannel.isPending}>
-        <IconPlayerPlay className='size-4' />
+    <>
+      <button
+        type='button'
+        data-testid='channel-row-edit'
+        aria-label={t('common.buttons.edit') + ' · ' + channel.name}
+        onClick={handleEdit}
+      >
+        <span>{t('common.buttons.edit')}</span>
+      </button>
+      <button
+        type='button'
+        className='wivre-test-channel'
+        data-testid='channel-row-test'
+        aria-label={testLabel + ' · ' + channel.name}
+        aria-busy={testChannel.isPending}
+        title={channel.defaultTestModel ? t('channels.row.testModel', { model: channel.defaultTestModel }) : t('channels.dialogs.test.title')}
+        onClick={handleDefaultTest}
+        disabled={testChannel.isPending}
+      >
         <span>{t('channels.actions.test')}</span>
-      </Button>
+      </button>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('wivre.more') + ' · ' + channel.name} title={t('wivre.more')} data-testid='row-actions'>
-            <DotsHorizontalIcon className='h-3 w-3' />
-          </Button>
+        <DropdownMenuTrigger
+          type='button'
+          aria-label={t('wivre.more') + ' · ' + channel.name}
+          data-testid='row-actions'
+        >
+          <span>{t('wivre.more')}</span>
+          <ChevronDown aria-hidden size={13} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align='end' className='w-[160px]'>
+        <DropdownMenuContent align='end' className='w-max max-w-[min(21rem,calc(100vw-1rem))]'>
           <DropdownMenuItem onClick={handleOpenTestDialog}>
             <IconPlayerPlay size={16} className='mr-2' />
-            {t('channels.actions.test')}
+            {t('channels.row.chooseModels')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => {
@@ -299,7 +314,7 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </>
   );
 });
 

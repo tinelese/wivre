@@ -33,6 +33,13 @@
     <string name="refresh">刷新管理页</string>
     <string name="external">在其他应用中打开？</string>
     <string name="ssl">无法信任此网关的证书。</string>
+    <string name="channel_document_error">无法打开渠道文件。请选择一个可读取的 JSON 或 CSV 文件。</string>
+    <string name="channel_link_title">在本机预览渠道？</string>
+    <string name="channel_link_setup">请先手动启动本机网关并完成首次登录，再重新打开渠道链接。</string>
+    <string name="channel_link_note">请确认网站来源可信。加密渠道文件只会交给本机网关预览，确认导入后才会写入。</string>
+    <string name="channel_link_preview">在本机预览</string>
+    <string name="channel_link_invalid">渠道链接无效。请获取新的加密链接，或改用 JSON 文件导入。</string>
+    <string name="channel_link_retry">请完成当前操作并登录本机工作区，然后重新打开渠道链接。</string>
     <string name="download">打开下载</string>
     <string name="download_desc">文件会在外部打开，以减少 Wivre 的本机缓存占用。</string>
     <string name="offline">网关未响应</string>
@@ -66,6 +73,7 @@
     <string name="lan_copied">已复制局域网地址</string>
     <string name="lan_enable">开启局域网访问</string>
     <string name="lan_disable">关闭局域网访问</string>
+    <string name="lan_label">局域网访问</string>
     <string name="lan_title">在当前网络共享 API？</string>
     <string name="lan_note">请只在可信的 Wi-Fi 或以太网中使用。HTTP 请求和项目密钥会以明文传输。管理页仅限本机访问，切换网络或停止网关会结束共享。</string>
     <string name="lan_running">局域网访问已开启</string>

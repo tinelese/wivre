@@ -9,13 +9,15 @@ const {
   channelImportBatchSize,
   channelImportMaxBytes,
   channelImportMaxRows,
-  channelImportTemplate,
   existingNameIssues,
+  inspectChannelInput,
   parseChannelImport,
   readChannelFile,
+  readEnvelope,
   supportsImportKey,
   validImportKey,
 } = await import('./channel-import.ts');
+const { backupMaxBytes } = await import('./channel-snapshot.ts');
 
 const fixture = readFileSync(new URL('../../../../tests/fixtures/example.wivchannels', import.meta.url), 'utf8');
 const example = JSON.parse(fixture).channels[0];
@@ -36,14 +38,35 @@ test('the Wivre v1 example migrates metadata, never credentials or enabled state
   assert.deepEqual(variables.input0.tags, ['team-a']);
 });
 
-test('both downloadable templates can be previewed without placeholder keys', () => {
-  for (const format of ['wivchannels', 'csv']) {
-    const text = channelImportTemplate(format);
-    const result = parseChannelImport(text, format);
-    assert.deepEqual(result.issues, []);
-    assert.equal(result.rows.length, 1);
-    assert.equal(result.rows[0].apiKey, '');
-    assert.ok(result.rows[0].supportedModels.includes(result.rows[0].defaultTestModel));
+test('one entry recognizes files by content, handles old extensions and never turns plain data into a website hand-off', async () => {
+  const plain = '\uFEFF\n' + fixture;
+  const csvText = '\uFEFF\nopenai,"Name, A",https://example.test,,a';
+  const snapshot = JSON.stringify({
+    version: '1.4', timestamp: '2027-01-01T00:00:00Z',
+    channels: [{ credentials: { apiKeys: ['fixture-key'] }, type: 'openai', name: 'A', status: 'disabled' }],
+  });
+  for (const filename of ['channels.json', 'old.WIVCHANNELS', 'old.csv']) {
+    const text = await readChannelFile(new File([plain], filename));
+    assert.deepEqual(inspectChannelInput(text), { kind: 'configuration', settingsOnly: true, preview: wivre(plain) });
+  }
+  assert.deepEqual(inspectChannelInput(csvText), { kind: 'configuration', settingsOnly: false, preview: csv(csvText) });
+  assert.deepEqual(inspectChannelInput(snapshot), { kind: 'snapshot' });
+  for (const text of [plain, csvText, snapshot, 'not a document', '[]', '{}']) {
+    assert.equal(readEnvelope(text), undefined);
+  }
+});
+
+test('a malformed or ambiguous backup stays out of the restore path', () => {
+  for (const input of [
+    '{"version":"1.4","timestamp":"","channels":[],"channels":[]}',
+    '{"version":"1.4","timestamp":"","channels":[],"sealed":""}',
+    '{"version":"1.4","timestamp":"","channels":[{"credentials":{"a":1,"a":2}}]}',
+    '{"version":"1.4","timestamp":"","channels":[],"format":"another"}',
+  ]) {
+    const result = inspectChannelInput(input);
+    assert.equal(result.kind, 'configuration');
+    assert.equal(result.preview.rows.length, 0);
+    assert.ok(result.preview.issues.length);
   }
 });
 
@@ -162,10 +185,12 @@ test('only ordinary unmasked keys can be submitted, and user data never enters G
 });
 
 test('file extension, malformed UTF-8, byte limits and record limits are enforced before writes', async () => {
-  assert.equal(await readChannelFile(new File([fixture], 'demo.WIVCHANNELS'), 'wivchannels'), fixture);
-  assert.deepEqual(await readChannelFile(new File([fixture], 'demo.wivchannels.js'), 'wivchannels'), { reason: 'file' });
-  assert.deepEqual(await readChannelFile(new File([new Uint8Array([0xff])], 'bad.csv'), 'csv'), { reason: 'file' });
-  assert.deepEqual(await readChannelFile({ size: channelImportMaxBytes + 1, name: 'huge.csv' }, 'csv'), { reason: 'size' });
+  assert.equal(await readChannelFile(new File([fixture], 'demo.WIVCHANNELS')), fixture);
+  assert.equal(await readChannelFile(new File([fixture], 'shared', { type: 'application/json' })), fixture);
+  assert.deepEqual(await readChannelFile(new File([fixture], 'demo.wivchannels.js')), { reason: 'file' });
+  assert.deepEqual(await readChannelFile(new File([new Uint8Array([0xff])], 'bad.csv')), { reason: 'file' });
+  assert.deepEqual(await readChannelFile({ size: backupMaxBytes + 1, name: 'huge.json' }), { reason: 'size' });
+  assert.equal(inspectChannelInput('x'.repeat(channelImportMaxBytes + 1)).preview.issues[0].reason, 'size');
   assert.equal(wivre('界'.repeat(Math.ceil(channelImportMaxBytes / 3))).issues[0].reason, 'size');
   const records = Array.from({ length: channelImportMaxRows }, (_, i) => ({ ...example, name: String(i) }));
   assert.equal(wivre(json(...records)).rows.length, channelImportMaxRows);

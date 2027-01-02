@@ -33,9 +33,6 @@ function RateLimitPanel({ channel, close }: { channel: Channel; close: () => voi
   // merge unrelated edits while protecting a newer rate limit.
   const [snapshot] = useState(channel);
   const [draft, setDraft] = useState(() => createLimits(snapshot.settings));
-  const [source, setSource] = useState<'empty' | 'automatic' | 'manual'>(() =>
-    draft.initial.maxConcurrent === '' ? 'empty' : 'manual'
-  );
   const { patch, error } = limitsPatch(draft);
   const update = useUpdateChannelSettings(snapshot);
   const changed = 'rateLimit' in patch;
@@ -63,25 +60,13 @@ function RateLimitPanel({ channel, close }: { channel: Channel; close: () => voi
         <ConcurrencyCheck
           channel={snapshot}
           currentValue={draft.values.maxConcurrent === '' ? null : Number(draft.values.maxConcurrent)}
-          clearAutomatic={() => {
-            if (source !== 'automatic' || pending) return;
-            setSource('empty');
-            setDraft(previous => ({ ...previous, values: { ...previous.values, maxConcurrent: '' } }));
-          }}
-          fill={(count, automatic) => {
-            if (pending || (automatic && source !== 'empty')) return false;
-            setSource(automatic ? 'automatic' : 'manual');
-            setDraft(previous => withMaxConcurrent(previous, count));
-            return true;
-          }}
+          locked={pending || channel.updatedAt !== snapshot.updatedAt}
+          fill={count => setDraft(previous => withMaxConcurrent(previous, count))}
         />
         <fieldset disabled={pending} className='min-w-0 text-sm [&_h4]:font-semibold [&_input]:min-h-11 [&_label]:font-medium'>
           <EditorLimits
             draft={draft}
-            onChange={next => {
-              if (next.values.maxConcurrent !== draft.values.maxConcurrent) setSource('manual');
-              setDraft(next);
-            }}
+            onChange={setDraft}
           />
         </fieldset>
       </div>

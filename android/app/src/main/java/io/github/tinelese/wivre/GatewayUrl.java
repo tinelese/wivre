@@ -125,6 +125,14 @@ public final class GatewayUrl {
         } catch (IllegalArgumentException e) { return false; }
     }
 
+    static boolean isChannelsPage(String base, String link) {
+        if (base == null || link == null) return false;
+        if (!(DEVICE_URL.equals(base) ? containsDevice(link) : contains(base, link))) return false;
+        String path = URI.create(link).getRawPath();
+        String channels = URI.create(base).getRawPath() + "channels";
+        return channels.equals(path) || (channels + "/").equals(path);
+    }
+
     static boolean isBackupPage(String base, String link) {
         if (base == null || link == null) return false;
         if (!(DEVICE_URL.equals(base) ? containsDevice(link) : contains(base, link))) return false;

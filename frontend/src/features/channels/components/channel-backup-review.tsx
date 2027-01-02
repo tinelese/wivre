@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -43,18 +44,18 @@ export function ChannelBackupReview({ snapshot, onBack, onClose }: {
   }
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose(); }}>
-      <DialogContent data-testid='channel-backup' showCloseButton={!busy} className='flex max-h-[calc(100dvh-1.5rem)] min-w-0 flex-col gap-3 overflow-hidden p-4 sm:max-w-2xl'>
-        <DialogHeader className='shrink-0 text-start'>
+      <DialogContent data-testid='channel-backup' showCloseButton={!busy} className='wivre-channel-exchange flex min-w-0 flex-col gap-4 overflow-hidden p-4 sm:max-w-2xl sm:p-6'>
+        <DialogHeader className='shrink-0 pr-7 text-start'>
           <DialogTitle>{t('channels.backup.title')} · {rows.length}</DialogTitle>
           <DialogDescription>{t('channels.backup.summary', { prices })}</DialogDescription>
         </DialogHeader>
-        <div className='min-h-0 space-y-3 overflow-y-auto px-1 text-sm [overflow-wrap:anywhere]'>
+        <div className='wivre-exchange-body space-y-3'>
           {rows.some(row => row.unknownDisabled) && <p role='status'>{t('channels.backup.keyState')}</p>}
           {(['enabled', 'disabled', 'archived'] as const).map(status => {
             const group = rows.filter(row => row.status === status);
             return group.length ? (
-              <details key={status} open className='divide-y rounded-xl border' data-testid={'backup-group-' + status}>
-                <summary className='bg-muted/40 cursor-pointer rounded-t-xl px-3 py-2 font-medium'>{t('channels.status.' + status)} · {group.length}</summary>
+              <details key={status} open className='wivre-import-group' data-status={status} data-testid={'backup-group-' + status}>
+                <summary>{t('channels.status.' + status)} · {group.length}</summary>
                 {group.map(row => (
                   <div key={row.line} className='space-y-1 px-3 py-2'>
                     <div className='flex flex-wrap justify-between gap-x-2'>
@@ -74,13 +75,16 @@ export function ChannelBackupReview({ snapshot, onBack, onClose }: {
           })}
         </div>
         {failed && <p className='text-destructive text-sm' role='alert'>{t('channels.transfer.interrupted')}</p>}
-        {active && <label className='flex items-start gap-2 text-sm'>
-          <input type='checkbox' className='mt-1' data-testid='backup-confirm' disabled={busy} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
+        {active && <label className='wivre-import-confirm'>
+          <input type='checkbox' data-testid='backup-confirm' disabled={busy} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />
           {t('channels.transfer.activate')}
         </label>}
         <DialogFooter pinned divided>
-          <Button variant='outline' disabled={busy} onClick={onBack}>{t('common.back')}</Button>
-          <Button data-testid='backup-submit' disabled={busy || blocked} onClick={submit}>{t('channels.dialogs.bulkImport.importButton', { count: rows.length })}</Button>
+          <Button variant='outline' disabled={busy} onClick={onBack}><ArrowLeft aria-hidden />{t('common.back')}</Button>
+          <Button data-testid='backup-submit' disabled={busy || blocked} onClick={submit}>
+            {busy && <Loader2 className='animate-spin' aria-hidden />}
+            {t('channels.dialogs.bulkImport.importButton', { count: rows.length })}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

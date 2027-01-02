@@ -61,16 +61,28 @@ var (
 // GitHub's asset digests and the publisher's manifest must both match. These
 // are integrity checks under the official HTTPS origin, not code signatures.
 func DownloadWindowsDesktop(ctx context.Context, current, tag string, includeBeta bool, dir string) (*WindowsDesktopUpdate, error) {
-	client := &http.Client{Timeout: 15 * time.Minute, CheckRedirect: desktopRedirect}
-	return downloadWindowsDesktop(ctx, client, current, tag, includeBeta, dir)
+	return DownloadWindowsDesktopWithProgress(ctx, current, tag, includeBeta, dir, nil)
+}
+
+// DownloadWindowsDesktopWithProgress reports verified-source ZIP byte counts.
+// The staged path is returned only after verification and extraction.
+func DownloadWindowsDesktopWithProgress(ctx context.Context, current, tag string, includeBeta bool, dir string, progress func(received, total int64)) (*WindowsDesktopUpdate, error) {
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+	defer cancel()
+	client := &http.Client{CheckRedirect: desktopRedirect}
+	return stageDesktop(ctx, client, current, tag, includeBeta, dir, progress)
 }
 
 func downloadWindowsDesktop(ctx context.Context, client *http.Client, current, tag string, includeBeta bool, dir string) (*WindowsDesktopUpdate, error) {
+	return stageDesktop(ctx, client, current, tag, includeBeta, dir, nil)
+}
+
+func stageDesktop(ctx context.Context, client *http.Client, current, tag string, includeBeta bool, dir string, progress func(int64, int64)) (*WindowsDesktopUpdate, error) {
 	// A tag is used in a path only after strict parsing. Keep the same channel
 	// rules and beta numbering as Check, including beta9 < beta10.
 	v, err := semver.StrictNewVersion(strings.TrimPrefix(current, "v"))
 	if err != nil || v.Metadata() != "" || !IsNewerVersion(current, tag) || !validDesktopTag(tag, includeBeta) {
-		return nil, errors.New("invalid desktop update version")
+		return nil, &downloadProblem{kind: "unavailable"}
 	}
 	var metadata bytes.Buffer
 	if err := getDesktopFile(ctx, client, desktopTagURL+tag, maxDesktopMetadata, "", &metadata); err != nil {
@@ -78,7 +90,7 @@ func downloadWindowsDesktop(ctx context.Context, client *http.Client, current, t
 	}
 	var entry desktopRelease
 	if err := json.Unmarshal(metadata.Bytes(), &entry); err != nil || selectLatestGitHubRelease([]GitHubRelease{entry.GitHubRelease}, includeBeta, time.Now().UTC()) != tag {
-		return nil, errors.New("desktop release not published on this track")
+		return nil, &downloadProblem{kind: "unavailable"}
 	}
 	name := "wivre-desktop-" + strings.TrimPrefix(tag, "v") + "-windows-amd64-portable.zip"
 	archive, err := entry.asset(name, maxDesktopArchive)
@@ -95,7 +107,7 @@ func downloadWindowsDesktop(ctx context.Context, client *http.Client, current, t
 		return nil, fmt.Errorf("fetch desktop checksums: %w", err)
 	}
 	if !desktopChecksumMatches(sums.String(), archive) {
-		return nil, errors.New("desktop release checksum mismatch")
+		return nil, &downloadProblem{kind: "integrity"}
 	}
 
 	z, err := newDesktopArchive(dir)
@@ -104,10 +116,14 @@ func downloadWindowsDesktop(ctx context.Context, client *http.Client, current, t
 	}
 	defer os.Remove(z.Name())
 	defer z.Close()
-	if err := getDesktopFile(ctx, client, archive.URL, archive.Size, archive.Digest, z); err != nil {
+	if err := downloadArchive(ctx, client, archive, z, progress); err != nil {
 		return nil, fmt.Errorf("download desktop package: %w", err)
 	}
-	return unpackDesktop(ctx, z, archive.Size, tag, dir)
+	staged, err := unpackDesktop(ctx, z, archive.Size, tag, dir)
+	if err != nil && DesktopErrorKind(err) == "" {
+		return nil, &downloadProblem{kind: "package"}
+	}
+	return staged, err
 }
 
 func validDesktopTag(tag string, includeBeta bool) bool {
@@ -128,12 +144,12 @@ func (r desktopRelease) asset(name string, limit int64) (desktopAsset, error) {
 		digest, ok := strings.CutPrefix(a.Digest, "sha256:")
 		if selected.Name != "" || a.State != "uploaded" || a.Size <= 0 || a.Size > limit ||
 			!ok || !desktopDigest.MatchString(digest) || a.URL != ReleasesURL+"/download/"+r.TagName+"/"+name {
-			return desktopAsset{}, errors.New("invalid desktop release asset")
+			return desktopAsset{}, &downloadProblem{kind: "integrity"}
 		}
 		selected = a
 	}
 	if selected.Name == "" {
-		return desktopAsset{}, errors.New("missing desktop release asset")
+		return desktopAsset{}, &downloadProblem{kind: "unavailable"}
 	}
 	return selected, nil
 }
@@ -163,40 +179,6 @@ func desktopRedirect(req *http.Request, via []*http.Request) error {
 	return nil
 }
 
-func getDesktopFile(ctx context.Context, client *http.Client, url string, limit int64, digest string, dest io.Writer) error {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return errors.New("invalid release request")
-	}
-	req.Header.Set("User-Agent", "Wivre-Desktop-Updater")
-	req.Header.Set("Accept-Encoding", "identity")
-	if digest == "" {
-		req.Header.Set("Accept", "application/vnd.github+json")
-	} else {
-		req.Header.Set("Accept", "application/octet-stream")
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return errors.New("release request failed")
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK || resp.ContentLength > limit || (digest != "" && resp.ContentLength >= 0 && resp.ContentLength != limit) {
-		return fmt.Errorf("unexpected release response (HTTP %d)", resp.StatusCode)
-	}
-	hash := sha256.New()
-	n, err := io.Copy(io.MultiWriter(dest, hash), io.LimitReader(resp.Body, limit+1))
-	if err != nil || n == 0 || n > limit {
-		return errors.New("invalid release response size")
-	}
-	if digest != "" && (n != limit || "sha256:"+hex.EncodeToString(hash.Sum(nil)) != digest) {
-		return errors.New("release digest mismatch")
-	}
-	return nil
-}
-
 func unpackDesktop(ctx context.Context, archive io.ReaderAt, size int64, tag, dir string) (*WindowsDesktopUpdate, error) {
 	z, err := zip.NewReader(archive, size)
 	if err != nil || len(z.File) != 1 {
@@ -219,6 +201,9 @@ func unpackDesktop(ctx context.Context, archive io.ReaderAt, size int64, tag, di
 	defer out.Close()
 	hash := sha256.New()
 	n, err := io.Copy(io.MultiWriter(out, hash), io.LimitReader(input, int64(entry.UncompressedSize64)+1))
+	if err != nil && DesktopErrorKind(err) == "storage" {
+		return nil, err
+	}
 	if err != nil || n != int64(entry.UncompressedSize64) {
 		return nil, errors.New("invalid desktop executable contents")
 	}

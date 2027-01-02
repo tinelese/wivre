@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertCircle, ArrowDown, ChevronDown, CircleDollarSign, Database, FileText } from 'lucide-react';
+import { AlertCircle, ArrowDown, FileText, Maximize2, Minimize2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { useGeneralSettings } from '@/features/system/data/system';
-import { useIsMobile } from '@/hooks/use-mobile';
 import { extractNumberID } from '@/lib/utils';
-import { type Request, type RequestExecution, type UsageLog, useRequest, useRequestExecutions, useUsageLogs } from '../data';
+import { type Request, type RequestExecution, useRequest, useRequestExecutions } from '../data';
 import { getRealtimeAuditRecordKind } from '../utils/realtime-record';
-import { DetailLoadError, duration, ExecutionHistory, executionPage, LoadingDetail, StatusBadge } from './request-detail-executions';
+import { DetailLoadError, ExecutionHistory, executionPage, LoadingDetail, StatusBadge } from './request-detail-executions';
 import { DetailJson, RequestBodyPanel, ResponseBodyPanel } from './request-detail-payload';
-import { ChannelReference, PayloadDisclosure } from './request-page-frame';
+import { summarizeRequestError } from './request-detail-diagnostics';
+import { UsageSummary, useDetailUsage } from './request-detail-usage';
+import { Metadata, RouteSummary, Timing } from './request-detail-overview';
 import './request-detail.css';
 
 interface RequestDetailContentProps {
@@ -52,87 +51,15 @@ export function RequestDetailView({
   );
 }
 
-function UsageSummary({ usage }: { usage: UsageLog }) {
-  const { t, i18n } = useTranslation();
-  const { data: settings } = useGeneralSettings();
-  const mobile = useIsMobile();
-  const [showBreakdown, setShowBreakdown] = useState(false);
-  const expanded = !mobile || showBreakdown;
-  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
-  const amount = (val: number | null | undefined) => val == null ? '—' : t('currencies.format', {
-    val, currency: settings?.currencyCode ?? 'USD', locale, minimumFractionDigits: 6,
-  });
-  const subtotal = (...codes: string[]) => {
-    const items = usage.costItems?.filter((item) => codes.includes(item.itemCode));
-    return items?.length ? items.reduce((sum, item) => sum + item.subtotal, 0) : undefined;
-  };
-  const cached = usage.promptCachedTokens ?? 0;
-  const written = usage.promptWriteCachedTokens ?? 0;
-  const rate = (value: number) => (value * 100 / usage.promptTokens).toLocaleString(locale, { maximumFractionDigits: 1 });
-  const libraryPrice = usage.costPriceReferenceID?.startsWith('model_library:');
-
-  return (
-    <section className='wivre-detail-usage' aria-label={t('requests.detail.tabs.usage')}>
-      {mobile && (
-        <button type='button' className='wivre-usage-toggle' data-testid='usage-breakdown'
-          aria-expanded={showBreakdown} onClick={() => setShowBreakdown(!showBreakdown)}>
-          <Database className='size-4 shrink-0' aria-hidden />
-          <span>{t('requests.columns.tokens')} {usage.totalTokens.toLocaleString(locale)}</span>
-          <span>{usage.totalCost == null ? t('usageCost.noPrice') : amount(usage.totalCost)}</span>
-          <ChevronDown className='size-4 shrink-0' aria-hidden />
-        </button>
-      )}
-      {expanded && <>
-        <div className='flex min-w-0 flex-wrap items-center gap-2'>
-          <Database className='text-muted-foreground size-4 shrink-0' aria-hidden />
-          <h3 className='text-sm font-medium'>{t('requests.detail.tabs.usage')}</h3>
-          <Badge variant='outline'>{t(`usageLogs.source.${usage.source}`)}</Badge>
-          {libraryPrice && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className='text-amber-700 dark:text-amber-400' tabIndex={0} role='img' aria-label={t('usageLogs.modelLibraryPriceHint')}>
-                  <CircleDollarSign className='size-4' />
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{t('usageLogs.modelLibraryPriceHint')}</TooltipContent>
-            </Tooltip>
-          )}
-        </div>
-        <dl>
-          <div>
-            <dt>{t('usageLogs.columns.inputLabel')}</dt>
-            <dd>{usage.promptTokens.toLocaleString(locale)}</dd>
-            <dd>{amount(subtotal('prompt_tokens', 'decisions_input_tokens'))}</dd>
-          </div>
-          <div>
-            <dt>{t('usageLogs.columns.outputLabel')}</dt>
-            <dd>{usage.completionTokens.toLocaleString(locale)}</dd>
-            <dd>{amount(subtotal('completion_tokens'))}</dd>
-            {!!usage.completionReasoningTokens && <dd>{t('requests.columns.reasoning')} {usage.completionReasoningTokens.toLocaleString(locale)}</dd>}
-          </div>
-          <div>
-            <dt>{t('usageLogs.columns.promptCachedTokens')}</dt>
-            <dd>
-              {cached.toLocaleString(locale)}
-              {cached > 0 && usage.promptTokens > 0 && <small>{t('requests.columns.cacheHitRate', { rate: rate(cached) })}</small>}
-            </dd>
-            <dd>{amount(subtotal('prompt_cached_tokens', 'prompt_write_cached_tokens'))}</dd>
-            {written > 0 && (
-              <dd>
-                {t('requests.columns.writeCache')} {written.toLocaleString(locale)}
-                {usage.promptTokens > 0 && <span>{t('requests.columns.writeCacheRate', { rate: rate(written) })}</span>}
-              </dd>
-            )}
-          </div>
-          <div>
-            <dt>{t('usageLogs.columns.totalTokens')}</dt>
-            <dd>{usage.totalTokens.toLocaleString(locale)}</dd>
-            <dd>{usage.totalCost == null ? t('usageCost.noPrice') : amount(usage.totalCost)}</dd>
-          </div>
-        </dl>
-      </>}
-    </section>
-  );
+function failureHint(status?: number, code?: string) {
+  if (code === 'quota_reserve_unavailable') return 'requests.detail.quotaUnknown';
+  if (code === 'quota_reserve_reached') return 'requests.detail.quotaExceeded';
+  if (status === 401 || status === 403) return 'requests.detail.checkAccess';
+  if (status === 400 || status === 422) return 'requests.detail.checkInput';
+  if (status === 429) return 'requests.detail.checkLimits';
+  if (status === 408 || status === 504) return 'requests.detail.checkTimeout';
+  if (status && status >= 500) return 'requests.detail.checkProvider';
+  return undefined;
 }
 
 function FailureNotice({ request, failed, quota, locating, onLocate }: {
@@ -143,10 +70,8 @@ function FailureNotice({ request, failed, quota, locating, onLocate }: {
   onLocate: () => void;
 }) {
   const { t } = useTranslation();
-  const body = request.responseBody;
-  const code = body?.error?.code ?? body?.error_code ?? body?.error?.type;
-  const status = body?.status_code ?? body?.error?.status_code;
-  const showCode = (typeof code === 'string' || typeof code === 'number') && /^[a-zA-Z0-9_.-]{1,128}$/.test(String(code));
+  const { code, status, message } = summarizeRequestError(request.responseBody, failed);
+  const hint = failureHint(status, code);
   const useExecution = failed && !quota;
 
   return (
@@ -156,18 +81,19 @@ function FailureNotice({ request, failed, quota, locating, onLocate }: {
           <AlertCircle className='text-destructive size-5 shrink-0' aria-hidden />
           <h3>{t('common.messages.errorMessage')}</h3>
           {typeof status === 'number' && status > 0 && <Badge variant='outline'>HTTP {status}</Badge>}
-          {showCode && <Badge variant='outline' className='font-mono'>{code}</Badge>}
+          {code && <Badge variant='outline' className='font-mono'>{code}</Badge>}
         </div>
-        {quota && typeof body.error.message === 'string' && <p>{body.error.message}</p>}
+        {message && <p className='wivre-failure-message'>{message}</p>}
+        {hint && <p className='wivre-failure-hint'>{t(hint)}</p>}
         {failed && !quota && (
           <p className='flex flex-wrap items-center gap-x-2'>
             <span>{t('requests.detail.latestFailure')}</span>
             <span>#{extractNumberID(failed.id)}</span>
             {failed.channel?.name && <span>{failed.channel.name}</span>}
-            {failed.responseStatusCode != null && failed.responseStatusCode > 0 && <code>HTTP {failed.responseStatusCode}</code>}
+            {failed.responseStatusCode != null && failed.responseStatusCode !== status && failed.responseStatusCode > 0 && <code>HTTP {failed.responseStatusCode}</code>}
           </p>
         )}
-        {!locating && !quota && !failed && !showCode && <p>{t('requests.detail.failureInResponse')}</p>}
+        {!locating && !quota && !failed && !code && !message && <p>{t('requests.detail.failureInResponse')}</p>}
       </div>
       <Button variant='outline' size='sm' disabled={locating} onClick={onLocate}>
         <ArrowDown aria-hidden />{t(locating ? 'common.loading' : useExecution ? 'requests.detail.locateFailure' : 'requests.detail.inspectResponse')}
@@ -185,14 +111,15 @@ function RequestReport({ request, projectId, isPreviewStreaming }: {
   const queryClient = useQueryClient();
   const requestId = request.id;
   const [manualTab, setManualTab] = useState<string>();
+  const [reading, setReading] = useState(false);
   const [locateVersion, setLocateVersion] = useState(0);
   const tabs = useRef<HTMLDivElement>(null);
   const previousStatus = useRef(request.status);
   const inProgress = request.status === 'pending' || request.status === 'processing';
   const executions = useRequestExecutions(requestId, executionPage, { projectId, summaryOnly: true });
-  const usage = useUsageLogs({
-    first: 1, where: { requestID: requestId }, orderBy: { field: 'CREATED_AT', direction: 'DESC' },
-  }, { projectId, enabled: !inProgress });
+  const usage = useDetailUsage(requestId, projectId, !inProgress);
+  const output = usage.total && usage.rows.length === usage.total
+    ? usage.rows.reduce((sum, row) => sum + row.completionTokens, 0) : undefined;
 
   useEffect(() => {
     if (previousStatus.current !== request.status) {
@@ -217,11 +144,10 @@ function RequestReport({ request, projectId, isPreviewStreaming }: {
   const active = manualTab ?? defaultTab;
   const realtimeRecordKind = getRealtimeAuditRecordKind(request.format, request.responseBody);
   const realtimeSession = request.format === 'openai/realtime' ? request.requestBody?.realtime : undefined;
-  const usageLog = usage.data?.edges[0]?.node;
   const count = executions.data?.totalCount;
 
-  const locate = () => {
-    setManualTab(failed && !quota ? 'executions' : 'response');
+  const locate = (target: 'executions' | 'response') => {
+    setManualTab(target);
     setLocateVersion((value) => value + 1);
     window.requestAnimationFrame(() => {
       tabs.current?.querySelector<HTMLElement>('[role=tab][aria-selected=true]')?.focus({ preventScroll: true });
@@ -230,26 +156,26 @@ function RequestReport({ request, projectId, isPreviewStreaming }: {
   };
 
   return (
-    <div className='wivre-request-report'>
-      <section className='wivre-record-overview wivre-glass-card' data-testid='request-overview' aria-label={t('requests.detail.overview')}>
+    <div className='wivre-request-report' data-reading={reading}>
+      <section hidden={reading} className='wivre-record-overview wivre-glass-card' data-testid='request-overview' aria-label={t('requests.detail.overview')}>
         <div className='wivre-record-model'>
           <strong>{request.modelID || t('requests.columns.unknown')}</strong>
           <StatusBadge status={request.status} />
           {request.format && <code>{request.format}</code>}
           {request.stream != null && <span>{t(request.stream ? 'requests.stream.streaming' : 'requests.stream.nonStreaming')}</span>}
           <span>{t(`requests.source.${request.source}`)}</span>
+          {request.apiKey?.name && <span className='wivre-api-name'>{request.apiKey.name}</span>}
         </div>
-        <dl>
-          <div><dt>{t('requests.columns.channel')}</dt><dd><ChannelReference channel={request.channel ?? latest?.channel} /></dd></div>
-          <div><dt>{t('requests.dialogs.requestDetail.fields.apiKeyName')}</dt><dd>{request.apiKey?.name || '—'}</dd></div>
-          <div><dt>{t('requests.columns.latency')}</dt><dd>{duration(request.metricsLatencyMs)}</dd></div>
-          <div><dt>{t('requests.columns.firstTokenLatency')}</dt><dd>{duration(request.metricsFirstTokenLatencyMs)}</dd></div>
-        </dl>
         {request.status === 'failed' && (
-          <FailureNotice request={request} quota={quota} failed={failed} locating={locating} onLocate={locate} />
+          <FailureNotice request={request} quota={quota} failed={failed} locating={locating}
+            onLocate={() => locate(failed && !quota ? 'executions' : 'response')} />
         )}
-        {usageLog && <UsageSummary usage={usageLog} />}
-        {usage.isError && <DetailLoadError retry={() => void usage.refetch()} busy={usage.isFetching} />}
+        <RouteSummary request={request} latest={latest} count={count} inspect={() => locate('executions')} />
+        <Timing record={request} output={output} />
+        <div className='wivre-detail-folds'>
+          <UsageSummary requestId={requestId} usage={usage} />
+          <Metadata request={request} projectId={projectId} />
+        </div>
       </section>
 
       <section className='wivre-record-inspector wivre-glass-card'>
@@ -263,29 +189,37 @@ function RequestReport({ request, projectId, isPreviewStreaming }: {
                 {count != null && count > 0 && <span aria-hidden className='wivre-execution-count'>{count.toLocaleString()}</span>}
               </TabsTrigger>
             </TabsList>
+            <Button size='icon' variant='ghost' aria-pressed={reading} data-testid='request-reading-mode'
+              title={t(reading ? 'requests.detail.restore' : 'requests.detail.focus')}
+              aria-label={t(reading ? 'requests.detail.restore' : 'requests.detail.focus')}
+              onClick={() => {
+                setReading(!reading);
+                window.requestAnimationFrame(() => tabs.current?.scrollIntoView({ block: 'start' }));
+              }}>
+              {reading ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
+            </Button>
           </div>
           <TabsContent value='request' className='wivre-record-panel'>
-            <PayloadDisclosure key={requestId}>
+            <div className='wivre-payload-body'>
               {realtimeSession && typeof realtimeSession === 'object' && (
                 <section className='space-y-3'>
                   <h3 className='text-base font-semibold'>
                     {t(realtimeRecordKind === 'response' ? 'requests.detail.realtimeResponseRecord' : 'requests.detail.realtimeSession')}
                   </h3>
-                  {request.userAgent && <p className='text-muted-foreground text-xs'>{t('requests.columns.userAgent')} {request.userAgent}</p>}
                   <DetailJson data={{ ...realtimeSession, error_code: request.responseBody?.error_code, error: request.responseBody?.error }} />
                 </section>
               )}
               <RequestBodyPanel source={request} />
-            </PayloadDisclosure>
+            </div>
           </TabsContent>
           <TabsContent value='response' className='wivre-record-panel'>
-            <PayloadDisclosure key={requestId}>
+            <div className='wivre-payload-body'>
               <ResponseBodyPanel source={request} projectId={projectId}
                 isLive={!!isPreviewStreaming && request.status === 'processing'} />
-            </PayloadDisclosure>
+            </div>
           </TabsContent>
           <TabsContent value='executions' className='wivre-record-panel'>
-            <ExecutionHistory key={locateVersion} requestId={requestId} projectId={projectId} firstPage={executions}
+            <ExecutionHistory key={locateVersion} request={request} projectId={projectId} firstPage={executions}
               initialId={request.status === 'failed' ? failed?.id : undefined} />
           </TabsContent>
         </Tabs>

@@ -96,7 +96,7 @@ func TestSharingPositionFollowsWorkspaceAndStaysOnScreen(t *testing.T) {
 		{mygo.Rectangle{X: 1500, Y: 800, Width: 800, Height: 500}, mygo.Rectangle{Width: 1920, Height: 1040}, mygo.Point{X: 1460, Y: 740}},
 		{mygo.Rectangle{X: -300, Y: -200, Width: 600, Height: 500}, mygo.Rectangle{X: 4, Y: 42, Width: 1366, Height: 726}, mygo.Point{X: 4, Y: 42}},
 	} {
-		if got := sharingPosition(tc.owner, tc.area, 460, 300); got != tc.want {
+		if got := workspaceModalPosition(tc.owner, tc.area, 460, 300); got != tc.want {
 			t.Errorf("dialog at %v, want %v", got, tc.want)
 		}
 	}
@@ -122,6 +122,9 @@ func TestSharingOptionsNeverStartAListener(t *testing.T) {
 }
 
 func TestDesktopLANStatus(t *testing.T) {
+	if lanOff.accessibleName() != locales.LanTitle()+" · "+locales.LanOff() || lanOn.accessibleName() != locales.LanTitle()+" · "+locales.LanOn() {
+		t.Fatal("screen readers need the current state even without a visible on/off label")
+	}
 	s := newShell("http://127.0.0.1:18090", desktopSession{})
 	s.lanServer = &server.Server{}
 	s.firewallStatus = "shell_windows_could_not_complete_the_change"

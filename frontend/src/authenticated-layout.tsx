@@ -61,7 +61,7 @@ export function AuthenticatedLayout({ children }: Props) {
   useEffect(() => {
     const moduleId = resolveNavModule(location.pathname);
     if (moduleId) {
-      recordModuleVisit(moduleId, location.href);
+      recordModuleVisit(moduleId, location.href.split('#wivre-import=')[0]);
     }
   }, [location.pathname, location.href, recordModuleVisit]);
 

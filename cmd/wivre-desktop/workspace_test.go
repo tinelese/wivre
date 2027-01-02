@@ -110,6 +110,9 @@ func TestUpdatePanelRequiresLocalGesture(t *testing.T) {
 			{origin, origin + "/", target + "?url=anything", true},
 			{origin, origin + "/", target + "#foo", true},
 			{"http://10.0.0.1", "http://10.0.0.1/", "http://10.0.0.1" + suffix, true},
+			{origin, "https://127.0.0.1:19443/", target, true},
+			{origin, origin + "/", "https://127.0.0.1:19443" + suffix, true},
+			{"https://127.0.0.1:19443", "https://127.0.0.1:19443/", "https://127.0.0.1:19443" + suffix, true},
 		} {
 			if allowUpdatePanel(trial.origin, trial.source, trial.dest, trial.gesture) {
 				t.Errorf("unexpected acceptance of %+v", trial)

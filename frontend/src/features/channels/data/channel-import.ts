@@ -1,8 +1,10 @@
 import { planChannelKeys } from './channel-key-edits.ts';
+import { backupMaxBytes } from './channel-snapshot.ts';
+import { channelEnvelope, channelTransferMaxBytes, channelTransferMaxRows, type ChannelEnvelope } from './channel-transfer.ts';
 import { channelStatusSchema, channelTypeSchema, type ChannelStatus, type ChannelType } from './schema.ts';
 
-export const channelImportMaxBytes = 5 * 1024 * 1024;
-export const channelImportMaxRows = 1000;
+export const channelImportMaxBytes = channelTransferMaxBytes;
+export const channelImportMaxRows = channelTransferMaxRows;
 export type ChannelImportFormat = 'wivchannels' | 'csv';
 
 export interface ImportRow {
@@ -34,25 +36,15 @@ export interface ChannelPreview {
 }
 
 const csvHeader = 'type,name,baseURL,apiKey,supportedModels,defaultTestModel';
-const sample = {
-  type: 'openai',
-  name: 'OpenAI',
-  baseURL: 'https://api.openai.com/v1',
-  supportedModels: ['gpt-4.1', 'gpt-4.1-mini'],
-  defaultTestModel: 'gpt-4.1',
-};
 
-export function channelImportTemplate(format: ChannelImportFormat) {
-  if (format === 'csv') {
-    return csvHeader + '\r\n' +
-      [sample.type, sample.name, sample.baseURL, '', sample.supportedModels.join('|'), sample.defaultTestModel].join(',') + '\r\n';
-  }
-  return JSON.stringify({ format: 'wivre.channels', version: 1, channels: [sample] }, null, 2) + '\n';
-}
-
-export async function readChannelFile(file: File, format: ChannelImportFormat): Promise<string | ImportIssue> {
-  if (!file.name.toLowerCase().endsWith('.' + format)) return { reason: 'file' };
-  if (file.size > channelImportMaxBytes) return { reason: 'size' };
+export async function readChannelFile(file: File): Promise<string | ImportIssue> {
+  const named = /\.(?:json|wivchannels|csv)$/i.test(file.name);
+  // Android document providers can supply a MIME type without an extension.
+  const unnamed = !file.name.includes('.') && (file.type === 'application/json' || file.type === 'text/csv');
+  if (!named && !unnamed) return { reason: 'file' };
+  // Native snapshots have a larger allowance. Apply the tighter transfer
+  // limit after inspecting the content, regardless of its filename.
+  if (file.size > backupMaxBytes) return { reason: 'size' };
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
   } catch {
@@ -150,11 +142,11 @@ function parseRow(value: unknown, line: number, apiKey = ''): ImportRow | Import
 
 // JSON.parse would silently pick the last of two conflicting versions, URLs
 // or names. Scan only already-valid JSON, including keys written as escapes.
-function ambiguousDocument(text: string) {
+function ambiguousDocument(text: string, maxDepth = 2) {
   const objects: Set<string>[] = [];
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '{') {
-      if (objects.length >= 2) return true; // The v1 shape has no nested row objects.
+      if (objects.length >= maxDepth) return true;
       objects.push(new Set());
     } else if (text[i] === '}') {
       objects.pop();
@@ -177,13 +169,63 @@ function ambiguousDocument(text: string) {
 
 type Records = (ImportRow | ImportIssue)[];
 
-function jsonRows(text: string): Records {
-  let document: unknown;
+function parseDocument(text: string): unknown {
   try {
-    document = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
-    return [{ reason: 'json' }];
+    return undefined;
   }
+}
+
+function validatedEnvelope(source: string, document: unknown) {
+  const parsed = channelEnvelope.safeParse(document);
+  if (parsed.success && !ambiguousDocument(source, 1)) return parsed.data;
+}
+
+// Website hand-offs can only contain encrypted channel documents. Never
+// treat a malformed link as a plaintext import, a snapshot or pasted CSV.
+export function readEnvelope(text: string): ChannelEnvelope | undefined {
+  if (text.length > channelImportMaxBytes || new TextEncoder().encode(text).length > channelImportMaxBytes) return;
+  const source = text.replace(/^\uFEFF/, '');
+  return validatedEnvelope(source, parseDocument(source));
+}
+
+type ChannelInput =
+  | { kind: 'encrypted'; file: ChannelEnvelope }
+  | { kind: 'snapshot' }
+  | { kind: 'configuration'; preview: ChannelPreview; settingsOnly: boolean };
+
+export function inspectChannelInput(text: string): ChannelInput {
+  const problem = (reason: ImportProblem): ChannelInput => ({
+    kind: 'configuration', preview: { rows: [], issues: [{ reason }] }, settingsOnly: false,
+  });
+  if (text.length > backupMaxBytes) return problem('size');
+  const bytes = new TextEncoder().encode(text).length;
+  if (bytes > backupMaxBytes) return problem('size');
+  const source = text.replace(/^\uFEFF/, '').trimStart();
+  if (!source) return problem('empty');
+  if (source[0] !== '{' && source[0] !== '[') {
+    if (bytes > channelImportMaxBytes) return problem('size');
+    if (!source.includes(',')) return problem('version');
+    return { kind: 'configuration', settingsOnly: false, preview: previewRows(csvRows(text.replace(/^\uFEFF/, ''))) };
+  }
+  const value = parseDocument(source);
+  if (!isRecord(value)) return problem('json');
+  if ('nonce' in value || 'sealed' in value || 'wrappedKey' in value || value.version === 2) {
+    if (bytes > channelImportMaxBytes) return problem('size');
+    const file = validatedEnvelope(source, value);
+    return file ? { kind: 'encrypted', file } : problem('json');
+  }
+  if (!('format' in value) && typeof value.version === 'string' && 'timestamp' in value && 'channels' in value) {
+    if (ambiguousDocument(source, 128)) return problem('json');
+    return { kind: 'snapshot' };
+  }
+  if (bytes > channelImportMaxBytes) return problem('size');
+  return { kind: 'configuration', settingsOnly: true, preview: previewRows(jsonRows(source, value)) };
+}
+
+function jsonRows(text: string, document: unknown): Records {
+  if (document === undefined) return [{ reason: 'json' }];
   if (!isRecord(document) || document.format !== 'wivre.channels' || document.version !== 1) return [{ reason: 'version' }];
   if (Object.keys(document).length !== 3 || !Array.isArray(document.channels)) return [{ reason: 'json' }];
   if (document.channels.length > channelImportMaxRows) return [{ reason: 'limit' }];
@@ -264,7 +306,10 @@ export function parseChannelImport(text: string, format: ChannelImportFormat, ex
   }
   const source = text.replace(/^\uFEFF/, '');
   if (!source.trim()) return { rows: [], issues: [{ reason: 'empty' }] };
-  const entries = format === 'wivchannels' ? jsonRows(source) : csvRows(source);
+  return previewRows(format === 'wivchannels' ? jsonRows(source, parseDocument(source)) : csvRows(source), existingNames);
+}
+
+function previewRows(entries: Records, existingNames: readonly string[] = []): ChannelPreview {
   const rows: ImportRow[] = [];
   const issues: ImportIssue[] = [];
   const seen = new Set<string>();

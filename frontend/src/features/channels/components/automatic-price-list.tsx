@@ -8,10 +8,11 @@ import {
   providerPriceDrafts, quoteReasonText, referencePriceDraft, validQuoteRate,
   type PriceDraft, type QuoteReason,
 } from '../data/provider-prices';
+import { useProbeSelection } from '../data/use-probe-selection';
 import { type PriceLink, useAutomaticPrices } from '../data/automatic-prices';
 
 export function AutomaticPriceList({ channel, overrides, currency, confirmedRate, onDraft }: {
-  channel: Pick<Channel, 'id' | 'updatedAt' | 'supportedModels'>;
+  channel: Channel;
   overrides: Set<string>;
   currency?: string;
   confirmedRate: string;
@@ -19,6 +20,7 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
 }) {
   const { t, i18n } = useTranslation();
   const references = useAutomaticPrices(channel.id);
+  const { slots, slot, setSlot, selected } = useProbeSelection(channel);
   const [query, setQuery] = useState('');
   const [rate, setRate] = useState(confirmedRate);
   const active = useRef<AbortController | null>(null);
@@ -44,8 +46,9 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
   const linked = links.filter(row => row.price && !overrides.has(row.modelID)).length;
   const pending = links.filter(row => !row.price && !overrides.has(row.modelID)).length;
   const filter = links.length > 8 ? query.trim().toLowerCase() : '';
-  const visible = filter ? links.filter(row => [row.modelID, row.referenceModel, row.provider]
+  const filtered = filter ? links.filter(row => [row.modelID, row.referenceModel, row.provider]
     .some(value => value?.toLowerCase().includes(filter))) : links;
+  const visible = selected ? [...filtered].sort((a, b) => Number(b.modelID === selected) - Number(a.modelID === selected)) : filtered;
   const missing = visible.map(link => link.modelID).filter(id => !overrides.has(id));
   const quote = async (model?: string, group?: PriceGroup) => {
     if (!canQuote || active.current || !missing.length) return;
@@ -54,7 +57,7 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
     active.current = controller;
     setStatus({ model, reason: 'checking' });
     try {
-      const result = await requestChannelPrices(channel, ids, controller.signal, group?.id);
+      const result = await requestChannelPrices(channel, ids, controller.signal, group?.id, slot);
       if (controller.signal.aborted) return;
       const rows = providerPriceDrafts(ids, result.models, overrides, exchange);
       const reason = result.reason ?? 'no_match';
@@ -128,6 +131,13 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
         <p className='text-muted-foreground min-w-0 flex-1 basis-60 text-xs'>
           {t(!currency ? 'probe.currencyUnknown' : currency === 'USD' ? 'probe.quoteHelp' : 'probe.priceCurrency')}
         </p>
+        {slots.length > 1 && <label className='grid min-w-0 gap-1 text-xs'>
+          {t('wivre.accessKey')}
+          <select className='border-input bg-background min-h-10 min-w-0 rounded-lg border px-2' data-testid='quote-key' value={slot}
+            disabled={checking} onChange={event => { setStatus(undefined); setSlot(Number(event.target.value)); }}>
+            {slots.map(index => <option key={index} value={index}>{t('probe.slot', { index: index + 1 })}</option>)}
+          </select>
+        </label>}
         {needsConversion && (
           <label className='inline-flex min-w-0 items-center gap-2 text-sm'>
             <span>1 USD =</span>
@@ -167,7 +177,8 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
           const cached = rate('prompt_cached_tokens');
           const write = rate('prompt_write_cached_tokens');
           return (
-            <li key={link.modelID} data-source={source} className='flex flex-wrap items-center gap-2 py-3'>
+            <li key={link.modelID} data-source={source} data-selected={selected === link.modelID}
+              className='flex flex-wrap items-center gap-2 py-3 data-[selected=true]:bg-accent/50 data-[selected=true]:px-2'>
               <div className='min-w-0 flex-1 basis-48'>
                 <strong className='block text-sm font-semibold [overflow-wrap:anywhere]'>{link.modelID}</strong>
                 <div className='text-sm text-muted-foreground [overflow-wrap:anywhere]'>

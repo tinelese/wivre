@@ -129,8 +129,20 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, f
   async function checks() {
     await expect(tab('checks')).toHaveAttribute('aria-selected', 'true');
     await expect(item('editor-save-first')).toHaveCount(0);
+    const capacity = item('probe-concurrency');
+    const charge = item('probe-billing');
+    await expect(item('checks-billing')).toHaveAttribute('aria-selected', 'true');
+    await expect(charge).toHaveAttribute('aria-busy', 'false');
+    await expect(item('start-billing')).toBeEnabled();
+    await charge.getByTestId('probe-options').click();
+    const source = charge.getByRole('combobox', { name: 'Billing source' });
+    await expect(source).toHaveValue('auto');
+    await source.selectOption('newapi');
+    await expect(item('start-billing')).toBeEnabled();
+    await source.selectOption('auto');
+    await item('checks-tools').click();
     await expect(item('tool-model')).toHaveValue(model);
-    for (const id of ['verify-all-tools', 'probe-scope', 'start-concurrency', 'editor-open-test']) {
+    for (const id of ['verify-all-tools', 'probe-scope', 'editor-open-test']) {
       await expect(item(id)).toBeVisible();
       await expect(item(id)).toBeEnabled();
     }
@@ -142,21 +154,17 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, f
     await item('probe-scope').selectOption('all');
     await expect(item('tool-cost-notice')).toContainText('7');
     await item('probe-scope').selectOption('common');
-    const capacity = item('probe-concurrency');
-    const charge = item('probe-billing');
+    await item('checks-concurrency').click();
     await expect(capacity).toHaveAttribute('aria-busy', 'false');
-    await expect(charge).toHaveAttribute('aria-busy', 'false');
-    await expect(capacity.getByRole('combobox', { name: 'Parallel requests' })).toHaveValue('5');
-    await expect(item('start-billing')).toBeDisabled();
-    await charge.getByRole('combobox', { name: 'Billing source' }).selectOption('newapi');
-    await expect(item('start-billing')).toBeEnabled();
+    await expect(item('start-concurrency')).toBeEnabled();
     const width = capacity.getByRole('combobox', { name: 'Parallel requests' });
+    await expect(width).toHaveValue('5');
     await width.selectOption('1');
     await selectTab('routing');
     await selectTab('checks');
     await expect(width).toHaveValue('1');
-    await expect(charge.getByRole('combobox', { name: 'Billing source' })).toHaveValue('newapi');
     await width.selectOption('5');
+    await item('checks-billing').click();
     await expect(item('cancel-tools')).toHaveCount(0);
     await expect(item('measured-charge')).toHaveCount(0);
     passive();

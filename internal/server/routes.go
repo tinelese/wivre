@@ -139,6 +139,8 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 		)
 		adminGroup.POST("/channel-probes", api.ChannelProbes(services.ChannelService))
 		adminGroup.POST("/channel-transfer", middleware.WithTimeout(server.Config.RequestTimeout), api.ChannelTransfer(services.ChannelService))
+		adminGroup.POST("/channel-transfer/export", middleware.WithTimeout(server.Config.RequestTimeout), api.ChannelTransferExport(services.ChannelService))
+		adminGroup.POST("/channel-transfer/recipient", middleware.WithTimeout(server.Config.RequestTimeout), api.ChannelTransferRecipient(services.ChannelService))
 		adminGroup.POST("/channel-prices", api.ChannelPrices(services.ChannelService))
 		adminGroup.GET("/market-sources", api.MarketSources(services.PluginManager))
 		adminGroup.PUT("/market-sources", middleware.WithTimeout(server.Config.RequestTimeout), api.MarketSources(services.PluginManager))

@@ -77,6 +77,8 @@ func TestDesktopUpdateStateAndCancel(t *testing.T) {
 		{ready: ready},
 		{ready: ready, installing: true},
 		{downloadFailed: true},
+		{installFailed: true},
+		{restored: true},
 		{recovery: true},
 	} {
 		msg := u.message()
@@ -104,5 +106,51 @@ func TestDesktopUpdateStateAndCancel(t *testing.T) {
 		if _, err := os.Stat(path); (installing && err != nil) || (!installing && !errors.Is(err, os.ErrNotExist)) {
 			t.Fatalf("stage cleanup during install=%v: %v", installing, err)
 		}
+	}
+}
+
+func TestDesktopUpdateDiagnostics(t *testing.T) {
+	seen := map[string]bool{}
+	for _, problem := range []string{"network", "timeout", "http", "size", "integrity", "storage", "package", "unavailable", "target"} {
+		u := desktopUpdate{downloadFailed: true, problem: problem}
+		got := u.guidance()
+		if got == "" || seen[got] || got == desktopText("shell_update_failed") {
+			t.Errorf("missing distinct diagnosis for %q: %q", problem, got)
+		}
+		seen[got] = true
+	}
+	u := desktopUpdate{downloadFailed: true}
+	u.recordFailure(errors.New("https://example.invalid/asset?sig=private"), "package")
+	if strings.Contains(u.message()+u.guidance(), "private") || strings.Contains(u.message()+u.guidance(), "example.invalid") {
+		t.Fatal("the native UI echoed a private transport detail")
+	}
+	u.recordFailure(errDesktopImageChanged, "install")
+	if u.guidance() != locales.UpdateIntegrity() {
+		t.Fatal("a changed staged executable needs an integrity warning")
+	}
+}
+
+func TestDesktopUpdateTransferProgress(t *testing.T) {
+	u := desktopUpdate{downloading: true, includeBeta: true}
+	if u.transferLabel() != "" || !u.betaTrack() {
+		t.Fatal("the initial transfer must not invent a percentage or forget its track")
+	}
+	u.received, u.total = 16<<20, 64<<20
+	if got := u.transferLabel(); got != "25%   ·   16.0 / 64.0 MiB" {
+		t.Fatal(got)
+	}
+	u.received = u.total
+	if u.message() != locales.UpdateVerifying() {
+		t.Fatal("a complete transfer is still awaiting verification")
+	}
+	u.received--
+	u.downloading, u.downloadFailed = false, true
+	if got := u.transferLabel(); got != "67108863 / 67108864 B" {
+		t.Fatal("failed transfers must show the exact byte counts", got)
+	}
+	s := &shell{updateCheck: desktopUpdate{checking: true, trackSelected: true, includeBeta: false}}
+	s.cancelDesktopUpdate()
+	if s.updateCheck.betaTrack() {
+		t.Fatal("cancelling changed the selected release channel")
 	}
 }

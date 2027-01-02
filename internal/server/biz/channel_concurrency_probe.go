@@ -17,7 +17,7 @@ import (
 
 // Only explicit, consistent declarations count. Request and token budgets,
 // remaining slots and generic 429s cannot establish a concurrency ceiling.
-func declaredConcurrency(responses ...http.Header) int {
+func declaredConcurrency(responses ...http.Header) (int, bool) {
 	limit := 0
 	for _, headers := range responses {
 		for name, values := range headers {
@@ -29,17 +29,19 @@ func declaredConcurrency(responses ...http.Header) int {
 			for _, v := range values {
 				parsed, err := strconv.Atoi(strings.TrimSpace(v))
 				if err != nil || parsed < 1 || parsed > 100000 || (limit > 0 && parsed != limit) {
-					return 0
+					return 0, false
 				}
 				limit = parsed
 			}
 		}
 	}
-	return limit
+	return limit, true
 }
 
 type concurrencyAttempt struct {
-	ok, streamed                 bool
+	ok                           bool
+	firstToken, lastToken        time.Duration
+	reason                       string
 	code                         int
 	headers                      http.Header
 	written, firstByte, finished time.Duration
@@ -57,42 +59,26 @@ func testParallelRequest(ctx context.Context, ch *Channel, out transformer.Outbo
 		},
 		GotFirstResponseByte: func() { firstByte.CompareAndSwap(0, int64(time.Since(start))) },
 	}
-	response, err := sendProbe(httptrace.WithClientTrace(ctx, trace), ch, raw, 1<<20)
+	reply := executeMeasurement(httptrace.WithClientTrace(ctx, trace), ch, out, raw, start)
 	result.finished = time.Since(start)
 	result.written = time.Duration(written.Load())
 	result.firstByte = time.Duration(firstByte.Load())
-	if err != nil {
-		return
+	result.code, result.reason = reply.code, reply.reason
+	result.ok = ctx.Err() == nil && reply.reason == ""
+	if result.ok || result.code == http.StatusTooManyRequests {
+		result.headers = reply.headers
 	}
-	result.code = response.StatusCode
-	if result.code == http.StatusTooManyRequests {
-		result.headers = response.Headers
-		return
+	if result.ok {
+		result.firstToken, result.lastToken = reply.firstToken, reply.lastToken
 	}
-	if ctx.Err() != nil || result.code < 200 || result.code >= 300 {
-		return
-	}
-	if streamedMeasurement(response) {
-		result.streamed = true
-		return
-	}
-	answer, err := out.TransformResponse(ctx, response)
-	if err != nil || answer == nil || answer.Error != nil {
-		return
-	}
-	for _, choice := range answer.Choices {
-		msg := choice.Message
-		if msg == nil || (choice.FinishReason != nil && *choice.FinishReason == "error") {
-			continue
-		}
-		// A short output cap can end a reasoning response before visible text.
-		truncated := msg.Role == "assistant" && choice.FinishReason != nil && *choice.FinishReason == "length"
-		if truncated || msg.Content.Content != nil || len(msg.Content.MultipleContent) > 0 || msg.ReasoningContent != nil || msg.Reasoning != nil {
-			result.ok = true
-			result.headers = response.Headers
-			return
-		}
-	}
+}
+
+// Activity rests on two distinct deliveries of model text. A short interval
+// can be an already buffered frame split across network reads. Ignore role,
+// keepalive, usage and terminal events and the whole wait for first output.
+func (a concurrencyAttempt) hasActivity() bool {
+	return a.ok && a.firstToken > 0 && a.lastToken-a.firstToken >= 5*time.Millisecond &&
+		a.lastToken <= a.finished
 }
 
 // With at most ten samples, checking every start is sufficient. Each
@@ -100,9 +86,8 @@ func testParallelRequest(ctx context.Context, ch *Channel, out transformer.Outbo
 func summarizeConcurrency(wave []concurrencyAttempt, stopped bool) ChannelProbeResult {
 	result := ChannelProbeResult{Target: len(wave)}
 	var headers []http.Header
-	missingTiming, streamed := false, false
+	var active int
 	for _, attempt := range wave {
-		streamed = streamed || attempt.streamed
 		if attempt.written != 0 || attempt.code != 0 {
 			result.Requests++
 		}
@@ -116,17 +101,27 @@ func summarizeConcurrency(wave []concurrencyAttempt, stopped bool) ChannelProbeR
 			if result.StatusCode == 0 && attempt.code >= 300 {
 				result.StatusCode = attempt.code
 			}
+			if result.Reason == "" {
+				result.Reason = attempt.reason
+			}
 			continue
 		}
 		result.Succeeded++
 		headers = append(headers, attempt.headers)
+		if attempt.hasActivity() {
+			active++
+			concurrent := 0
+			for _, other := range wave {
+				if other.hasActivity() && other.firstToken <= attempt.firstToken && attempt.firstToken < other.lastToken {
+					concurrent++
+				}
+			}
+			result.Measured = max(result.Measured, concurrent)
+		}
+		// These two HTTP peaks are diagnostics only, never a capacity claim.
 		start := attempt.written
 		if start <= 0 || start >= attempt.finished {
-			missingTiming = true
 			continue
-		}
-		if attempt.firstByte <= start || attempt.firstByte > attempt.finished {
-			missingTiming = true
 		}
 		inFlight, waiting := 0, 0
 		for _, other := range wave {
@@ -141,23 +136,34 @@ func summarizeConcurrency(wave []concurrencyAttempt, stopped bool) ChannelProbeR
 		result.Observed = max(result.Observed, inFlight)
 		result.Overlap = max(result.Overlap, waiting)
 	}
-	result.Declared = declaredConcurrency(headers...)
+	declared, consistent := declaredConcurrency(headers...)
+	result.Declared = declared
 	switch {
-	case streamed:
-		result.Reason = "unsupported"
-	case stopped || result.Succeeded != result.Target || result.Target == 0:
+	case stopped || result.Target == 0:
 		result.Reason = "stopped"
-	case result.Declared == 0 && (missingTiming || result.Observed < result.Target):
-		result.Reason = "timing"
+	case result.Succeeded != result.Target:
+		if result.StatusCode >= 300 {
+			result.Reason = "rejected"
+		} else if result.Reason == "" {
+			result.Reason = "stopped"
+		}
+	case !consistent || result.Declared > 0 && result.Measured > result.Declared:
+		// A buffered or multiplexed stream can contradict a declaration.
+		// Keep the declaration, but do not offer a measured figure.
+		result.Measured, result.Reason = 0, "concurrency_unknown"
+	case result.Observed == result.Target && (active == result.Target && result.Measured < result.Target ||
+		result.Declared > 0 && result.Declared < result.Target):
+		result.Queued, result.Reason = true, "queued"
+	case result.Declared == 0 && (result.Measured == 0 || active < result.Target || result.Measured < result.Target):
+		result.Reason = "concurrency_unknown"
 	default:
 		result.Success = true
 	}
 	return result
 }
 
-// Send one bounded batch of short requests on the selected channel and
-// key. Both peaks are client observations. An upstream may queue internally.
-func probeConcurrency(ctx context.Context, ch *Channel, model string, target int) ChannelProbeResult {
+// One bounded wave on one selected key. No baseline or second paid batch.
+func (p probePlan) probeConcurrency(ctx context.Context, ch *Channel, model string, target int) ChannelProbeResult {
 	if target == 0 {
 		target = 5
 	}
@@ -169,7 +175,7 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string, target int
 	if ctx.Err() != nil {
 		return ChannelProbeResult{Target: target, Reason: "stopped"}
 	}
-	out := measurementOutbound(ch)
+	out := p.measurementOutbound(ch, model)
 	if out == nil {
 		return ChannelProbeResult{Target: target, Reason: "unsupported"}
 	}
@@ -177,12 +183,17 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string, target int
 	// Adapters may drop token limits, add tools or force streaming.
 	batch := make([]*httpclient.Request, target)
 	for i := range batch {
-		raw, reason := boundedMeasurement(ctx, ch, out, model)
+		prepared, reason := p.boundedMeasurement(ctx, ch, out, model, true)
 		if reason != "" {
 			return ChannelProbeResult{Target: target, Reason: reason}
 		}
-		batch[i] = raw
+		batch[i] = prepared.request
 	}
+	release, ok := reserveProbe(ch.apiKeyOverride)
+	if !ok {
+		return ChannelProbeResult{Target: target, Reason: billingAmbiguous}
+	}
+	defer release()
 	wave := make([]concurrencyAttempt, target)
 	start := time.Now()
 	var ready, done sync.WaitGroup
@@ -205,5 +216,7 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string, target int
 		}()
 	}
 	done.Wait()
-	return summarizeConcurrency(wave, ctx.Err() != nil)
+	result := summarizeConcurrency(wave, ctx.Err() != nil)
+	result.APIFormat = out.APIFormat().String()
+	return result
 }

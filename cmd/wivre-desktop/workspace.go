@@ -257,6 +257,14 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 		w.Page().OnDidFinishLoad(func() {
 			if local.workspace == w {
 				local.publishLAN()
+				if local.launcher == nil && local.importPayload != "" {
+					w.Update(func() { local.deliverChannelImport(w) })
+				}
+			}
+		})
+		w.OnClosed(func() {
+			if local.workspace == w {
+				local.takeChannelImport()
 			}
 		})
 		if hidden {
@@ -277,15 +285,8 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
 		if local != nil && (e.URL == local.origin+"/device-update" || e.URL == local.origin+"/device-update-beta") {
 			e.PreventDefault()
-			target := e.URL
-			if desktopInPlaceUpdate && local.workspace == w && local.win != nil &&
-				allowUpdatePanel(local.origin, w.Page().URL(), target, e.UserInitiated) {
-				local.win.Update(func() {
-					if local.workspace == w && !w.IsDestroyed() && !local.quitting && !local.offline &&
-						allowUpdatePanel(local.origin, w.Page().URL(), target, true) {
-						local.openDesktopUpdates(target == local.origin+"/device-update-beta")
-					}
-				})
+			if desktopInPlaceUpdate {
+				local.requestWorkspaceUpdate(w, e.URL, e.UserInitiated)
 			}
 			return
 		}
@@ -339,6 +340,8 @@ func (s *shell) revealWhenReady(w *workspaceWindow) {
 		w.Show()
 		w.Focus()
 		s.finishLaunch()
+		s.presentRestoredUpdate()
+		s.deliverChannelImport(w)
 	}
 	// Some WebViews defer rendering until the window is visible. Always
 	// release the launcher if no page event arrives or the renderer fails.
@@ -386,7 +389,7 @@ func (s *shell) finishLaunch() {
 	}
 }
 
-func showLauncher(startImmediately bool) {
+func showLauncher(startImmediately bool, links *desktopImports) {
 	hideNativeApplicationMenu()
 	var w *mygo.Window
 	var address, notice, chosen string
@@ -400,22 +403,34 @@ func showLauncher(startImmediately bool) {
 	if loadErr != nil {
 		notice = desktopText("shell_saved_gateways_unavailable_new_connections_will")
 	}
-	startLocal := func() {
+	start := func(payload string) {
 		if pending != idle {
+			if payload != "" {
+				importNotice(w, locales.ImportBusy())
+			}
+			return
+		}
+		if payload != "" && !existingImportProfile(dir) {
+			importNotice(w, locales.ImportSetup())
 			return
 		}
 		pending = launchingLocal
 		notice = ""
+		w.Invalidate()
 		go func() {
 			defer recoverLog("start local workspace")
-			if err := startDesktop(w); err != nil {
+			if err := startDesktop(w, links, payload); err != nil {
 				w.Update(func() {
 					pending = idle
 					notice = desktopText("shell_check_the_data_directory_and_retry")
+					if payload != "" {
+						importNotice(w, locales.ImportSetup())
+					}
 				})
 			}
 		}()
 	}
+	startLocal := func() { start("") }
 	connect := func() {
 		if pending != idle {
 			return
@@ -454,8 +469,9 @@ func showLauncher(startImmediately bool) {
 					notice = desktopText("shell_connected_but_the_address_could_not")
 				}
 				remote := managementWindow(base, base, fmt.Sprintf("%x", sha256.Sum256([]byte(base+id))), nil)
+				links.remote = remote
 				w.Hide()
-				remote.OnClosed(func() { w.Show(); w.Focus() })
+				remote.OnClosed(func() { links.remote = nil; w.Show(); w.Focus() })
 			})
 		}()
 	}
@@ -489,8 +505,16 @@ func showLauncher(startImmediately bool) {
 			e.PreventDefault()
 		}
 	})
-	if startImmediately {
+	links.launcher, links.start = w, start
+	if links.err != nil {
+		err := links.err
+		links.err = nil
+		importNotice(w, importLinkError(err))
+	} else if links.first != "" {
+		payload := links.first
+		links.first = ""
+		start(payload)
+	} else if startImmediately {
 		startLocal()
-		w.Invalidate()
 	}
 }

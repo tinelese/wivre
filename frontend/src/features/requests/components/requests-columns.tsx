@@ -2,7 +2,8 @@
 
 import { useMemo, useState, type MouseEvent } from 'react';
 import { format } from 'date-fns';
-import { ColumnDef } from '@tanstack/react-table';
+import { Link } from '@tanstack/react-router';
+import type { ColumnDef } from '@tanstack/react-table';
 import {
   IconAlertTriangle,
   IconArrowsExchange,
@@ -14,7 +15,7 @@ import {
   IconRoute,
 } from '@tabler/icons-react';
 import { dateLocale } from '@/lib/date-locale';
-import { ArrowDownLeft, ArrowUpRight, Ban, Eye, FileText, LoaderCircle, Shuffle } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Ban, LoaderCircle, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { cn, extractNumberID, formatUserName } from '@/lib/utils';
@@ -116,8 +117,6 @@ function SwitchChannelAction({ requestId, channelName }: { requestId: string; ch
   );
 }
 
-export const DEFAULT_HIDDEN_COLUMN_IDS = ['status', 'source', 'apiFormat', 'clientIP', 'userAgent', 'tokensPerSecond', 'writeCache', 'readCache', 'channelAPIKeyIndex', 'caller'];
-
 export const MODEL_ID_COLUMN = 'modelID' as const;
 
 // Cache-rate display for the tokens column. The input line carries the cache
@@ -208,7 +207,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
         accessorFn: (row) => extractNumberID(row.id),
         sortingFn: 'alphanumeric',
         header: t('requests.columns.request'),
-        size: 106,
+        size: 124,
         enableSorting: true,
         enableHiding: false,
         cell: ({ row }) => {
@@ -218,19 +217,41 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
           const action = t('requests.peek', { id });
 
           return (
-            <button
-              type='button'
-              className='request-log-preview'
-              onClick={() => onBodyClick?.(request.id)}
-              aria-keyshortcuts='ArrowDown ArrowUp Home End'
-              title={action}
-              data-record={request.id}
-              data-testid='request-preview'
-            >
-              <span className='request-log-state' data-status={request.status}>{status}</span>
-              <span className='request-log-id'><Eye aria-hidden />#{id}</span>
-              <span className='sr-only'> · {request.modelID} · {action}</span>
-            </button>
+            <div className='request-log-identity'>
+              <button
+                type='button'
+                className='request-log-preview'
+                onClick={() => onBodyClick?.(request.id)}
+                aria-keyshortcuts='ArrowDown ArrowUp Home End'
+                title={action}
+                data-record={request.id}
+                data-testid='request-preview'
+              >
+                <span className='request-log-state' data-status={request.status}>{status}</span>
+                <span className='sr-only'> · {request.modelID} · {action}</span>
+              </button>
+              <Link
+                className='request-log-detail'
+                data-testid='request-details'
+                to='/project/requests/$requestId'
+                params={{ requestId: request.id }}
+                search={(previous) => previous}
+                preload={false}
+                aria-keyshortcuts='ArrowDown ArrowUp Home End'
+                aria-label={[t('requests.actions.viewDetails'), '#' + id].join(' ')}
+                title={t('requests.actions.viewDetails')}
+                onClick={(event) => {
+                  // Keep normal browser link actions, including opening a new tab.
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+                  event.preventDefault();
+                  openDetail(request.id);
+                }}
+              >
+                <span>#{id}</span>
+                <span className='request-log-detail-label'>{t('requests.columns.details')}</span>
+                <ArrowUpRight aria-hidden />
+              </Link>
+            </div>
           );
         },
       },
@@ -245,9 +266,9 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
         id: 'modelID',
         accessorFn: (row) => row.modelID,
         header: t('requests.columns.model'),
-        size: 148,
-        enableSorting: false,
-        enableHiding: false,
+        size: 180,
+        enableSorting: true,
+        enableHiding: true,
         cell: ({ row }) => {
           const request = row.original;
           const originalModelId = request.modelID || t('requests.columns.unknown');
@@ -415,9 +436,55 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
       {
         id: 'source',
         accessorKey: 'source',
-        enableHiding: false,
+        header: t('requests.columns.source'),
+        size: 100,
         filterFn: (row, id, value) => value.includes(row.getValue(id)),
-        cell: () => null,
+        cell: ({ row }) => t('requests.source.' + row.original.source),
+      },
+      {
+        id: 'stream',
+        accessorKey: 'stream',
+        header: t('requests.columns.stream'),
+        size: 126,
+        cell: ({ row }) => row.original.stream == null ? '—' : t(row.original.stream ? 'requests.stream.streaming' : 'requests.stream.nonStreaming'),
+      },
+      {
+        id: 'reasoningEffort',
+        accessorFn: (row) => row.executions?.edges[0]?.node?.reasoningEffort ?? row.reasoningEffort ?? undefined,
+        header: t('requests.columns.reasoningEffort'),
+        size: 132,
+        sortUndefined: 'last',
+        cell: ({ row }) => <span>{row.original.executions?.edges[0]?.node?.reasoningEffort ?? row.original.reasoningEffort ?? '—'}</span>,
+      },
+      {
+        id: 'firstTokenLatency',
+        accessorFn: (row) => row.metricsFirstTokenLatencyMs ?? undefined,
+        header: t('requests.columns.firstTokenLatency'),
+        size: 124,
+        sortingFn: 'basic',
+        sortUndefined: 'last',
+        cell: ({ row }) => {
+          const ms = row.original.metricsFirstTokenLatencyMs;
+          return ms == null ? '—' : <span className={metricTone('firstTokenLatency', ms / 1000)}>{formatDuration(ms)}</span>;
+        },
+      },
+      {
+        id: 'input',
+        accessorFn: (row) => row.usageLogs?.edges?.[0]?.node?.promptTokens,
+        header: t('requests.tooltips.inputTokens'),
+        size: 118,
+        sortingFn: 'basic',
+        sortUndefined: 'last',
+        cell: ({ row }) => <span>{row.original.usageLogs?.edges?.[0]?.node?.promptTokens?.toLocaleString(i18n.language) ?? '—'}</span>,
+      },
+      {
+        id: 'output',
+        accessorFn: (row) => row.usageLogs?.edges?.[0]?.node?.completionTokens,
+        header: t('requests.tooltips.outputTokens'),
+        size: 118,
+        sortingFn: 'basic',
+        sortUndefined: 'last',
+        cell: ({ row }) => <span>{row.original.usageLogs?.edges?.[0]?.node?.completionTokens?.toLocaleString(i18n.language) ?? '—'}</span>,
       },
       {
         id: 'clientIP',
@@ -591,7 +658,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
               id: 'channelAPIKeyIndex',
               accessorFn: (row) => row.executions?.edges?.[0]?.node?.channelAPIKeyIndex ?? '',
               header: t('requests.columns.channelAPIKeyIndex'),
-              size: 78,
+              size: 88,
               enableSorting: false,
               enableHiding: true,
               cell: ({ row }) => {
@@ -791,7 +858,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
         id: 'duration',
         accessorFn: (row) => ['completed', 'failed'].includes(row.status) ? getEffectiveRequestLatencyMs(row) ?? undefined : undefined,
         header: t('requests.columns.duration'),
-        size: 102,
+        size: 116,
         sortUndefined: 'last',
         enableSorting: true,
         enableHiding: true,
@@ -876,7 +943,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
         id: 'createdAt',
         accessorKey: 'createdAt',
         header: t('common.columns.createdAt'),
-        size: 94,
+        size: 118,
         enableSorting: true,
         enableHiding: true,
         cell: ({ row }) => (
@@ -885,31 +952,6 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
             <small>{format(row.original.createdAt, 'yyyy-MM-dd', { locale })}</small>
           </time>
         ),
-      },
-      {
-        id: 'details',
-        header: t('requests.columns.details'),
-        size: 68,
-        cell: ({ row }) => (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type='button'
-                variant='ghost'
-                size='icon-sm'
-                className='request-log-detail'
-                aria-keyshortcuts='ArrowDown ArrowUp Home End'
-                data-testid='request-details'
-                onClick={() => openDetail(row.original.id)}
-                aria-label={[t('requests.actions.viewDetails'), '#' + (extractNumberID(row.original.id) || row.original.id)].join(' ')}
-              >
-                <FileText aria-hidden className='h-4 w-4' />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t('requests.actions.viewDetails')}</TooltipContent>
-          </Tooltip>
-        ),
-        enableHiding: false,
       },
     ];
 

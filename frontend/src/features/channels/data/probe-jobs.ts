@@ -2,10 +2,10 @@ import type { BillingProvider } from './active-probes';
 import type { ChannelTool, ProbeScope } from './channel-tools';
 
 export type ProbeJob =
-  | { kind: 'tools'; scope: ProbeScope; model: string; current: ChannelTool; total: number; completed: number }
-  | { kind: 'concurrency'; model: string; slot: number; target: number }
-  | { kind: 'billing'; model: string; slot: number; provider: BillingProvider }
-  | { kind: 'protocols'; scope: ProbeScope; model: string };
+  | { kind: 'tools'; slot?: number; scope: ProbeScope; model: string; current: ChannelTool; total: number; completed: number }
+  | { kind: 'concurrency'; model: string; slot: number; apiFormat?: string; target: number }
+  | { kind: 'billing'; model: string; slot: number; apiFormat?: string; provider: BillingProvider }
+  | { kind: 'protocols'; slot?: number; scope: ProbeScope; model: string };
 type Task = {
   revision: string;
   state: ProbeJob;

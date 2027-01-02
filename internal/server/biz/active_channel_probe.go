@@ -30,27 +30,73 @@ import (
 // Probes target one saved channel. Clients never supply an upstream address,
 // an arbitrary request body, or a credential. KeyIndex is a slot, not a secret.
 type ChannelProbeInput struct {
-	ChannelID string    `json:"channelID"`
-	Revision  time.Time `json:"revision"`
-	Kind      string    `json:"kind"`
-	Model     string    `json:"model"`
-	KeyIndex  int       `json:"keyIndex"`
-	Target    int       `json:"target,omitempty"`
-	Provider  string    `json:"provider,omitempty"`
+	ChannelID string             `json:"channelID"`
+	Revision  time.Time          `json:"revision"`
+	Kind      string             `json:"kind"`
+	Model     string             `json:"model"`
+	KeyIndex  *int               `json:"keyIndex,omitempty"`
+	Target    int                `json:"target,omitempty"`
+	Provider  string             `json:"provider,omitempty"`
+	APIFormat string             `json:"apiFormat,omitempty"`
+	Policy    ChannelProbePolicy `json:"-"`
 }
 
 type ChannelProbeResult struct {
-	Success    bool                       `json:"success"`
-	StatusCode int                        `json:"statusCode,omitempty"`
-	Reason     string                     `json:"reason,omitempty"`
-	Declared   int                        `json:"declared,omitempty"`
-	Observed   int                        `json:"observed,omitempty"`
-	Requests   int                        `json:"requests,omitempty"`
-	Target     int                        `json:"target,omitempty"`
-	Succeeded  int                        `json:"succeeded,omitempty"`
-	Overlap    int                        `json:"overlap,omitempty"`
-	Limited    int                        `json:"limited,omitempty"`
-	Billing    *ChannelProbeBillingResult `json:"billing,omitempty"`
+	Success      bool                       `json:"success"`
+	StatusCode   int                        `json:"statusCode,omitempty"`
+	Reason       string                     `json:"reason,omitempty"`
+	Declared     int                        `json:"declared,omitempty"`
+	Measured     int                        `json:"measured,omitempty"`
+	Queued       bool                       `json:"queued,omitempty"`
+	Observed     int                        `json:"observed,omitempty"`
+	Requests     int                        `json:"requests,omitempty"`
+	Target       int                        `json:"target,omitempty"`
+	Succeeded    int                        `json:"succeeded,omitempty"`
+	Overlap      int                        `json:"overlap,omitempty"`
+	Limited      int                        `json:"limited,omitempty"`
+	Billing      *ChannelProbeBillingResult `json:"billing,omitempty"`
+	Usage        *ChannelProbeUsage         `json:"usage,omitempty"`
+	ExpectedCost string                     `json:"expectedCost,omitempty"`
+	ExpectedUnit string                     `json:"expectedUnit,omitempty"`
+	Difference   string                     `json:"difference,omitempty"`
+	CostItems    []ChannelProbeCostItem     `json:"costItems,omitempty"`
+	PriceSource  string                     `json:"priceSource,omitempty"`
+	PriceReason  string                     `json:"priceReason,omitempty"`
+	APIFormat    string                     `json:"apiFormat,omitempty"`
+}
+
+// The slot is relative to the saved, unfiltered list. Never use a different
+// enabled key to stand in for an unavailable slot.
+func savedProbeKey(ch *ent.Channel, index int) string {
+	keys := ch.Credentials.GetAllAPIKeys()
+	if index < 0 || index >= len(keys) || ch.Credentials.IsOAuth() || ch.Type == channel.TypeGeminiVertex {
+		return ""
+	}
+	key := keys[index]
+	if _, bound := ch.Credentials.VertexAPIKey(key); bound || strings.TrimSpace(key) == "" ||
+		strings.ContainsAny(key, " \t\r\n") || !slices.Contains(ch.Credentials.GetEnabledAPIKeys(ch.DisabledAPIKeys), key) {
+		return ""
+	}
+	return key
+}
+
+// Resolve the normal policy once, then pin the selection across the entire
+// measurement, including both ledger reads and any parallel requests.
+func (svc *ChannelService) selectProbeKey(ctx context.Context, entity *ent.Channel, index *int) string {
+	if index != nil {
+		return savedProbeKey(entity, *index)
+	}
+	if entity.Credentials.IsOAuth() || entity.Type == channel.TypeGeminiVertex {
+		return ""
+	}
+	candidate := buildChannel(entity, svc.httpClient)
+	candidate.apiKeyState = svc.apiKeySelectionStateFor(candidate)
+	provider, err := getAPIKeyProvider(candidate)
+	if err != nil {
+		return ""
+	}
+	selected := provider.Get(billingProbeContext{ctx})
+	return savedProbeKey(entity, slices.Index(entity.Credentials.GetAllAPIKeys(), selected))
 }
 
 func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelProbeInput) (ChannelProbeResult, error) {
@@ -72,7 +118,12 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	if (entity.Status != channel.StatusEnabled && entity.Status != channel.StatusDisabled) || (entity.Settings != nil && entity.Settings.Realtime != nil && entity.Settings.Realtime.Enabled) {
 		return ChannelProbeResult{Reason: "disabled"}, nil
 	}
-	if in.Model == "" || !slices.Contains(entity.SupportedModels, in.Model) {
+	models := &Channel{Channel: entity}
+	entry, found := models.GetModelEntries()[in.Model]
+	if !found {
+		entry, found = models.GetDirectModelEntries()[in.Model]
+	}
+	if in.Model == "" || !found || entry.ActualModel == "" {
 		return ChannelProbeResult{Reason: "model"}, nil
 	}
 	keys := entity.Credentials.GetAllAPIKeys()
@@ -80,24 +131,36 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	if len(keys) > 0 && !entity.Credentials.IsOAuth() && len(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys)) == 0 && len(entity.Credentials.VertexServiceAccounts) == 0 {
 		return ChannelProbeResult{Reason: "key"}, nil
 	}
-	if in.Kind == "concurrency" || in.Kind == "billing" {
-		if in.KeyIndex < 0 || in.KeyIndex >= len(keys) || strings.TrimSpace(keys[in.KeyIndex]) == "" || !slices.Contains(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys), keys[in.KeyIndex]) || entity.Credentials.IsOAuth() || entity.Type == channel.TypeGeminiVertex {
+	measurement := in.Kind == "concurrency" || in.Kind == "billing"
+	if in.KeyIndex != nil || measurement || len(keys) > 0 && !entity.Credentials.IsOAuth() && entity.Type != channel.TypeGeminiVertex {
+		key = svc.selectProbeKey(ctx, entity, in.KeyIndex)
+		if key == "" {
 			return ChannelProbeResult{Reason: "key"}, nil
 		}
-		key = keys[in.KeyIndex]
 	}
 	ch, err := svc.buildChannelWithOutbounds(entity, key)
 	if err != nil {
 		return ChannelProbeResult{Reason: "configuration"}, nil
 	}
 	defer svc.cleanupSwappedChannels([]*Channel{ch})
-	if in.Kind == "concurrency" {
-		return probeConcurrency(ctx, ch, in.Model, in.Target), nil
+	plan := probePlan{policy: in.Policy, originalModel: in.Model}
+	if measurement {
+		plan.format = llm.APIFormat(in.APIFormat)
+		if plan.policy != nil {
+			plan.format = plan.policy.SelectProbeFormat(ctx, ch, entry, plan.format)
+			if plan.format == "" {
+				return ChannelProbeResult{Reason: "unsupported"}, nil
+			}
+		}
+		if in.Kind == "concurrency" {
+			return plan.probeConcurrency(ctx, ch, entry.ActualModel, in.Target), nil
+		}
+		rate := svc.probePrice(ctx, entity, entry.ActualModel)
+		result := plan.probeBilling(ctx, ch, entry.ActualModel, key, in.Provider)
+		rate.apply(&result)
+		return result, nil
 	}
-	if in.Kind == "billing" {
-		return probeBilling(ctx, ch, in.Model, key, in.Provider), nil
-	}
-	probe := newToolProbe(in.Kind, in.Model)
+	probe := newToolProbe(in.Kind, entry.ActualModel)
 	if probe == nil {
 		return ChannelProbeResult{Reason: "unsupported"}, nil
 	}
@@ -137,10 +200,16 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 			defer closer.Stop()
 		}
 	}
+	ctx = billingProbeContext{ctx}
 	req, err := out.TransformRequest(ctx, probe)
-	if err != nil || req == nil {
+	if err != nil || req == nil || !plan.finalize(ctx, ch, probe, req) {
 		return ChannelProbeResult{Reason: "configuration"}, nil
 	}
+	release, ok := reserveProbe(key)
+	if !ok {
+		return ChannelProbeResult{Reason: billingAmbiguous}, nil
+	}
+	defer release()
 	resp, err := sendProbe(ctx, ch, req, operationProbeResponseLimit(in.Kind))
 	if err != nil {
 		return ChannelProbeResult{Reason: "network"}, nil
@@ -257,13 +326,21 @@ func validProbeImage(img *llm.ImageResponse) bool {
 	return false
 }
 
-func sendProbe(ctx context.Context, ch *Channel, req *httpclient.Request, limit int64) (*httpclient.Response, error) {
+func openProbe(ctx context.Context, ch *Channel, req *httpclient.Request) (*http.Response, error) {
 	client := ch.HTTPClient.WithRejectRedirects()
 	raw, err := client.BuildHttpRequest(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := client.GetNativeClient().Do(raw)
+	// Keep the private client isolated from login cookies. A non-rewindable
+	// body prevents a transport replay even if a saved header sets idempotency.
+	client.GetNativeClient().Jar = nil
+	raw.GetBody = nil
+	return client.GetNativeClient().Do(raw)
+}
+
+func sendProbe(ctx context.Context, ch *Channel, req *httpclient.Request, limit int64) (*httpclient.Response, error) {
+	resp, err := openProbe(ctx, ch, req)
 	if err != nil {
 		return nil, err
 	}

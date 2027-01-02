@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from '@tanstack/react-router';
 import {
   type ColumnFiltersState,
-  type ColumnOrderState,
   type SortingState,
   type VisibilityState,
   type Updater,
@@ -14,7 +13,6 @@ import {
 } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { instanceKey } from '@/lib/app-path';
-import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, NON_REORDERABLE_COLUMN_IDS } from '@/lib/column-order';
 import { useAuthStore } from '@/stores/authStore';
 import { useExperience } from '@/stores/experience';
 import { useSelectedProjectId } from '@/stores/projectStore';
@@ -26,27 +24,17 @@ import type { Request, RequestConnection } from '../data/schema';
 import { DataTableToolbar } from './data-table-toolbar';
 import { DataTablePagination } from './data-table-pagination';
 import { RequestBodyDrawer } from './request-body-drawer';
-import { DEFAULT_HIDDEN_COLUMN_IDS, useRequestsColumns } from './requests-columns';
+import { useRequestsColumns } from './requests-columns';
+import {
+  moveRequestColumn,
+  readRequestLayout,
+  requestLayout,
+  writeRequestLayout,
+  type RequestLayout,
+  type RequestLayoutControls,
+} from './requests-layout';
 import { RequestsGrid } from './requests-grid';
 import './requests-list.css';
-
-const COLUMN_VISIBILITY_STORAGE_KEY = instanceKey('requests-table-column-visibility');
-const COLUMN_VISIBILITY_STORAGE_VERSION = 6;
-const COLUMN_ORDER_STORAGE_KEY = instanceKey('requests-table-column-order');
-const COLUMN_ORDER_STORAGE_VERSION = 1;
-const defaultVisibility: VisibilityState = Object.fromEntries(DEFAULT_HIDDEN_COLUMN_IDS.map((id) => [id, false]));
-
-function readVisibility(): VisibilityState {
-  try {
-    const stored = JSON.parse(localStorage.getItem(COLUMN_VISIBILITY_STORAGE_KEY) ?? 'null');
-    if (stored?.v === COLUMN_VISIBILITY_STORAGE_VERSION && stored.overrides && typeof stored.overrides === 'object') {
-      return Object.fromEntries(Object.entries(stored.overrides).filter((pair): pair is [string, boolean] => typeof pair[1] === 'boolean'));
-    }
-  } catch {
-    // Storage can be unavailable in embedded browsers.
-  }
-  return {};
-}
 
 // Only hold the last list position in memory. A different history entry,
 // account or project must never inherit the previous user's selection.
@@ -104,9 +92,10 @@ function getFilterStringValue(filters: ColumnFiltersState, id: string) {
   return typeof value === 'string' ? value : '';
 }
 
-function focusRow(list: HTMLDivElement, id: string, fallbackId?: string | null) {
+function focusRow(list: HTMLDivElement, id: string, fallbackId?: string | null, detail = false) {
   const getTrigger = (value: string) => list.querySelector<HTMLButtonElement>('button[data-record="' + CSS.escape(value) + '"]');
-  const trigger = getTrigger(id) ?? (fallbackId && getTrigger(fallbackId)) ?? null;
+  const direct = detail ? list.querySelector<HTMLAnchorElement>('tr[data-request-row="' + CSS.escape(id) + '"] a[data-testid=request-details]') : null;
+  const trigger = direct ?? getTrigger(id) ?? (fallbackId && getTrigger(fallbackId)) ?? null;
   if (!trigger) {
     list.focus({ preventScroll: true });
     return;
@@ -151,7 +140,8 @@ export function RequestsTable({
   const scope = JSON.stringify([entry, project, account]);
   const results = useRef<HTMLDivElement>(null);
   const returning = useRef(returnPosition?.scope === scope && entry ? returnPosition : null);
-  const [sorting, setSorting] = useState<SortingState>(() => returning.current?.sorting ?? []);
+  const [layout, setLayout] = useState(() => readRequestLayout(instanceKey));
+  const [sorting, setSorting] = useState<SortingState>(() => returning.current?.sorting ?? layout.sorting);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const previewTrigger = useRef<string | null>(null);
 
@@ -187,7 +177,7 @@ export function RequestsTable({
         if (!list) return;
         list.scrollTop = position.top;
         list.scrollLeft = position.left;
-        focusRow(list, position.id, position.triggerId);
+        focusRow(list, position.id, position.triggerId, !position.triggerId);
         returning.current = null;
         if (returnPosition === position) returnPosition = null;
       });
@@ -199,41 +189,28 @@ export function RequestsTable({
   }, [scope, loading, sorting]);
 
   const requestsColumns = useRequestsColumns({ onBodyClick: preview, onViewDetail: viewDetail });
-  const [visibilityOverrides, setVisibilityOverrides] = useState<VisibilityState>(readVisibility);
-  const columnVisibility = useMemo<VisibilityState>(() => ({
-    ...defaultVisibility,
-    ...visibilityOverrides,
-    // These two columns only back server filters. The state lives beside the ID.
-    status: false, source: false, id: true, modelID: true, details: true,
-  }), [visibilityOverrides]);
+  const currentLayout = useRef(layout);
+  const [temporary, setTemporary] = useState(false);
+  const changeLayout = useCallback((update: (current: RequestLayout) => RequestLayout) => {
+    // A numeric input may commit on blur immediately before a second action.
+    // Both actions must apply to the newest layout, even within a single frame.
+    const next = requestLayout(update(currentLayout.current));
+    currentLayout.current = next;
+    setLayout(next);
+    setTemporary(!writeRequestLayout(instanceKey, next));
+  }, []);
 
   const handleColumnVisibilityChange = (updater: Updater<VisibilityState>) => {
-    const next = typeof updater === 'function' ? updater(columnVisibility) : updater;
-    const overrides = Object.fromEntries(Object.entries(next).filter(([id, value]) => value !== (defaultVisibility[id] ?? true)));
-    setVisibilityOverrides(overrides);
-    try {
-      localStorage.setItem(COLUMN_VISIBILITY_STORAGE_KEY, JSON.stringify({ v: COLUMN_VISIBILITY_STORAGE_VERSION, overrides }));
-    } catch {
-      // Keep the current visit's choices.
-    }
+    changeLayout((current) => ({
+      ...current,
+      visibility: typeof updater === 'function' ? updater(current.visibility) : updater,
+    }));
   };
 
-  const [savedOrder, setSavedOrder] = useState<ColumnOrderState>(() => readColumnOrder(COLUMN_ORDER_STORAGE_KEY, COLUMN_ORDER_STORAGE_VERSION) ?? []);
-  const columnOrder = useMemo(() => {
-    const ids = requestsColumns.flatMap((column) => column.id ? [column.id] : []);
-    return reconcileColumnOrder({
-      allColumnIds: ids,
-      reorderableColumnIds: ids.filter((id) => !(NON_REORDERABLE_COLUMN_IDS as readonly string[]).includes(id)),
-      storedOrder: savedOrder,
-      pinned: ['status', 'source'],
-      pinnedLast: ['details'],
-    });
-  }, [requestsColumns, savedOrder]);
-
-  const handleColumnOrderChange = (updater: Updater<ColumnOrderState>) => {
-    const next = typeof updater === 'function' ? updater(columnOrder) : updater;
-    setSavedOrder(next);
-    writeColumnOrder(COLUMN_ORDER_STORAGE_KEY, COLUMN_ORDER_STORAGE_VERSION, next);
+  const handleSortingChange = (updater: Updater<SortingState>) => {
+    const next = typeof updater === 'function' ? updater(sorting) : updater;
+    setSorting(next);
+    changeLayout((current) => ({ ...current, sorting: next }));
   };
 
   const animationResetKey = JSON.stringify([project, account, queryWhere, queryHasRetries, pageNumber, pageSize, autoRefreshResumeKey]);
@@ -267,12 +244,11 @@ export function RequestsTable({
     data: animate ? animatedData : data,
     getRowId: (row) => row.id,
     columns: requestsColumns,
-    state: { sorting, columnVisibility, columnOrder, columnFilters },
+    state: { sorting, columnVisibility: layout.visibility, columnOrder: layout.order, columnFilters },
     enableMultiSort: false,
-    onSortingChange: setSorting,
+    onSortingChange: handleSortingChange,
     onColumnFiltersChange: handleColumnFiltersChange,
     onColumnVisibilityChange: handleColumnVisibilityChange,
-    onColumnOrderChange: handleColumnOrderChange,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFacetedRowModel: getFacetedRowModel(),
@@ -280,6 +256,28 @@ export function RequestsTable({
     manualPagination: true,
     manualFiltering: true,
   });
+
+  const layoutControls: RequestLayoutControls = {
+    value: layout,
+    temporary,
+    move: (source, target) => {
+      const visible = table.getVisibleLeafColumns().map((column) => column.id);
+      changeLayout((current) => ({ ...current, order: moveRequestColumn(current.order, visible, source, target) }));
+    },
+    resize: (id, width) => changeLayout((current) => {
+      const widths = { ...current.widths };
+      if (width === undefined) delete widths[id];
+      else widths[id] = width;
+      return { ...current, widths };
+    }),
+    setDensity: (density) => changeLayout((current) => ({ ...current, density })),
+    setWide: (wide) => changeLayout((current) => ({ ...current, wide })),
+    reset: () => {
+      setSorting([]);
+      changeLayout(() => requestLayout());
+      if (results.current) results.current.scrollLeft = 0;
+    },
+  };
 
   // Match the actual display order, including user sorting and queued inserts.
   const rows = table.getRowModel().rows;
@@ -295,6 +293,7 @@ export function RequestsTable({
     <>
       <DataTableToolbar
         table={table}
+        layout={layoutControls}
         dateRange={dateRange}
         onDateRangeChange={onDateRangeChange}
         onResetFilters={onResetFilters}
@@ -307,6 +306,7 @@ export function RequestsTable({
       <div ref={results} className='request-log-results' data-testid='request-cards' aria-label={t('requests.title')} role='region' tabIndex={0}>
         <RequestsGrid
           table={table}
+          layout={layoutControls}
           loading={loading}
           error={error}
           isFiltered={isFiltered}

@@ -146,7 +146,7 @@ func (s *shell) canShare() bool {
 
 // Tray-only navigation. The workspace owns its confirmation separately.
 func (s *shell) openSharingPanel() {
-	if !s.canShare() || s.focusSharingDialog() {
+	if !s.canShare() || s.focusWorkspaceModal() {
 		return
 	}
 	s.stopRefresh()
@@ -171,18 +171,20 @@ func (s *shell) sharingShortcut(c *ui.Context, p panelPalette) {
 	state := s.sharingState(s.lanBaseURL())
 	bg, fg, edge := state.colors(p)
 	b := ui.ButtonBase(c.Key("lan-shortcut")).Shrink(0).Height(38).Radius(10).
-		PaddingX(12).Gap(8).AlignItems(ui.Center).Label(locales.LanAccess())
+		PaddingX(12).Gap(8).AlignItems(ui.Center).Label(state.accessibleName())
 	if b.Hovered() {
 		bg = bg.MixOklab(fg, 0.10)
 	}
 	b.Background(bg).InsetShadow(0, 0, 0, 1, edge)
 	b.Children(func() {
 		ui.Icon(c, connectedIcon).Size(16, 16).TextColor(fg)
-		ui.Text(c, locales.LanAccess()).Grow(1).MinWidth(0).FontSize(12.5).FontWeight(500).TextColor(fg).SingleLine()
+		ui.Text(c, locales.LanTitle()).Grow(1).MinWidth(0).FontSize(12.5).FontWeight(500).TextColor(fg).SingleLine()
 		if state.problem() {
 			ui.Icon(c, iconAlert).Size(15, 15).TextColor(fg).Shrink(0)
 		}
-		ui.Text(c, state.label()).FontSize(12).FontWeight(600).TextColor(fg).Shrink(0).SingleLine()
+		if !state.normal() {
+			ui.Text(c, state.label()).FontSize(12).FontWeight(600).TextColor(fg).Shrink(0).SingleLine()
+		}
 		ui.Icon(c, launcherArrow).Size(15, 15).TextColor(fg)
 	})
 	if b.Clicked() {

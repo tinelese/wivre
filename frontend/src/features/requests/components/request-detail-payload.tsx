@@ -7,13 +7,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { extractNumberID } from '@/lib/utils';
 import type { Request, RequestExecution } from '../data';
 import { generateExecutionCurl, generateRequestCurl, type ChannelType } from '../utils/curl-generator';
-import { parseRequestConversation } from '../utils/request-conversation';
+import { parseRequestConversation, responseAttachments } from '../utils/request-conversation';
 import { safeRequestHeaders, useRequestBodyActions } from '../utils/request-conversation-export';
 import { getVideoLastFrameURL, isVideoRequestFormat } from '../utils/video-display';
 import { ChunksDialog } from './chunks-dialog';
 import { CurlPreviewDialog } from './curl-preview-dialog';
 import { RequestConversationViewer } from './request-conversation-viewer';
+import { ConversationMedia } from './request-conversation-media';
 import { RequestDetailMedia } from './request-detail-media';
+import { displayHeaders, endpointForDisplay, hasPayload, safeDiagnosticText } from './request-detail-diagnostics';
 import { RequestJsonBody } from './request-json-body';
 import { parseResponsePreview, responsePreviewText, ResponseFlow } from './response-flow';
 
@@ -23,50 +25,14 @@ function filePrefix(record: PayloadSource) {
   return `${'errorMessage' in record ? 'execution' : 'request'}-${extractNumberID(record.id)}`;
 }
 
-function present(value: unknown) {
-  return value != null && (typeof value !== 'object' || Object.keys(value).length > 0);
-}
-
-// Retain the diagnostic headers, but never copy known credential fields from
-// historical records that predate server-side header masking.
-function displayHeaders(headers: unknown) {
-  if (!headers || typeof headers !== 'object' || Array.isArray(headers)) return undefined;
-  return Object.fromEntries(Object.entries(headers).map(([key, value]) => [
-    key,
-    /authorization|cookie|secret|credential|session|signature|(?:^|[-_])(?:token|key|password)(?:$|[-_])|api[-_]?key/i.test(key)
-      ? '••••'
-      : value,
-  ]));
-}
-
-function safeEndpoint(value?: string | null, base = false) {
-  if (!value) return undefined;
-  try {
-    const url = new URL(value);
-    if (!['https:', 'http:', 'ws:', 'wss:'].includes(url.protocol)) return undefined;
-    const marker = base && value.endsWith('##') ? '##' : base && value.endsWith('#') ? '#' : '';
-    // Some providers put authentication in the query or URL user info.
-    const params = new URLSearchParams();
-    if (!base) {
-      for (const key of ['api-version', 'alt']) {
-        const param = url.searchParams.get(key);
-        if (param && /^[a-z0-9.-]+$/i.test(param)) params.set(key, param);
-      }
-    }
-    return url.origin + url.pathname + (params.size ? '?' + params.toString() : '') + marker;
-  } catch {
-    return undefined;
-  }
-}
-
 function curlFor(record: PayloadSource) {
   const headers = safeRequestHeaders(record.requestHeaders);
   const apiFormat = record.format as Parameters<typeof generateRequestCurl>[2];
   return 'errorMessage' in record
     ? generateExecutionCurl(headers, record.requestBody, {
-      baseURL: safeEndpoint(record.channel?.baseURL, true),
+      baseURL: endpointForDisplay(record.channel?.baseURL, true),
       type: record.channel?.type as ChannelType | undefined,
-    }, apiFormat, safeEndpoint(record.requestURL))
+    }, apiFormat, endpointForDisplay(record.requestURL))
     : generateRequestCurl(headers, record.requestBody, apiFormat);
 }
 
@@ -113,20 +79,31 @@ function Headers({ source, kind }: { source: PayloadSource; kind: 'request' | 'r
   const [expanded, setExpanded] = useState(false);
   const raw = kind === 'request' ? source.requestHeaders : source.responseHeaders;
   const headers = useMemo(() => displayHeaders(raw), [raw]);
-  if (headers == null) return null;
+  if (!headers) return null;
   const label = t(kind === 'request' ? 'requests.columns.requestHeaders' : 'requests.columns.responseHeaders');
   return (
     <div className='wivre-detail-headers'>
       <div className='wivre-detail-toolbar'>
         <button className='flex min-h-11 max-w-full cursor-pointer items-center gap-2 text-sm font-semibold' type='button'
-          aria-controls={id} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          data-testid={kind + '-headers-toggle'} aria-controls={id} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           <ChevronDown aria-hidden className={`size-4 shrink-0 ${expanded ? '' : '-rotate-90'}`} />
           <span>{label}</span>
           <span className='text-muted-foreground font-normal tabular-nums'>{Object.keys(headers).length}</span>
         </button>
         <DetailActions label={label} value={headers} filename={`${filePrefix(source)}-${kind}-headers.json`} />
       </div>
-      <div id={id} hidden={!expanded}>{expanded && <DetailJson data={headers} />}</div>
+      <div id={id} hidden={!expanded}>
+        {expanded && (
+          <dl className='wivre-header-rows' data-testid={kind + '-headers-content'}>
+            {Object.entries(headers).map(([name, value]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{Array.isArray(value) ? value.join('\n') : String(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
     </div>
   );
 }
@@ -139,6 +116,7 @@ export function RequestBodyPanel({ source }: { source: PayloadSource }) {
     [source.requestBody, source.format]
   );
   const label = t('requests.columns.requestBody');
+  const recorded = hasPayload(source.requestBody);
   return (
     <div className='wivre-detail-payload'>
       <Tabs key={conversation ? 'conversation' : 'json'} defaultValue={conversation ? 'conversation' : 'json'}>
@@ -151,8 +129,8 @@ export function RequestBodyPanel({ source }: { source: PayloadSource }) {
           ) : (
             <h3 className='flex items-center gap-2 font-semibold'><FileText className='size-4' aria-hidden />{label}</h3>
           )}
-          <DetailActions label={label} value={source.requestBody} filename={`${filePrefix(source)}-body.json`}>
-            {(source.requestBody != null || source.requestHeaders != null) && (
+          <DetailActions label={label} value={recorded ? source.requestBody : undefined} filename={`${filePrefix(source)}-body.json`}>
+            {recorded && (!('errorMessage' in source) || source.channel?.baseURL || source.requestURL) && (
               <Button variant='outline' size='sm' onClick={() => setCurl(curlFor(source))}>
                 <Terminal aria-hidden />{t('requests.actions.copyCurl')}
               </Button>
@@ -161,11 +139,11 @@ export function RequestBodyPanel({ source }: { source: PayloadSource }) {
         </div>
         {conversation && (
           <TabsContent value='conversation'>
-            <RequestConversationViewer body={source.requestBody} format={source.format} data={conversation} />
+            <RequestConversationViewer data={conversation} filenamePrefix={filePrefix(source)} />
           </TabsContent>
         )}
         <TabsContent value='json'>
-          {source.requestBody == null ? <p className='text-muted-foreground py-5 text-sm'>{t('requests.drawer.noRequestBody')}</p>
+          {!recorded ? <p className='text-muted-foreground py-5 text-sm'>{t('requests.drawer.noRequestBody')}</p>
             : <RequestJsonBody data={source.requestBody} />}
         </TabsContent>
       </Tabs>
@@ -185,21 +163,30 @@ export function ResponseBodyPanel({ source, projectId, isLive = false }: {
   const [view, setView] = useState<string>();
   const { responseBody: body, responseChunks: chunks } = source;
   const parsed = useMemo(() => parseResponsePreview(body, chunks), [body, chunks]);
+  const attachments = useMemo(() => responseAttachments(body), [body]);
   const text = Boolean(parsed.content || parsed.reasoning || parsed.toolCalls.length);
   const waiting = source.status === 'processing' || source.status === 'pending';
   const media = !('errorMessage' in source) && source.status === 'completed' &&
     (source.format === 'openai/audio_speech' || (isVideoRequestFormat(source.format) &&
       ((source.contentSaved && source.contentStorageKey) || getVideoLastFrameURL(body)))) ? source : null;
   const hasChunks = !!chunks?.length;
-  const hasBody = present(body) || (!hasChunks && !waiting && body != null);
-  const hasPreview = text || isLive || !!media;
+  const hasBody = hasPayload(body);
+  const hasPreview = text || isLive || !!media || attachments.length > 0;
   const label = t(hasChunks && !hasBody ? 'requests.columns.responseChunks' : 'requests.columns.responseBody');
   const prefix = `${filePrefix(source)}-response`;
   const json = hasBody ? body : hasChunks ? chunks : undefined;
   const active = hasPreview && (view !== 'json' || json == null) ? 'preview' : 'json';
+  const reason = body?.choices?.[0]?.finish_reason ?? body?.stop_reason ?? body?.candidates?.[0]?.finishReason
+    ?? body?.incomplete_details?.reason ?? body?.response?.incomplete_details?.reason;
 
   return (
     <div className='wivre-detail-payload'>
+      {typeof reason === 'string' && /^[a-z0-9_.-]{1,64}$/i.test(reason) && (
+        <div className='wivre-response-end'>
+          <span>{t('requests.detail.finish')}</span>
+          <code>{safeDiagnosticText(reason)}</code>
+        </div>
+      )}
       <Tabs value={active} onValueChange={setView}>
         <div className='wivre-detail-toolbar'>
           {hasPreview && json != null ? (
@@ -222,6 +209,7 @@ export function ResponseBodyPanel({ source, projectId, isLive = false }: {
         <TabsContent value='preview' className='space-y-3'>
           {media && <RequestDetailMedia key={`${media.id}-${media.contentStorageKey ?? ''}`} request={media} projectId={projectId} />}
           {(text || isLive) && <ResponseFlow parsed={parsed} isLive={isLive} reasoningDurationMs={source.metricsReasoningDurationMs} />}
+          {attachments.map((item, index) => <ConversationMedia key={index} media={item} />)}
         </TabsContent>
         <TabsContent value='json'>
           {json != null ? <RequestJsonBody data={json} /> : (

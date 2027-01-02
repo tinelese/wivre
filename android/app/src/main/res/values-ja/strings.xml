@@ -33,6 +33,13 @@
     <string name="refresh">管理画面を更新</string>
     <string name="external">別のアプリで開きますか？</string>
     <string name="ssl">ゲートウェイの証明書を信頼できません。</string>
+    <string name="channel_document_error">チャネルファイルを開けません。読み取れる JSON または CSV ファイルを 1 つ選んでください。</string>
+    <string name="channel_link_title">この端末でチャネルをプレビューしますか？</string>
+    <string name="channel_link_setup">この端末でローカルゲートウェイを設定してログインしてから、チャネルリンクを開き直してください。</string>
+    <string name="channel_link_note">信頼できるサイトか確認してください。暗号化されたチャネルファイルはローカルゲートウェイでのみ開きます。確認するまでインポートは行われません。</string>
+    <string name="channel_link_preview">端末でプレビュー</string>
+    <string name="channel_link_invalid">チャネルリンクが無効です。新しい暗号化リンクを取得するか、JSON ファイルを使ってください。</string>
+    <string name="channel_link_retry">現在の操作を完了し、この端末でログインしてからチャネルリンクを開き直してください。</string>
     <string name="download">ダウンロードを開く</string>
     <string name="download_desc">Wivre のキャッシュが増えないように、ファイルは外部アプリで開きます。</string>
     <string name="offline">ゲートウェイが応答しません</string>
@@ -66,6 +73,7 @@
     <string name="lan_copied">LAN アドレスをコピーしました</string>
     <string name="lan_enable">LAN アクセスを有効にする</string>
     <string name="lan_disable">LAN アクセスを停止</string>
+    <string name="lan_label">LAN アクセス</string>
     <string name="lan_title">このネットワークで API を共有しますか？</string>
     <string name="lan_note">信頼できる Wi-Fi または有線ネットワークでのみ使用してください。HTTP 通信とプロジェクトキーは暗号化されません。管理画面はこの端末でのみ開けます。ネットワークを切り替えるかゲートウェイを停止すると、共有が終了します。</string>
     <string name="lan_running">LAN アクセスが有効です</string>

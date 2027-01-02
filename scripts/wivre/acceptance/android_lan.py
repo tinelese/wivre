@@ -6,6 +6,15 @@ import re
 import subprocess
 import time
 
+from android_regions import LAN_LABEL, capture_regions
+
+
+def check_lan_badge(device, nodes, enabled):
+    spoken = LAN_LABEL + ("已开启" if enabled else "已关闭")
+    assert any(node.get("package") == device.package and node.get("text") == LAN_LABEL
+               and node.get("content-desc") == spoken for node in nodes), (
+        "Missing native LAN caption or spoken state", spoken)
+
 
 def check_locales(device):
     for language, button in (
@@ -31,9 +40,11 @@ def exercise_sharing(device, key, model):
     dialog = "在当前网络共享 API？"
     data = device.wait_for(start)
     assert not device.matches(data, stop)
+    check_lan_badge(device, data, False)
     device.click(data, start)
-    device.wait_for(dialog)
-    device.screenshot("lan-notice")
+    data = device.wait_for(dialog)
+    check_lan_badge(device, data, False)
+    capture_regions(device, "lan-notice", (LAN_LABEL,), nodes=data)
     device.shell("input", "keyevent", "KEYCODE_BACK")
     data = device.wait_for(start)
     assert not device.matches(data, stop)
@@ -51,6 +62,7 @@ def exercise_sharing(device, key, model):
                 break
             time.sleep(0.5)
     data = device.wait_for(stop)
+    check_lan_badge(device, data, True)
     text = ' '.join(el.get("text", "") for el in data if el.get("package") == device.package)
     shown = re.search(r"http://([0-9.]+):18090/v1\b", text)
     assert shown, "The shared API address is missing"
@@ -60,7 +72,7 @@ def exercise_sharing(device, key, model):
     # key solely on stdin, out of command arguments, traces and artifacts.
     addresses = device.shell("ip", "-4", "addr", "show")
     assert "inet " + str(address) + "/" in addresses
-    device.screenshot("lan-running")
+    capture_regions(device, "lan-running", (LAN_LABEL,), nodes=data)
     copy = "复制 · " + shown.group(0)
     assert device.matches(data, copy)
     device.click(data, copy)
@@ -98,6 +110,7 @@ def exercise_sharing(device, key, model):
     assert models.startswith(b"HTTP/1.1 200") and model.encode() in models, "Fixture model missing on shared listener"
     device.click(device.wait_for(stop), stop)
     data = device.wait_for(start)
+    check_lan_badge(device, data, False)
     assert not device.matches(data, str(address))
     assert not request("/v1/models", True), "Shared listener remained reachable after switch-off"
     device.pass_check("LAN default off, cancel, enable, local API with project key, local-only management, explicit disconnect")

@@ -17,6 +17,8 @@ from tempfile import TemporaryDirectory
 import time
 
 from android_device import Device
+from android_lan import check_lan_badge
+from android_regions import LAN_LINK_OFF, LAN_LINK_ON
 from wivre_version import ANDROID_PACKAGE
 
 
@@ -246,24 +248,25 @@ def check_distribution():
         local.identity(VERSION)
         device.click(device.wait_for("选择适合你的 Wivre 模式", attempts=20), "个人版")
         device.click(device.wait_for("用本机身份继续"), "用本机身份继续")
-        off = "局域网访问 · 已关闭"
         device.wait_for("个人网关", attempts=20)
-        device.wait_for(off)
+        device.wait_for(LAN_LINK_OFF)
         device.screenshot("workspace")
         device.pass_check("Release gateway version and Chinese personal workspace")
-        device.click(device.wait_for(off), off)
-        device.click(device.wait_for("开启局域网访问"), "开启局域网访问")
-        device.wait_for("复制 · http://", attempts=15)
+        device.click(device.wait_for(LAN_LINK_OFF), LAN_LINK_OFF)
+        confirm = device.wait_for("开启局域网访问")
+        check_lan_badge(device, confirm, False)
+        device.click(confirm, "开启局域网访问")
+        active = device.wait_for("复制 · http://", attempts=15)
+        check_lan_badge(device, active, True)
         device.screenshot("sharing")
         # Dismissing an active panel keeps the listener running. Stopping
         # sharing instead closes it automatically and returns to Home.
         device.shell("input", "keyevent", "KEYCODE_BACK")
-        on = "局域网访问 · 已开启"
-        device.wait_for(on)
+        device.wait_for(LAN_LINK_ON)
         device.screenshot("sharing-home")
-        device.click(device.wait_for(on), on)
+        device.click(device.wait_for(LAN_LINK_ON), LAN_LINK_ON)
         device.click(device.wait_for("关闭局域网访问"), "关闭局域网访问")
-        home = device.wait_for(off)
+        home = device.wait_for(LAN_LINK_OFF)
         require(device.matches(home, "个人网关") and not device.matches(home, "复制 · http://"),
                 "Sharing did not return to the local workspace")
         device.pass_check("Native sharing enabled and stopped from the installed release")

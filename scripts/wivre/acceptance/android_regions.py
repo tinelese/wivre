@@ -6,6 +6,13 @@ CLIENT_TABS = ('API', 'Codex', 'Claude Code', 'OpenAI SDK', 'cURL', 'Cursor')
 WORKSPACE_MODES = ('个人版', '团队版')
 TABLET_HEADINGS = ('个人网关', '接入客户端', '发送第一条请求')
 TABLET_WORKSPACE = CLIENT_TABS + TABLET_HEADINGS
+LAN_LABEL = '局域网访问'
+# The WebView exposes the full aria-label to UiAutomator, even when the
+# underlying visible caption is identical in both states.
+LAN_LINK_OFF = LAN_LABEL + ' · 已关闭'
+LAN_LINK_ON = LAN_LABEL + ' · 已开启'
+CHANNEL_DOCUMENT_CHECK = 'Channel picker rejects the dashboard and round-trips one JSON document under a deployment prefix'
+CHANNEL_LINK_CHECK = 'Website channel links reject extra fields and open a local preview only after manual start'
 
 
 def capture_regions(device, scene, labels, *, prefix=False, nodes=None):

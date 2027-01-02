@@ -1,6 +1,6 @@
-import { type ReactNode, useState, useId } from 'react';
+import { type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeft, ArrowUpRight, Copy, Eye, EyeOff } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Copy } from 'lucide-react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -60,25 +60,5 @@ export function ChannelReference({ channel }: { channel?: { id?: string; name?: 
     <Link className='wivre-channel-reference' to='/channels' search={{ channel: channel.id }}>
       {channel.name}<ArrowUpRight aria-hidden />
     </Link>
-  );
-}
-
-// Do not mount potentially large or sensitive viewers before a deliberate
-// reveal. The caller keys the disclosure by record, never by row position.
-export function PayloadDisclosure({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const { t } = useTranslation();
-  const id = useId();
-  return (
-    <section className='wivre-payload'>
-      <div>
-        <span>{t('requests.detail.private')}</span>
-        <Button variant='outline' data-testid='request-disclosure' aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
-          {open ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-          {t(open ? 'requests.detail.conceal' : 'requests.detail.reveal')}
-        </Button>
-      </div>
-      <div id={id} hidden={!open} className='wivre-payload-body space-y-5'>{open && children}</div>
-    </section>
   );
 }

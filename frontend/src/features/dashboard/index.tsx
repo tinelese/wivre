@@ -21,7 +21,7 @@ export default function DashboardPage() {
     </div>;
   }
   return (
-    <div className='wivre-overview mx-auto w-full max-w-[1540px] min-w-0 flex-1 space-y-5 px-3 pt-4 pb-8 sm:px-6 xl:px-8'>
+    <div className='wivre-overview mx-auto w-full max-w-[1540px] min-w-0 flex-1 pb-8'>
       <WorkspaceHome team={team} stats={stats} />
     </div>
   );

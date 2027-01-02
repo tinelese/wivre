@@ -33,6 +33,13 @@
     <string name="refresh">Actualiser la console</string>
     <string name="external">Ouvrir dans une autre application ?</string>
     <string name="ssl">Le certificat de la passerelle n’est pas fiable.</string>
+    <string name="channel_document_error">Impossible d’ouvrir le fichier des canaux. Sélectionnez un seul fichier JSON ou CSV lisible.</string>
+    <string name="channel_link_title">Prévisualiser les canaux sur cet appareil ?</string>
+    <string name="channel_link_setup">Configurez la passerelle locale et connectez-vous sur cet appareil, puis rouvrez le lien des canaux.</string>
+    <string name="channel_link_note">Vérifiez que le site est fiable. Le fichier chiffré des canaux s’ouvre uniquement sur la passerelle locale. L’importation nécessite votre confirmation.</string>
+    <string name="channel_link_preview">Aperçu local</string>
+    <string name="channel_link_invalid">Lien de canaux invalide. Demandez un nouveau lien chiffré ou utilisez un fichier JSON.</string>
+    <string name="channel_link_retry">Terminez l’opération en cours et connectez-vous sur cet appareil, puis rouvrez le lien des canaux.</string>
     <string name="download">Ouvrir le téléchargement</string>
     <string name="download_desc">Les fichiers s’ouvrent en dehors de Wivre pour limiter la taille du cache de l’application.</string>
     <string name="offline">La passerelle ne répond pas</string>
@@ -66,6 +73,7 @@
     <string name="lan_copied">Adresse du réseau local copiée</string>
     <string name="lan_enable">Activer l’accès au réseau local</string>
     <string name="lan_disable">Désactiver l’accès au réseau local</string>
+    <string name="lan_label">Accès LAN</string>
     <string name="lan_title">Partager l’API sur ce réseau ?</string>
     <string name="lan_note">Utilisez uniquement un réseau Wi-Fi ou Ethernet de confiance. Le trafic HTTP et les clés de projet circulent en clair. La console reste accessible sur cet appareil uniquement. Le partage s’arrête si vous changez de réseau ou arrêtez la passerelle.</string>
     <string name="lan_running">Accès depuis le réseau local activé</string>

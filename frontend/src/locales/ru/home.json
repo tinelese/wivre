@@ -42,6 +42,7 @@
   "home.recentCache": "Кеш {{value}}%",
   "home.recentTokens_few": "{{value}} токена",
   "home.recentTokens_many": "{{value}} токенов",
+  "home.lanAccess": "Доступ по LAN",
   "home.lanOn": "Доступ по LAN · Вкл.",
   "home.lanOff": "Доступ по LAN · Выкл.",
   "home.lanStarting": "Доступ по LAN · Запуск…",

@@ -124,7 +124,7 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	s.prefs.Theme = themeLight
 	s.setLANOptions([]string{wifi})
 	off := screen("off", "")
-	if !off.HasText(wifi) || !off.HasText(locales.LanOff()) || !off.HasText(locales.LanStart()) || off.HasText(locales.LanStop()) {
+	if !off.HasText(wifi) || off.HasText(locales.LanOff()) || !off.HasText(locales.LanStart()) || off.HasText(locales.LanStop()) {
 		t.Fatal("expected a selected network and a single start action")
 	}
 	if off.HasText(desktopText("shell_remove_rule")) || off.HasText(desktopText("shell_allow_private_network")) {
@@ -199,7 +199,7 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	screen("off-dark", "")
 	on := screen("on", shared)
 	if !on.HasText(shared) || !on.HasText(locales.Copy()) || !on.HasText(locales.LanStop()) || on.HasText(locales.LanStart()) ||
-		!on.HasText(locales.LanOn()) || !on.HasText(locales.LanClient()) {
+		on.HasText(locales.LanOn()) || !on.HasText(locales.LanClient()) {
 		t.Fatal("sharing status, address, client instructions, copy or stop unavailable")
 	}
 	if err := on.Click(locales.LanDone()); err != nil || closed != 3 {
@@ -208,7 +208,7 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	if off.HasText(locales.LanFirewall()) {
 		s.firewallStatus = "shell_windows_could_not_complete_the_change"
 		firewall := screen("firewall", shared)
-		if !firewall.HasText(desktopText(s.firewallStatus)) || !firewall.HasText(locales.LanOn()) || firewall.HasText(locales.LanFailed()) {
+		if !firewall.HasText(desktopText(s.firewallStatus)) || !firewall.HasText(locales.LanStop()) || firewall.HasText(locales.LanFailed()) {
 			t.Fatal("firewall feedback should not replace the current LAN state")
 		}
 		s.firewallStatus = ""

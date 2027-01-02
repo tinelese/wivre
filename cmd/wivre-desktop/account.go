@@ -28,6 +28,7 @@ type desktopAccount struct {
 	client            *ent.Client
 	projects          *biz.ProjectService
 	preferredLanguage string
+	existingOnly      bool
 }
 
 var errInteractiveSignIn = errors.New("sign in with an existing gateway account")
@@ -39,6 +40,9 @@ func (a desktopAccount) initialize(ctx context.Context, system *biz.SystemServic
 	initialized, err := system.IsInitialized(ctx)
 	if err != nil || initialized {
 		return err
+	}
+	if a.existingOnly {
+		return errImportSetup
 	}
 	secret, err := ownerSecret(path, true)
 	if err != nil {

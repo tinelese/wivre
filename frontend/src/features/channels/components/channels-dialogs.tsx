@@ -19,6 +19,8 @@ import { ChannelsBulkManageTagsDialog } from './channels-bulk-manage-tags-dialog
 import { ChannelsBulkDeleteDialog } from './channels-bulk-delete-dialog';
 import { ChannelsBulkDisableDialog } from './channels-bulk-disable-dialog';
 import { ChannelsBulkEnableDialog } from './channels-bulk-enable-dialog';
+import { listenForChannelImport } from '@/lib/channel-import-link';
+import { ChannelTransferExportDialog } from './channel-transfer';
 import { ChannelsBulkImportDialog } from './channels-bulk-import-dialog';
 import { ChannelsBulkOrderingDialog } from './channels-bulk-ordering-dialog';
 import { ChannelsBulkTestDialog } from './channels-bulk-test-dialog';
@@ -41,7 +43,18 @@ import { ChannelsTransformOptionsDialog } from './channels-transform-options-dia
 export function ChannelsDialogs() {
   const { open, setOpen, currentRow: partialCurrentRow, setCurrentRow, selectedChannels } = useChannels();
   const { t } = useTranslation();
-  const { channelPermissions } = usePermissions();
+  const { channelPermissions, isOwner } = usePermissions();
+  const [incoming, setIncoming] = useState<{ text: string; id: number }>();
+  useEffect(() => {
+    if (!isOwner) return;
+    return listenForChannelImport(text => {
+      // Leave an unrelated edit intact. Offer the packet when that dialog closes.
+      setIncoming(previous => ({ text, id: (previous?.id ?? 0) + 1 }));
+    });
+  }, [isOwner]);
+  useEffect(() => {
+    if (!isOwner) setIncoming(undefined);
+  }, [isOwner]);
   const editing = open === 'edit' || open === 'checks' || open === 'duplicate' || open === 'viewModels';
   const keepSnapshot = editing || open === 'keyManagement';
   const denied = !channelPermissions.canWrite && (open === 'edit' || open === 'checks' || open === 'duplicate' || open === 'add' || open === 'keyManagement');
@@ -145,7 +158,11 @@ export function ChannelsDialogs() {
 
       <ChannelsBulkClearTemplateDialog />
 
-      <ChannelsBulkImportDialog isOpen={open === 'bulkImport'} onClose={() => setOpen(null)} />
+      <ChannelsBulkImportDialog key={incoming?.id ?? 0} isOpen={open === 'bulkImport' || (!open && !!incoming)}
+        prefill={incoming?.text} onClose={() => { setIncoming(undefined); setOpen(null); }} />
+      <ChannelTransferExportDialog isOpen={open === 'exportChannels' || (open === 'exportSelection' && selectedChannels.length > 0)}
+        channelIDs={open === 'exportSelection' ? selectedChannels.map(channel => channel.id) : undefined}
+        onClose={() => setOpen(null)} />
 
       <ChannelsBulkOrderingDialog open={open === 'bulkOrdering'} onOpenChange={(isOpen) => setOpen(isOpen ? 'bulkOrdering' : null)} />
 

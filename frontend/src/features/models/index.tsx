@@ -8,7 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
-import { ManagementActions } from '@/components/layout/management-toolbar';
+import { GatewayLink, ManagementActions } from '@/components/layout/management-toolbar';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGuard } from '@/components/permission-guard';
@@ -202,7 +202,9 @@ export default function ModelsManagement() {
   return (
     <ModelsProvider>
       <PageHeader
-        title={t('models.title')}
+        alignActions='start'
+        titleAside={<GatewayLink to='/channels' />}
+        title={t('wivre.routing')}
         description={mobile ? undefined : t('models.description')}
         metadata={<ModelsCatalogStatus />}
         actions={<ActionButtons />}

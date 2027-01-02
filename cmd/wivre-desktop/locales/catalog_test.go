@@ -61,3 +61,38 @@ func TestLANStatesAndRecoveryAreLocalized(t *testing.T) {
 		}
 	}
 }
+
+func TestDesktopUpdateDiagnosticsAreLocalized(t *testing.T) {
+	for _, code := range []string{"en", "zh-Hans", "ja", "ko", "es", "fr", "ru"} {
+		msgs := In(code)
+		seen := map[string]bool{}
+		for _, text := range []string{
+			msgs.UpdateCheckFailed(), msgs.UpdateDownloadFailed(), msgs.UpdateInstallFailed(),
+			msgs.UpdateNetwork(), msgs.UpdateTimeout(), msgs.UpdateHttp(), msgs.UpdateSize(), msgs.UpdateIntegrity(),
+			msgs.UpdateStorage(), msgs.UpdatePackage(), msgs.UpdateUnavailable(), msgs.UpdateTarget(),
+		} {
+			if text == "" || seen[text] || strings.HasPrefix(text, "update_") {
+				t.Errorf("%s lost an update diagnosis for %q", code, text)
+			}
+			seen[text] = true
+		}
+		if !strings.Contains(msgs.UpdateConfirm(), "Wivre") || !strings.Contains(msgs.UpdateNetwork(), "GitHub") ||
+			!strings.Contains(msgs.UpdateTarget(), "Wivre.exe") || msgs.UpdateLater() == msgs.UpdateDiscard() {
+			t.Errorf("%s lost installation details or distinct update choices", code)
+		}
+	}
+}
+
+func TestImportRecoveryIsLocalized(t *testing.T) {
+	for _, code := range []string{"en", "zh-Hans", "ja", "ko", "es", "fr", "ru"} {
+		msgs := In(code)
+		if !strings.Contains(msgs.ImportLarge(), "24 KiB") || !strings.Contains(msgs.ImportInvalid(), "JSON") ||
+			!strings.Contains(msgs.ImportUnavailable(), "Wivre") {
+			t.Errorf("%s lost import limits or recovery instructions", code)
+		}
+		if code != "en" && (msgs.ImportSetup() == In("en").ImportSetup() || msgs.ImportLocal() == In("en").ImportLocal() ||
+			msgs.ImportBusy() == In("en").ImportBusy() || msgs.ImportTitle() == In("en").ImportTitle()) {
+			t.Errorf("%s fell back to English for the import dialog", code)
+		}
+	}
+}

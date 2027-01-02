@@ -10,6 +10,8 @@ export default {
   name: "Wivre",
   slug: "wivre-desktop",
   identifier: "io.github.tinelese.wivre.desktop",
+  // Installed associations only. Opening a portable copy never registers it.
+  urlSchemes: ["wivre"],
   version,
   main: ".",
   out: "../../build",

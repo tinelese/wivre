@@ -39,6 +39,14 @@
   max-width: 100%;
 }
 
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 0.85rem;
+  min-width: 0;
+}
+
 .title {
   margin: 0;
   min-width: 0;
@@ -211,5 +219,30 @@
     white-space: normal;
     overflow-wrap: anywhere;
     padding-block: .4rem;
+  }
+}
+
+/* These pages share a title line. Neither a second description line nor a
+   late catalog refresh should shift the targets under a stationary pointer. */
+.startAligned .actions:has(> :empty:only-child) {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .layout.startAligned {
+    flex-flow: row nowrap;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .startAligned .text {
+    flex: 1 1 0%;
+  }
+
+  .startAligned .actions {
+    flex: 0 1 auto;
+    max-width: 72%;
+    margin-inline-start: auto;
+    justify-content: flex-end;
   }
 }

@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from android_device import Device
+from android_regions import CHANNEL_DOCUMENT_CHECK
 
 fixture = Path(os.environ["WIVRE_ANDROID_TEST_DIR"]).resolve()
 gateway = Path(os.environ["WIVRE_TEST_GATEWAY"]).resolve()
@@ -25,6 +26,46 @@ ids = [str(uuid.uuid4()), str(uuid.uuid4())]
 state = {"gateway": False, "respond": True, "port": 0}
 reports = []
 seen = []
+
+# Test only the picker and transport with public synthetic bytes. The channel
+# UI and its encryption are exercised by the workspace tests.
+channel_entry = """
+<button onclick="checkPage()">Check channel scope</button>
+<script>
+function checkPage() {
+    const id = 'X'.repeat(21) + ':';
+    WivreChannelTransfer.onmessage = event => {
+        if (event.data === id + 'failed') location.replace('channels');
+    };
+    WivreChannelTransfer.postMessage(id + 'B2');
+}
+</script>
+"""
+channel_page = """<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+<button id="save">Save channel document</button>
+<button id="open">Choose channel document</button>
+<input hidden id="file" type="file" accept=".json,application/json,.csv,text/csv">
+<p id="status"></p>
+<script>
+const id = 'Y'.repeat(21) + ':';
+const body = JSON.stringify({fixture: '测试'.repeat(17000)});
+const statusText = document.querySelector('#status');
+const file = document.querySelector('#file');
+document.querySelector('#save').onclick = () => {
+    const chunks = ['D' + body.slice(0, 32768), 'D' + body.slice(32768), 'E'];
+    WivreChannelTransfer.onmessage = event => {
+        if (event.data === id + 'next') WivreChannelTransfer.postMessage(id + chunks.shift());
+        if (event.data === id + 'saved') statusText.textContent = 'Channel document verified';
+    };
+    WivreChannelTransfer.postMessage(id + 'B' + body.length);
+};
+document.querySelector('#open').onclick = () => file.click();
+file.onchange = async () => {
+    if (file.files.length === 1 && await file.files[0].text() === body) {
+        statusText.textContent = 'Channel document matched';
+    }
+};
+</script></html>"""
 
 
 class Proxy(BaseHTTPRequestHandler):
@@ -68,6 +109,8 @@ class Proxy(BaseHTTPRequestHandler):
             self.reply(503, b"unavailable")
         elif n == 1 and state["gateway"]:
             self.forward()
+        elif n == 0 and sub == "channels" and state.get("documents"):
+            self.reply(200, channel_page.encode(), "text/html; charset=utf-8")
         elif sub == "":
             page = """<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Wivre local test</title><h1>Private Wivre test</h1><p id="t"></p>
@@ -78,6 +121,8 @@ class Proxy(BaseHTTPRequestHandler):
             document.querySelector('#t').textContent='Profile NUMBER loaded';
             fetch('ready/'+was);
             </script></html>""".replace("NUMBER", str(n))
+            if n == 0 and state.get("documents"):
+                page = page.replace("</html>", channel_entry + "</html>")
             self.reply(200, page.encode(), "text/html; charset=utf-8")
         else:
             self.reply(404)
@@ -207,6 +252,24 @@ def check_script(n, value):
     dev.wait_for("Refresh management page")
 
 
+def check_channel_documents():
+    assert dev.device.startswith("emulator-") and dev.sdk == "35"
+    dev.click(dev.wait_for("Check channel scope"), "Check channel scope")
+    dev.click(dev.wait_for("Save channel document"), "Save channel document")
+    nodes = dev.wait_for_system_text("wivre-channels-")
+    save = next(n for n in nodes if n.get("resource-id", "").endswith(":id/button1")
+                or n.get("text", "").lower() in ("save", "保存"))
+    dev.tap(save)
+    dev.wait_for("Channel document verified")
+    dev.click(dev.wait_for("Choose channel document"), "Choose channel document")
+    nodes = dev.wait_for_system_text("wivre-channels-")
+    title = next(n for n in nodes if n.get("resource-id", "").endswith(":id/title")
+                 and n.get("enabled") == "true" and n.get("text", "").startswith("wivre-channels-"))
+    dev.tap(title)
+    dev.wait_for("Channel document matched")
+    dev.pass_check(CHANNEL_DOCUMENT_CHECK)
+
+
 def exercise(stack):
     server = ThreadingHTTPServer(("127.0.0.1", 0), Proxy)
     stack.callback(server.server_close)
@@ -239,11 +302,15 @@ def exercise(stack):
     dev.pass_check("unchanged debug APK refused local QA certificate")
     dev.install()
     stack.callback(dev.shell, "am", "force-stop", dev.package)
+    state["documents"] = dev.sdk == "35" and os.environ.get("ANDROID_FORM") != "tablet"
     dev.add("Lab", origin + prefixes[0], True)
     dev.wait_for("Wivre gateway verified")
     open_index(0)
     accept(0)
     check_script(0, "fresh")
+    if state["documents"]:
+        check_channel_documents()
+        state["documents"] = False
     back()
     dev.pass_check(
         "QA APK checked identity, loaded a trusted local page and handled system Back"

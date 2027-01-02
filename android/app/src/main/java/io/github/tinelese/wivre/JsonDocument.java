@@ -3,6 +3,7 @@ package io.github.tinelese.wivre;
 // Only native code chooses a name. Lengths count UTF-16 units, as in JS String.length.
 enum JsonDocument {
     BACKUP("WivreBackup", "wivre-backup-", Integer.MAX_VALUE),
+    CHANNEL_TRANSFER("WivreChannelTransfer", "wivre-channels-", 64 * 1024 * 1024),
     REQUEST_LOG("WivreRequestLog", "wivre-request-", 64 * 1024 * 1024);
 
     final String port;
@@ -16,7 +17,11 @@ enum JsonDocument {
     }
 
     boolean allows(String base, String url) {
-        return this == BACKUP ? GatewayUrl.isBackupPage(base, url) : GatewayUrl.isRequestPage(base, url);
+        return switch (this) {
+            case BACKUP -> GatewayUrl.isBackupPage(base, url);
+            case CHANNEL_TRANSFER -> GatewayUrl.isChannelsPage(base, url);
+            case REQUEST_LOG -> GatewayUrl.isRequestPage(base, url);
+        };
     }
 
     String title(long timestamp) {

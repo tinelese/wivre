@@ -72,7 +72,9 @@ function ChunkPages({ chunks, title, isLive, filenamePrefix }: Omit<ChunksDialog
           <Badge variant='secondary' className='tabular-nums'>{chunks.length.toLocaleString()}</Badge>
           {isLive && <Badge variant='outline'>{t('requests.detail.live')}</Badge>}
         </DialogTitle>
-        <DialogDescription className='sr-only'>{t('requests.detail.private')}</DialogDescription>
+        <DialogDescription className='sr-only'>
+          {t('pagination.currentPage', { current: page, total })}
+        </DialogDescription>
       </DialogHeader>
       <div className='flex min-w-0 flex-wrap items-center gap-2'>
         <Button variant='outline' size='sm' onClick={() => void copyBody(chunks)} disabled={!chunks.length}>

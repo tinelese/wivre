@@ -40,6 +40,7 @@
   "home.recentTokens_one": "토큰 {{value}}개",
   "home.recentTokens_other": "토큰 {{value}}개",
   "home.recentCache": "캐시 적중 {{value}}%",
+  "home.lanAccess": "LAN 접근",
   "home.lanOn": "LAN 접근 · 켜짐",
   "home.lanOff": "LAN 접근 · 꺼짐",
   "home.lanStarting": "LAN 접근 · 시작 중…",

@@ -50,9 +50,9 @@ func TestConcurrencyProbeHTTPRelay(t *testing.T) {
 		defer req.Body.Close()
 		body, err := io.ReadAll(req.Body)
 		if err != nil || req.URL.String() != probeFixtureRoot+"/v1/responses" ||
-			!validBillingProbePayload(body, llm.APIFormatOpenAIResponse, "sample") ||
-			req.Header.Get("Authorization") != "Bearer "+probeFixtureKey || req.Header.Get("Accept") != "application/json" {
-			t.Error("expected one bounded JSON request on the selected key and exact relay path")
+			!validMeasurementPayload(body, llm.APIFormatOpenAIResponse, "sample", true, true) ||
+			req.Header.Get("Authorization") != "Bearer "+probeFixtureKey || req.Header.Get("Accept") != "text/event-stream" {
+			t.Error("expected one bounded SSE request on the selected key and exact relay path")
 		}
 		calls.Add(1)
 		trace := httptrace.ContextClientTrace(req.Context())
@@ -77,7 +77,7 @@ func TestConcurrencyProbeHTTPRelay(t *testing.T) {
 	require.Equal(t, int32(3), calls.Load())
 }
 
-func TestConcurrencyProbeUsesConfiguredRouteAndRejectsSSE(t *testing.T) {
+func TestConcurrencyProbeUsesConfiguredRouteAndRejectsMalformedSSE(t *testing.T) {
 	var calls atomic.Int32
 	ch := concurrencyFixture(t, func(req *http.Request) (*http.Response, error) {
 		defer req.Body.Close()
@@ -100,7 +100,7 @@ func TestConcurrencyProbeUsesConfiguredRouteAndRejectsSSE(t *testing.T) {
 	require.True(t, first.Success, "%+v", first)
 	require.Equal(t, 3, first.Declared)
 	second := probeConcurrency(t.Context(), ch, "sample", 1)
-	require.Equal(t, "unsupported", second.Reason)
+	require.Equal(t, "unexpected", second.Reason)
 	require.Zero(t, second.Declared)
 	require.Equal(t, int32(2), calls.Load())
 }
