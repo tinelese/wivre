@@ -18,7 +18,7 @@
 
 [すべての配布物](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [インストール手順](install.md) · [オフラインガイド](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
-> 同じリリースの `SHA256SUMS` で照合してください。デスクトップ版と CLI は未署名、macOS 版は未公証です。Android 版はデバッグ署名です。更新前に[バックアップ](operations.md)を作成してください。
+> 同じリリースの `SHA256SUMS` で照合してください。デスクトップ版と CLI は未署名、macOS 版は未公証です。Beta 32 から Android 版はリリース署名を使用します。旧デバッグ版のデータを先に書き出してください。更新前に[バックアップ](operations.md)を作成してください。
 
 ## Docker Compose で起動
 

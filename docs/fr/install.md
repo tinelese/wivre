@@ -18,7 +18,7 @@ Les deux éditions enregistrent la base locale, les journaux et le cache du navi
 
 **Linux x64** · Installez le paquet de bureau `.deb` ou `.rpm` avec le gestionnaire de paquets du système, ou décompressez l’archive `wivre-desktop`. Lancez l’application depuis le menu ou avec la commande `wivre-desktop`.
 
-**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta31 utilise `io.github.tinelese.wivre.debug.beta31` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
+**Android 7.0 ou version ultérieure** · Installez le fichier `release.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Depuis la bêta 32, le paquet signé est `io.github.tinelese.wivre`. Exportez une sauvegarde, arrêtez l’ancienne passerelle puis restaurez vos données dans Wivre avant de supprimer l’ancienne version. [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
 
 ## Vérifier le téléchargement
 
@@ -30,7 +30,7 @@ Remplacez `FILE` par le chemin du fichier téléchargé. Exécutez la commande a
 | macOS | `shasum -a 256 'FILE'` |
 | Linux | `sha256sum 'FILE'` |
 
-**Signature de la bêta** · Les paquets de bureau et les archives de la CLI ne portent pas de signature de production. La version macOS n’a pas reçu la notarisation d’Apple. Les APK de test utilisent un certificat de débogage. L’installation de `release-unsigned.apk` nécessite la signature du distributeur. En cas de différence d’empreinte, arrêtez-vous.
+**Signature de la bêta** · Les paquets de bureau et les archives de la CLI ne portent pas de signature de production. La version macOS n’a pas reçu la notarisation d’Apple. Android utilise un certificat de distribution fixe. En cas de différence d’empreinte, arrêtez-vous.
 
 ## Passerelle locale ou distante
 
@@ -47,6 +47,8 @@ Après la sélection de la passerelle locale, les applications de bureau et Andr
 Sur ordinateur, l’accueil ouvre une boîte de dialogue dans l’espace de travail. Vérifiez le réseau IPv4 privé, puis choisissez **Activer le partage**. Vous pouvez y copier l’adresse ou choisir **Arrêter le partage**. La zone de notification reste accessible. Cette option nécessite une passerelle HTTP locale avec authentification. Sur Android, confirmez le partage et accordez l’accès au réseau local si nécessaire. Appuyez de nouveau sur le raccourci pour copier l’adresse ou arrêter le partage. La carte de la passerelle active offre les mêmes commandes.
 
 Copiez l’adresse `/v1` affichée dans un client du même sous-réseau et utilisez une clé de projet dédiée. HTTP transmet les clés et le contenu en clair. Limitez le partage aux réseaux de confiance. La console reste sur l’appareil.
+
+Ouvrez l’adresse ou sa racine pour copier l’URL et voir la commande de liste des modèles. Le rouge indique un partage actif, le noir un arrêt et l’orange un problème avec une action de reprise.
 
 Si Windows bloque l’accès, l’option de réseau privé du menu **Pare-feu** demande une autorisation administrateur limitée à cette application, au port TCP et au sous-réseau local. L’arrêt du partage déconnecte immédiatement les clients. La règle du pare-feu reste en place jusqu’à sa suppression dans ce même menu. Les autres systèmes peuvent demander une autorisation de connexion entrante. Coupez le partage avant de changer de réseau. Android le coupe aussi automatiquement au changement de réseau.
 

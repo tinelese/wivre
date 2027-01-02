@@ -18,7 +18,7 @@
 
 [所有下載](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [安裝指南](install.md) · [離線手冊](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
-> 請用同版本的 `SHA256SUMS` 核對下載檔案。桌面版與 CLI 尚未正式簽署，macOS 未經公證，Android 使用偵錯簽章。升級前請先[備份資料](operations.md)。
+> 請用同版本的 `SHA256SUMS` 核對下載檔案。桌面版與 CLI 尚未正式簽署，macOS 未經公證，Android 從 Beta 32 起使用正式簽章。切換前請先從舊偵錯版匯出資料。升級前請先[備份資料](operations.md)。
 
 ## 用 Docker Compose 啟動
 

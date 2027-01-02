@@ -6,9 +6,9 @@ Run a private gateway on your Android device or connect to a trusted HTTPS serve
 
 ## Install the beta
 
-Android 7.0 or later is required. Choose a **debug APK** that matches the device’s supported ABI. Most current phones use `arm64-v8a`. The other builds target `armeabi-v7a`, `x86_64` and `x86`. With Android platform tools, `adb shell getprop ro.product.cpu.abilist` prints the supported list. Match the SHA-256 in the same release.
+Android 7.0 or later is required. Choose a signed **release APK** that matches the device’s supported ABI. Most current phones use `arm64-v8a`. The other builds target `armeabi-v7a`, `x86_64` and `x86`. With Android platform tools, `adb shell getprop ro.product.cpu.abilist` prints the supported list. Match the SHA-256 in the same release.
 
-The Beta 29 trial uses `io.github.tinelese.wivre.debug.beta29` and a test certificate. Other betas can coexist with separate data. An unsigned release APK requires a distributor signature before installation. No production Android signing key is part of CI.
+From Beta 32, the app label is **Wivre** in every locale. GitHub releases use the stable package `io.github.tinelese.wivre` with a [release certificate](../scripts/wivre/acceptance/wivre-release-cert.crt). Compare its SHA-256 digest with the one in `provenance.json`. Older debug betas use different app IDs. Export a backup before switching and retain the original app until the restore is verified.
 
 ## Start and stop
 
@@ -20,6 +20,8 @@ The Beta 29 trial uses `io.github.tinelese.wivre.debug.beta29` and a test certif
 ## Share with a nearby client
 
 LAN access starts off. Start the local gateway and use **Enable LAN access** on its card. Grant the local network permission if Android asks. On a trusted Wi-Fi or Ethernet network, use the displayed URL and a separate project key on a client in the same IPv4 subnet. HTTP transmits content and keys without encryption. The management interface stays local. **Stop LAN access**, stopping the gateway or a network change ends sharing.
+
+Open the LAN URL in a browser for a connection guide. Red means sharing is on. Black means off. Amber explains a failed start or an interruption and shows how to retry.
 
 The app includes English, Simplified Chinese, Japanese, Korean, Spanish, Russian and French. Android 13 and later can set a separate language for Wivre in system settings.
 

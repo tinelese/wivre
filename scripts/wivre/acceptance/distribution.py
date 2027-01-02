@@ -12,7 +12,8 @@ from urllib.parse import unquote
 import zipfile
 
 from fetch_candidate import api, checksum_manifest, digest, require
-from wivre_version import BETA, DEBUG_PACKAGE, VERSION
+from android_signing import SIGNER_SHA256, sign_android
+from wivre_version import ANDROID_PACKAGE, BETA, VERSION, VERSION_CODE
 
 REPO = "tinelese/wivre"
 BASE = "https://github.com/" + REPO
@@ -38,7 +39,7 @@ def groups():
                     f"wivre-desktop-setup-{VERSION}-amd64.exe"],
         "macos": [f"wivre-desktop-{VERSION}-macos-universal.zip"],
         "review": [f"wivre-review-{VERSION}.zip"],
-        **{"android-" + abi: [f"wivre-{VERSION}-{abi}-debug.apk"] for abi in ABIS},
+        **{"android-" + abi: [f"wivre-{VERSION}-{abi}-release-unsigned.apk"] for abi in ABIS},
     }.items():
         yield "candidate", f"Wivre-beta{BETA}-{key}", files
     for arch in ARCHES:
@@ -52,7 +53,7 @@ def groups():
 
 def public_name(name):
     # Use characters GitHub preserves in asset names. Keep the original name in provenance.
-    return name.replace("~beta", "-beta")
+    return name.replace("~beta", "-beta").replace("-release-unsigned.apk", "-release.apk")
 
 
 def asset_names():
@@ -84,7 +85,7 @@ def check_notes():
             require(len(pages) == 8 and set(pages) == homes, "Incomplete README switch")
             links = re.findall(re.escape(f"{BASE}/releases/download/{TAG}/") + r"([^)]+)", body)
             require({unquote(name) for name in links} == asset_names(), "Unlinked download")
-            require("release-unsigned" not in body and "recovery/" not in body, "Wrong distribution")
+            require("release-unsigned" not in body and "-debug.apk" not in body and "recovery/" not in body, "Wrong distribution")
         require(f"{IMAGE}:{VERSION}" in public and f"{IMAGE}@{sha}" in public, "Image pin missing")
         if BETA >= 31:
             require("Install and restart" in public and "WIVRE_URL" in public, "Missing upgrade or port guidance")
@@ -129,64 +130,90 @@ def unpack(archive, role, key, files, dest, records, sha, run):
         hashes = checksum_manifest(archive)
     for name in files:
         filename = public_name(name)
-        target = dest / filename
+        target = dest.parent / name if name.endswith(".apk") else dest / filename
         with archive.open(name) as src, target.open("xb") as out:
             shutil.copyfileobj(src, out)
         checksum = digest(target)
         require(checksum == hashes[name] and target.stat().st_size > 0, "Invalid file " + name)
         if name.endswith(".apk"):
             report = json.loads(archive.read("android-evidence.json"))
-            signed = report["packages"]["debug"]
+            unsigned = report["packages"]["release-unsigned"]
             require(report["source"] == sha and report["run"] == run and report["version"] == VERSION
                     and report["abi"] in ABIS and key.endswith("-android-" + report["abi"])
-                    and signed["sha256"] == checksum and signed["name"] == DEBUG_PACKAGE
-                    and signed["versionName"] == VERSION + "-debug", "Mismatched test APK")
+                    and unsigned["sha256"] == checksum and unsigned["name"] == ANDROID_PACKAGE
+                    and unsigned["versionName"] == VERSION and int(unsigned["versionCode"]) == VERSION_CODE
+                    and unsigned["apkBytes"] == target.stat().st_size, "Mismatched release APK")
+            records[filename] = {"artifact": key, "original": name, "unsignedSha256": checksum}
+            continue
         records[filename] = {"artifact": key, "original": name, "sha256": checksum}
 
 
-def assemble():
+def prepare(android_only):
     require(os.environ["RUNNER_ENVIRONMENT"] == "github-hosted" and os.environ["GITHUB_REPOSITORY"] == REPO,
             "Expected hosted Wivre runner")
     sha = os.environ["GITHUB_SHA"]
     work = Path(os.environ["RUNNER_TEMP"])
     dest = work / "delivery"
     dest.mkdir()
-    runs = {role: os.environ[role.upper() + "_RUN"] for role in WORKFLOWS}
+    roles = ["candidate"] if android_only else WORKFLOWS
+    runs = {role: os.environ[role.upper() + "_RUN"] for role in roles}
     entries = {role: run_artifacts(role, run, sha) for role, run in runs.items()}
     artifacts, records = {}, {}
     source = work / "input.zip"
-    fetch("ghcr-release", entries["ghcr"], sha, source, artifacts)
-    with zipfile.ZipFile(source) as archive:
-        image = json.loads(archive.read("release.json"))
-    source.unlink()
-    require(image["commit"] == sha and image["image"] == f"{IMAGE}:{VERSION}"
-            and re.fullmatch("sha256:[a-f0-9]{64}", image["digest"]), "Wrong GHCR release")
+    report = {
+        "repository": BASE, "commit": sha, "tag": "android-" + TAG if android_only else TAG,
+        "signing": {"android": "release", "androidCertificateSHA256": SIGNER_SHA256},
+        "runs": {**runs, "assembly": os.environ["GITHUB_RUN_ID"]}, "artifacts": artifacts, "files": records,
+    }
+    if not android_only:
+        fetch("ghcr-release", entries["ghcr"], sha, source, artifacts)
+        with zipfile.ZipFile(source) as archive:
+            image = json.loads(archive.read("release.json"))
+        source.unlink()
+        require(image["commit"] == sha and image["image"] == f"{IMAGE}:{VERSION}"
+                and re.fullmatch("sha256:[a-f0-9]{64}", image["digest"]), "Wrong GHCR release")
+        report.update(image=image["image"], index=image["digest"])
+        report["signing"].update(desktop="no production signature", cli="no production signature")
+        compose = dest / "compose.yaml"
+        shutil.copyfile("deploy/compose.yaml", compose)
+        records[compose.name] = {"original": "deploy/compose.yaml", "sha256": digest(compose)}
     for role, key, files in groups():
+        if android_only and not key.startswith(f"Wivre-beta{BETA}-android-"):
+            continue
         fetch(key, entries[role], sha, source, artifacts)
         with zipfile.ZipFile(source) as archive:
             unpack(archive, role, key, files, dest, records, sha, runs[role])
         source.unlink()
-    compose = dest / "compose.yaml"
-    shutil.copyfile("deploy/compose.yaml", compose)
-    records[compose.name] = {"original": "deploy/compose.yaml", "sha256": digest(compose)}
-    report = {
-        "repository": BASE, "commit": sha, "tag": TAG, "image": image["image"], "index": image["digest"],
-        "signing": {"android": "debug", "desktop": "no production signature", "cli": "no production signature"},
-        "runs": {**runs, "assembly": os.environ["GITHUB_RUN_ID"]}, "artifacts": artifacts, "files": records,
-    }
+    (work / "unsigned.json").write_text(json.dumps(report))
+
+
+def finish():
+    work = Path(os.environ["RUNNER_TEMP"])
+    dest = work / "delivery"
+    report = json.loads((work / "unsigned.json").read_text())
+    require(report["commit"] == os.environ["GITHUB_SHA"] and report["runs"]["assembly"] == os.environ["GITHUB_RUN_ID"],
+            "Wrong assembly source")
+    sign_android(work, dest, report["files"], ABIS)
     (dest / "provenance.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     lines = [digest(p) + "  " + p.name + "\n" for p in sorted(dest.iterdir())]
     (dest / "SHA256SUMS").write_text("".join(lines))
-    require({p.name for p in dest.iterdir()} == asset_names(), "Wrong delivery inventory")
+    names = asset_names()
+    if "index" not in report:
+        names = {name for name in names if name.endswith("-release.apk") or name in {"SHA256SUMS", "provenance.json"}}
+    require({p.name for p in dest.iterdir()} == names, "Wrong delivery inventory")
     subprocess.run(["sha256sum", "-c", "--strict", "SHA256SUMS"], cwd=dest, check=True)
-    notes = render_notes(work / "preview.json", image["digest"], False)
-    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as output:
-        output.write("### Draft preview\n\n" + notes)
+    if "index" in report:
+        notes = render_notes(work / "preview.json", report["index"], False)
+        with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as output:
+            output.write("### Draft preview\n\n" + notes)
 
 
 if __name__ == "__main__":
-    check_notes()
-    if sys.argv[1:] == ["--assemble"]:
-        assemble()
-    elif sys.argv[1:]:
-        sys.exit("usage: distribution.py [--assemble]")
+    if sys.argv[1:] == ["--sign"]:
+        finish()
+    else:
+        check_notes()
+        if sys.argv[1:] in (["--prepare"], ["--android"]):
+            prepare(sys.argv[1] == "--android")
+        elif sys.argv[1:]:
+            sys.exit("usage: distribution.py [--prepare|--android|--sign]")

@@ -4342,6 +4342,7 @@ added	-	scripts/wivre/acceptance/android_layout.py
 added	-	scripts/wivre/acceptance/android_local.py
 added	-	scripts/wivre/acceptance/android_pixels.py
 added	-	scripts/wivre/acceptance/android_regions.py
+added	-	scripts/wivre/acceptance/android_signing.py
 added	-	scripts/wivre/acceptance/browser-login.mjs
 added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
@@ -4418,6 +4419,7 @@ added	-	scripts/wivre/acceptance/verify-reference.py
 added	-	scripts/wivre/acceptance/verify-release-update.py
 added	-	scripts/wivre/acceptance/verify-serial.py
 added	-	scripts/wivre/acceptance/verify-web-notices.py
+added	-	scripts/wivre/acceptance/wivre-release-cert.crt
 added	-	scripts/wivre/acceptance/wivre_version.py
 added	-	scripts/wivre/acceptance/workspace.mjs
 added	-	scripts/wivre/android-32-modfile.py

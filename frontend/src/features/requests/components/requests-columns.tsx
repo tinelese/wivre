@@ -222,7 +222,6 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
               type='button'
               className='request-log-preview'
               onClick={() => onBodyClick?.(request.id)}
-              aria-label={[action, request.modelID, status].join(' · ')}
               aria-keyshortcuts='ArrowDown ArrowUp Home End'
               title={action}
               data-record={request.id}
@@ -230,6 +229,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
             >
               <span className='request-log-state' data-status={request.status}>{status}</span>
               <span className='request-log-id'><Eye aria-hidden />#{id}</span>
+              <span className='sr-only'> · {request.modelID} · {action}</span>
             </button>
           );
         },

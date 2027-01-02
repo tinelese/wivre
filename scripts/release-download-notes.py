@@ -48,6 +48,10 @@ def download_section(repo, tag, names, public_image=False, digest=None):
     # Earlier tags shipped translated chapters without all eight landing pages.
     beta = re.fullmatch(r"v1\.0\.0-beta(\d+)", tag)
     previous_layout = beta and int(beta[1]) < 31
+    old_android = beta and int(beta[1]) <= 31
+    android_variant = "debug" if old_android else "release"
+    android_notice = ("Android uses a test certificate with a separate data profile for each beta. " if old_android else
+                      "Signed Android releases use io.github.tinelese.wivre. Export your workspace from a previous debug beta before switching. ")
     release_docs = source if previous_layout else source + "/docs/releases"
     pages = []
     for lang, label, page in LANGUAGES:
@@ -63,7 +67,7 @@ def download_section(repo, tag, names, public_image=False, digest=None):
             *(link(name.split(".")[-1].upper(), name) for name in sorted(names)
               if name.startswith("wivre-desktop") and name.endswith((".deb", ".rpm"))),
             link("Tarball", f"{desktop}-linux-amd64.tar.gz"), link("Desktop installer script", "install.sh"))),
-        row("Android · test APK", items(*(link(abi, f"wivre-{version}-{abi}-debug.apk")
+        row("Android · test APK" if old_android else "Android · signed release", items(*(link(abi, f"wivre-{version}-{abi}-{android_variant}.apk")
                                          for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")))),
     ]
     for os, label in (("linux", "Linux"), ("darwin", "macOS"), ("windows", "Windows")):
@@ -93,8 +97,7 @@ def download_section(repo, tag, names, public_image=False, digest=None):
         f"See [recovery]({guide}/operations.md) before opening an earlier Wivre database. "
         "Start with a Wivre database. Import channels from other gateways through the owner console.",
         "Desktop and CLI packages carry no production publisher signature. macOS is not notarized. "
-        "Android uses a test certificate with a separate data profile for each beta. "
-        "Stop any older local gateway first. Verify each download against `SHA256SUMS`.",
+        + android_notice + "Stop any older local gateway first. Verify each download against `SHA256SUMS`.",
         "## Start a gateway",
         f"Extract the [CLI]({guide}/cli.md) for your platform. With `wivre` on `PATH` in a new, private directory, run",
         "```sh\nwivre init\nwivre config validate\nwivre serve\n```",

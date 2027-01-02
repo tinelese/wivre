@@ -18,7 +18,7 @@
 
 [All packages](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [Installation guide](docs/en/install.md) · [Offline manual](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
-> Verify downloads with `SHA256SUMS`. Desktop and CLI packages are unsigned, macOS is not notarized, and Android builds use a debug signature. [Back up your data](docs/en/operations.md) before upgrading.
+> Verify downloads with `SHA256SUMS`. Desktop and CLI packages are unsigned, macOS is not notarized, and Android uses a release signature from Beta 32. Export data from older debug builds before switching. [Back up your data](docs/en/operations.md) before upgrading.
 
 ## Run with Docker Compose
 

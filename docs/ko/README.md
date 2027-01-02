@@ -18,7 +18,7 @@
 
 [전체 다운로드](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [설치 가이드](install.md) · [오프라인 설명서](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
-> 같은 버전의 `SHA256SUMS` 로 파일을 확인하세요. 데스크톱 앱과 CLI는 서명되지 않았고 macOS 공증을 받지 않았습니다. Android 앱은 디버그 서명을 사용합니다. 업데이트 전 [데이터를 백업하세요](operations.md).
+> 같은 버전의 `SHA256SUMS` 로 파일을 확인하세요. 데스크톱 앱과 CLI는 서명되지 않았고 macOS 공증을 받지 않았습니다. Beta 32부터 Android 앱은 출시 서명을 사용합니다. 이전 디버그 앱에서 데이터를 내보내세요. 업데이트 전 [데이터를 백업하세요](operations.md).
 
 ## Docker Compose로 시작
 

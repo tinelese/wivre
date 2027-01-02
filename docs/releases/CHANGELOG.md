@@ -2,6 +2,14 @@
 
 [Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](../operations/RECOVERY.md) · [简体中文](../zh/index.md)
 
+## 1.0.0-beta32
+
+- Read requests in a responsive table, preview conversation and raw bodies, inspect failed executions and save JSON. The sidebar opens with Overview by default. Channel, model and key actions share a consistent size.
+- Review resolved endpoints in one place and choose the scope before starting channel checks.
+- Open the shared address on a nearby device for a connection guide. API calls require a project key. Administration stays on the host.
+- The gateway filters blank relay preludes before replaying Responses tool history. Original logs stay intact.
+- Signed Android APKs share the app name Wivre and a stable package identity. Export from an older debug app before switching. See the [Android guide](../../android/README.md).
+
 ## 1.0.0-beta31
 
 - Set a draft proxy and fetch models before saving. Choose Responses transport where the channel supports it. Review session affinity, limits, model mappings, request conversion, timeouts and retries in the [channel editor](../en/gateway.md).

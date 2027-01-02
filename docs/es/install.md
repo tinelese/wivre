@@ -18,7 +18,7 @@ Ambas ediciones guardan la base de datos local, los registros y la caché del na
 
 **Linux x64** · Instala el paquete de escritorio `.deb` o `.rpm` con el gestor de paquetes del sistema, o extrae el archivo comprimido de `wivre-desktop`. Inicia Wivre desde el menú de aplicaciones o con `wivre-desktop`.
 
-**Android 7.0 o posterior** · Instala el `debug.apk` correspondiente a la ABI de tu dispositivo. La mayoría de los móviles recientes usan `arm64-v8a`. También hay versiones para `armeabi-v7a`, `x86_64` y `x86`. Beta31 usa `io.github.tinelese.wivre.debug.beta31` y guarda sus datos por separado. Detén el servidor anterior desde la notificación antes de iniciar el nuevo.
+**Android 7.0 o posterior** · Instala el `release.apk` correspondiente a la ABI de tu dispositivo. La mayoría de los móviles recientes usan `arm64-v8a`. También hay versiones para `armeabi-v7a`, `x86_64` y `x86`. Desde la Beta 32, el paquete firmado es `io.github.tinelese.wivre`. Exporta una copia de la aplicación anterior, detén la pasarela y restaura en Wivre antes de borrar la versión anterior. [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
 
 ## Verifica la descarga
 
@@ -30,7 +30,7 @@ Sustituye `FILE` por la ruta de la descarga y ejecuta el comando de tu sistema. 
 | macOS | `shasum -a 256 'FILE'` |
 | Linux | `sha256sum 'FILE'` |
 
-**Firmas de la beta** · Los paquetes de escritorio y los archivos de la CLI no tienen firma de producción. La versión de macOS no está notarizada por Apple. Los APK de prueba usan un certificado de depuración. Para instalar `release-unsigned.apk` hace falta la firma del distribuidor. Si el hash no coincide, detente.
+**Firmas de la beta** · Los paquetes de escritorio y los archivos de la CLI no tienen firma de producción. La versión de macOS no está notarizada por Apple. Android usa un certificado de distribución fijo. Si el hash no coincide, detente.
 
 ## Conexión local y remota
 
@@ -47,6 +47,8 @@ Tras elegir la pasarela local, las aplicaciones de escritorio y Android muestran
 En el escritorio, Inicio abre un diálogo sobre el área de trabajo. Comprueba la red IPv4 privada y pulsa **Compartir**. Ahí mismo puedes copiar la dirección o pulsar **Dejar de compartir**. La bandeja del sistema sigue disponible. Se requiere una pasarela HTTP local con autenticación. En Android, confirma el acceso y concede el permiso de red local si se solicita. Pulsa de nuevo el acceso directo para copiar la dirección o desactivar el acceso. También puedes hacerlo en la tarjeta de la pasarela en ejecución.
 
 Copia la dirección `/v1` que aparece en un cliente de la misma subred y usa una clave de proyecto exclusiva. HTTP transmite las claves y el contenido sin cifrar. Comparte solo en redes de confianza. La consola permanece en el dispositivo.
+
+Abre la dirección o la raíz en el navegador para copiar la URL y ver el comando de modelos. El rojo indica acceso activo, el negro inactivo y el ámbar un problema con instrucciones para reintentar.
 
 Si Windows bloquea el acceso, la opción de red privada en **Cortafuegos** solicita autorización de administrador para esta aplicación, puerto TCP y subred local. Al desactivar el acceso, los clientes se desconectan de inmediato. La regla del cortafuegos permanece hasta que la elimines desde ese menú. Otros sistemas pueden pedir permiso para aceptar conexiones. Desactiva el acceso antes de cambiar de red. Android también lo desactiva al cambiar de red.
 

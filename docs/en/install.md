@@ -18,7 +18,7 @@ Both editions use `data` beside `Wivre.exe` for the local database, logs and bro
 
 **Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
 
-**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta31 uses `io.github.tinelese.wivre.debug.beta31` with its own data. Stop the previous gateway from its notification before starting the new one.
+**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `release.apk`. From Beta 32 the signed package is `io.github.tinelese.wivre`. Export a backup in the old debug app, stop its gateway, then restore in Wivre. Keep the original until you verify the restore. [Android APK](https://github.com/tinelese/wivre/releases/tag/android-v1.0.0-beta32)
 
 ## Verify the download
 
@@ -30,7 +30,7 @@ Compare the result with the exact filename in `SHA256SUMS` from the same release
 | macOS | `shasum -a 256 'FILE'` |
 | Linux | `sha256sum 'FILE'` |
 
-**Beta signing** · Desktop packages and CLI archives carry no production publisher signature. The macOS build has no Apple notarization. Android test APKs use a debug certificate. A `release-unsigned.apk` requires the distributor’s signing key before installation. If the checksum differs, stop.
+**Beta signing** · Desktop packages and CLI archives carry no production publisher signature. The macOS build has no Apple notarization. Android release APKs use a fixed signing certificate. If the checksum differs, stop.
 
 ## Local and remote gateways
 
@@ -47,6 +47,8 @@ After you select the local gateway, the desktop and Android apps show startup st
 On desktop, Home opens a dialog over your workspace. Check the private IPv4 network, then choose **Start sharing**. Copy the address there or choose **Stop sharing**. You can still use the tray while the workspace is closed. A local HTTP gateway with authentication is required. On Android, confirm sharing and grant local network access if prompted. Tap the shortcut again to copy the address or stop sharing. The running gateway card offers the same controls.
 
 Copy the displayed `/v1` address to a client on the same subnet and use a dedicated project key. Share only on trusted networks because HTTP sends keys and content in clear text. Administration stays on the device.
+
+Open the displayed address or the gateway root in a browser to copy the base URL and see a model list command. Red means on, black means off. Amber shows the reason sharing failed or stopped and how to retry.
 
 If Windows blocks access, choose **Firewall → Allow private network** to request administrator approval for this app, TCP port and local subnet. Turn off sharing to disconnect clients immediately. The firewall rule remains until you choose **Firewall → Remove rule**. Other systems may ask you to approve incoming connections. Stop sharing before changing networks. Android also stops sharing when the network changes.
 

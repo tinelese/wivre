@@ -18,7 +18,7 @@
 
 [Todas las descargas](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [Instalación](install.md) · [Manual sin conexión](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
-> Verifica los archivos con `SHA256SUMS` de la misma versión. Las aplicaciones de escritorio y la CLI no están firmadas. La versión de macOS no está notarizada y Android usa una firma de depuración. [Haz una copia de seguridad](operations.md) antes de actualizar.
+> Verifica los archivos con `SHA256SUMS` de la misma versión. Las aplicaciones de escritorio y la CLI no están firmadas. La versión de macOS no está notarizada y Android usa una firma de publicación desde la Beta 32. Exporta los datos de las versiones de depuración anteriores. [Haz una copia de seguridad](operations.md) antes de actualizar.
 
 ## Iniciar con Docker Compose
 

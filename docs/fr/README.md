@@ -18,7 +18,7 @@
 
 [Tous les fichiers](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [Installation](install.md) · [Manuel hors ligne](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
-> Vérifiez les fichiers avec le `SHA256SUMS` de la même version. Les applications de bureau et la CLI ne sont pas signées. La version macOS n’est pas notariée et Android utilise une signature de débogage. [Sauvegardez vos données](operations.md) avant la mise à jour.
+> Vérifiez les fichiers avec le `SHA256SUMS` de la même version. Les applications de bureau et la CLI ne sont pas signées. La version macOS n’est pas notariée et Android utilise une signature de distribution depuis la bêta 32. Exportez les données de l’ancienne application de débogage. [Sauvegardez vos données](operations.md) avant la mise à jour.
 
 ## Démarrer avec Docker Compose
 

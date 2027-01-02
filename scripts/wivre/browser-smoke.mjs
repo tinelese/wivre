@@ -2339,7 +2339,7 @@ try {
     .slice(0, 700);
   const safePath = page && !page.isClosed() ? new URL(page.url()).pathname : '[no active page]';
   const point = String(e?.stack ?? '').match(/browser-smoke[.]mjs:(\d+):(\d+)/);
-  const step = String(e?.stack ?? '').match(/acceptance\/(localized-controls|channel-list|showcase)[.]mjs:(\d+):(\d+)/);
+  const step = String(e?.stack ?? '').match(/acceptance\/(localized-controls|channel-list|showcase|request-review|standalone-tools|editor-roundtrip)[.]mjs:(\d+):(\d+)/);
   if (step) console.error('ERROR: ' + step[1] + '.mjs:' + step[2] + ':' + step[3]);
   if (point) console.error('ERROR: browser-smoke.mjs:' + point[1] + ':' + point[2]);
   console.error((e?.name || 'Error') + ': at ' + safePath + ': ' + safeMessage);
