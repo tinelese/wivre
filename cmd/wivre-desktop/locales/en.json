@@ -124,6 +124,7 @@
   "lan_note": "Share the HTTP API with this subnet until exit. Requests and keys travel unencrypted. Use a trusted network and a dedicated project key. Administration stays local.",
   "lan_url": "LAN URL",
   "lan_title": "LAN access",
+  "lan_firewall": "Firewall",
   "lan_start": "Start sharing",
   "lan_stop": "Stop sharing",
   "lan_done": "Done",

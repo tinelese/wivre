@@ -48,7 +48,7 @@ Sur ordinateur, l’accueil ouvre une boîte de dialogue dans l’espace de trav
 
 Copiez l’adresse `/v1` affichée dans un client du même sous-réseau et utilisez une clé de projet dédiée. HTTP transmet les clés et le contenu en clair. Limitez le partage aux réseaux de confiance. La console reste sur l’appareil.
 
-Si Windows bloque l’accès, le bouton du réseau privé demande une autorisation administrateur limitée à cette application, au port TCP et au sous-réseau local. L’arrêt du partage déconnecte immédiatement les clients. La règle du pare-feu reste en place jusqu’à sa suppression avec le bouton dédié. Les autres systèmes peuvent demander une autorisation de connexion entrante. Coupez le partage avant de changer de réseau. Android le coupe aussi automatiquement au changement de réseau.
+Si Windows bloque l’accès, l’option de réseau privé du menu **Pare-feu** demande une autorisation administrateur limitée à cette application, au port TCP et au sous-réseau local. L’arrêt du partage déconnecte immédiatement les clients. La règle du pare-feu reste en place jusqu’à sa suppression dans ce même menu. Les autres systèmes peuvent demander une autorisation de connexion entrante. Coupez le partage avant de changer de réseau. Android le coupe aussi automatiquement au changement de réseau.
 
 ## Rechercher les mises à jour
 

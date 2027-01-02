@@ -124,6 +124,7 @@
   "lan_note": "La API HTTP se comparte con esta subred hasta que cierres Wivre. El tráfico no se cifra. Usa una red de confianza y una clave de proyecto exclusiva. La consola solo se abre en este equipo.",
   "lan_url": "URL de la red local",
   "lan_title": "Acceso LAN",
+  "lan_firewall": "Cortafuegos",
   "lan_start": "Compartir",
   "lan_stop": "Dejar de compartir",
   "lan_done": "Listo",

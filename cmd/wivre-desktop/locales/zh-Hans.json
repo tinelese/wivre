@@ -124,6 +124,7 @@
   "lan_note": "仅向当前子网共享 HTTP API，退出后关闭。请求和密钥以明文传输，请在可信网络中使用专用项目密钥。管理页仅限本机。",
   "lan_url": "局域网地址",
   "lan_title": "局域网访问",
+  "lan_firewall": "防火墙",
   "lan_start": "开启共享",
   "lan_stop": "停止共享",
   "lan_done": "完成",

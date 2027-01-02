@@ -74,7 +74,7 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 		t.Helper()
 		v := ui.NewTester(func(c *ui.Context) {
 			s.drawSharingDialog(c, url, func() { closed++ })
-		}, sharingWidth, sharingHeight())
+		}, sharingWidth, sharingHeight)
 		v.Advance(350 * time.Millisecond)
 		if !v.HasText(locales.LanTitle()) || !v.HasText(locales.LanNote()) {
 			t.Fatal("missing local sharing explanation")
@@ -100,6 +100,23 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	if !off.HasText(wifi) || !off.HasText(locales.LanStart()) || off.HasText(locales.LanStop()) {
 		t.Fatal("expected a selected network and a single start action")
 	}
+	if off.HasText(desktopText("shell_remove_rule")) || off.HasText(desktopText("shell_allow_private_network")) {
+		t.Fatal("firewall operations should stay inside the menu")
+	}
+	if off.HasText(locales.LanFirewall()) {
+		if err := off.Click(locales.LanFirewall()); err != nil {
+			t.Fatal(err)
+		}
+		off.Advance(300 * time.Millisecond)
+		if !off.HasText(desktopText("shell_remove_rule")) || !off.HasText(desktopText("shell_allow_private_network")) {
+			t.Fatal("missing firewall menu entries")
+		}
+		off.Key(0, ui.KeyEscape)
+		off.Advance(300 * time.Millisecond)
+		if closed != 0 || off.HasText(desktopText("shell_remove_rule")) {
+			t.Fatal("Escape should close just the firewall menu")
+		}
+	}
 	if err := off.Click(locales.Cancel()); err != nil {
 		t.Fatal(err)
 	}
@@ -115,6 +132,18 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	if closed != 2 || s.lanBaseURL() != "" {
 		t.Fatal("Escape should dismiss without sharing")
 	}
+	// This documentation-only address can never be a private interface.
+	// It disappears on refresh. The gateway must not guess another address.
+	s.setLANOptions([]string{"192.0.2.55/24"})
+	stale := screen("stale", "")
+	if err := stale.Click(locales.LanStart()); err != nil {
+		t.Fatal(err)
+	}
+	stale.Advance(300 * time.Millisecond)
+	if s.lanBaseURL() != "" || s.lanWatchCancel != nil || !stale.HasText(desktopText("shell_check_the_local_network_and_port")) {
+		t.Fatal("changed network did not require checking the address again")
+	}
+	s.lanMessage = ""
 	s.prefs.Theme = themeDark
 	on := screen("on", shared)
 	if !on.HasText(shared) || !on.HasText(locales.Copy()) || !on.HasText(locales.LanStop()) || on.HasText(locales.LanStart()) {
@@ -127,6 +156,13 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	none := screen("empty", "")
 	if !none.HasText(locales.LanNoNetwork()) {
 		t.Fatal("missing explanation when disconnected")
+	}
+	before := s.lanChoice
+	if err := none.Click(locales.LanStart()); err != nil {
+		t.Fatal(err)
+	}
+	if s.lanChoice != before || s.lanMessage != "" {
+		t.Fatal("disabled button attempted to start a listener")
 	}
 	if s.lanOpen || s.firewallBusy || s.lanWatchCancel != nil || s.lanBaseURL() != "" {
 		t.Fatal("showing controls changed the gateway")

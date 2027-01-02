@@ -8,14 +8,10 @@ import (
 	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
 )
 
-const sharingWidth = 468
-
-func sharingHeight() int {
-	if runtime.GOOS == "windows" {
-		return 340
-	}
-	return 254
-}
+const (
+	sharingWidth  = 468
+	sharingHeight = 254
+)
 
 // The link requests a native confirmation. A web navigation cannot choose
 // an interface, start a listener, or change the firewall.
@@ -34,7 +30,7 @@ func (s *shell) requestWorkspaceSharing(w *workspaceWindow, target string, gestu
 
 		s.refreshLAN()
 		bounds := w.Bounds()
-		height := sharingHeight()
+		height := sharingHeight
 		var pos *mygo.Point
 		if runtime.GOOS != "darwin" && bounds.Width > 0 && bounds.Height > 0 {
 			display := mygo.Screen.DisplayNearestPoint(mygo.Point{
@@ -95,6 +91,20 @@ func (s *shell) invalidateSharingDialog() {
 	}
 }
 
+// A Windows firewall rule can outlive sharing. Keep removal reachable
+// from the same menu when the listener is off.
+func (s *shell) firewallMenu(c *ui.Context, on bool) {
+	note := desktopText("shell_if_blocked_allow_this_app_and")
+	ui.PopoverMenuButton(c.Key("lan-firewall"), locales.LanFirewall(), func(m *ui.Menu) {
+		if m.Item(desktopText("shell_allow_private_network")).Disabled(!on || s.firewallBusy).Tooltip(note).Chosen() {
+			s.firewall(true)
+		}
+		if m.Item(desktopText("shell_remove_rule")).Disabled(s.firewallBusy).Chosen() {
+			s.firewall(false)
+		}
+	}, ui.PopoverMenuButtonOptions{At: ui.AnchorTopStart, Self: ui.AnchorBottomStart}).Tooltip(note)
+}
+
 func (s *shell) drawSharingDialog(c *ui.Context, url string, dismiss func()) {
 	p := panelPaletteFor(s.prefs.Theme.dark(c.Theme().Dark))
 	usePanelTheme(c, p)
@@ -118,11 +128,16 @@ func (s *shell) drawSharingDialog(c *ui.Context, url string, dismiss func()) {
 				card(c.Key("network"), p).Padding(12).Gap(7).Children(func() {
 					s.sharingAddress(c, p, url)
 				})
+				if s.lanMessage != "" {
+					ui.Text(c, s.lanMessage).FontSize(12).TextColor(p.soft)
+				}
 				ui.Text(c, locales.LanNote()).FontSize(12.5).TextColor(p.soft)
-				s.sharingFirewall(c, p, on)
 			})
 		})
 		ui.Row(c).Gap(8).Shrink(0).AlignItems(ui.Center).Children(func() {
+			if runtime.GOOS == "windows" {
+				s.firewallMenu(c, on)
+			}
 			if on {
 				if textButton(c.Key("stop"), p, locales.LanStop(), p.dangerSoft, p.dangerText).Height(36).Clicked() {
 					s.setSharing(false)

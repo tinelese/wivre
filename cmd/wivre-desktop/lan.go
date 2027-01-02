@@ -265,6 +265,9 @@ func (s *shell) sharingFirewall(c *ui.Context, p panelPalette, on bool) {
 }
 
 func (s *shell) firewall(enable bool) {
+	if !s.canShare() || s.firewallBusy || (enable && s.lanBaseURL() == "") {
+		return
+	}
 	port := s.lanServer.Config.Port
 	s.firewallBusy = true
 	s.lanMessage = ""

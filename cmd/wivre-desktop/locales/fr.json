@@ -124,6 +124,7 @@
   "lan_note": "L’API HTTP est partagée sur ce sous-réseau jusqu’à la fermeture de Wivre. Le trafic circule en clair. Utilisez un réseau de confiance et une clé de projet dédiée. La console reste locale.",
   "lan_url": "URL du réseau local",
   "lan_title": "Accès au réseau local",
+  "lan_firewall": "Pare-feu",
   "lan_start": "Activer le partage",
   "lan_stop": "Arrêter le partage",
   "lan_done": "Terminé",

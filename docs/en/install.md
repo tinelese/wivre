@@ -48,7 +48,7 @@ On desktop, Home opens a dialog over your workspace. Check the private IPv4 netw
 
 Copy the displayed `/v1` address to a client on the same subnet and use a dedicated project key. Share only on trusted networks because HTTP sends keys and content in clear text. Administration stays on the device.
 
-If Windows blocks access, the private network button requests administrator approval for this app, TCP port and local subnet. Turn off sharing to disconnect clients immediately. The firewall rule remains until you remove it with the separate button. Other systems may ask you to approve incoming connections. Stop sharing before changing networks. Android also stops sharing when the network changes.
+If Windows blocks access, choose **Firewall → Allow private network** to request administrator approval for this app, TCP port and local subnet. Turn off sharing to disconnect clients immediately. The firewall rule remains until you choose **Firewall → Remove rule**. Other systems may ask you to approve incoming connections. Stop sharing before changing networks. Android also stops sharing when the network changes.
 
 ## Check for updates
 

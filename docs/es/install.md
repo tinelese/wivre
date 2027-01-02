@@ -48,7 +48,7 @@ En el escritorio, Inicio abre un diálogo sobre el área de trabajo. Comprueba l
 
 Copia la dirección `/v1` que aparece en un cliente de la misma subred y usa una clave de proyecto exclusiva. HTTP transmite las claves y el contenido sin cifrar. Comparte solo en redes de confianza. La consola permanece en el dispositivo.
 
-Si Windows bloquea el acceso, el botón de red privada solicita autorización de administrador para esta aplicación, puerto TCP y subred local. Al desactivar el acceso, los clientes se desconectan de inmediato. La regla del cortafuegos permanece hasta que la elimines con el botón correspondiente. Otros sistemas pueden pedir permiso para aceptar conexiones. Desactiva el acceso antes de cambiar de red. Android también lo desactiva al cambiar de red.
+Si Windows bloquea el acceso, la opción de red privada en **Cortafuegos** solicita autorización de administrador para esta aplicación, puerto TCP y subred local. Al desactivar el acceso, los clientes se desconectan de inmediato. La regla del cortafuegos permanece hasta que la elimines desde ese menú. Otros sistemas pueden pedir permiso para aceptar conexiones. Desactiva el acceso antes de cambiar de red. Android también lo desactiva al cambiar de red.
 
 ## Buscar actualizaciones
 

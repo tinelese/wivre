@@ -195,6 +195,9 @@ func panelAnchor(anchor, panel, work mygo.Rectangle) (x, y int, center bool) {
 }
 
 func (s *shell) show() {
+	if s.focusSharingDialog() {
+		return
+	}
 	useAccessoryPolicy()
 	anchor := s.tray.Bounds()
 	panel := s.win.Bounds()
@@ -463,9 +466,6 @@ func (s *shell) openRequest(request panelRequest) {
 }
 
 func (s *shell) toggle() {
-	if s.focusSharingDialog() {
-		return
-	}
 	if s.win != nil && s.win.IsVisible() {
 		s.hide()
 		return

@@ -1276,6 +1276,16 @@ func (msgs Messages) LanTitle() string {
 	return Catalog.Format(msgs.locale, "lan_title", nil)
 }
 
+// LanFirewall says "Firewall"
+// in the language the app shows.
+func LanFirewall() string { return In(i18n.Locale()).LanFirewall() }
+
+// LanFirewall says "Firewall"
+// in the language of msgs.
+func (msgs Messages) LanFirewall() string {
+	return Catalog.Format(msgs.locale, "lan_firewall", nil)
+}
+
 // LanStart says "Start sharing"
 // in the language the app shows.
 func LanStart() string { return In(i18n.Locale()).LanStart() }
